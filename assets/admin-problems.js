@@ -1,16 +1,19 @@
-/* global BALOA, jQuery */
-jQuery(function ($) {
-  if (typeof window.BALOA_Admin === 'undefined') return;
-
+if (typeof window.BALOA_Admin !== 'undefined') {
   const admin = window.BALOA_Admin;
 
   admin.applyProblemsFilters = function () {
+    const problemsListEl = document.getElementById('baloa-problems-list');
+    const qwListEl = document.getElementById('baloa-qw-list');
+    const okListEl = document.getElementById('baloa-ok-list');
+    const btnQwApply = document.getElementById('btn-qw-apply');
+    const btnAutofixAll = document.getElementById('btn-autofix-all-problems');
+
     if ( typeof BALOA !== 'undefined' && ! BALOA.is_premium && ['llms', 'aeo', 'cwv'].includes(admin.state.activeModule) ) {
-      $('#baloa-problems-list').html('<div style="color:var(--text-muted); padding:40px; text-align:center;">Módulo no disponible.</div>');
-      $('#baloa-qw-list').html('');
-      $('#baloa-ok-list').html('');
-      $('#btn-qw-apply').prop('disabled', true);
-      $('#btn-autofix-all-problems').hide();
+      if (problemsListEl) problemsListEl.innerHTML = '<div style="color:var(--text-muted); padding:40px; text-align:center;">Módulo no disponible.</div>';
+      if (qwListEl) qwListEl.innerHTML = '';
+      if (okListEl) okListEl.innerHTML = '';
+      if (btnQwApply) btnQwApply.disabled = true;
+      if (btnAutofixAll) btnAutofixAll.style.display = 'none';
       admin.updateFilterChipCounts();
       return;
     }
@@ -68,16 +71,21 @@ jQuery(function ($) {
     const critCount = baseList.filter(p => p.severity === 'critical').length;
     const warnCount = baseList.filter(p => p.severity === 'warning').length;
 
-    $('#chip-count-all').text(allCount);
-    $('#chip-count-crit').text(critCount);
-    $('#chip-count-warn').text(warnCount);
+    const allCountEl = document.getElementById('chip-count-all');
+    if (allCountEl) allCountEl.textContent = allCount;
+    const critCountEl = document.getElementById('chip-count-crit');
+    if (critCountEl) critCountEl.textContent = critCount;
+    const warnCountEl = document.getElementById('chip-count-warn');
+    if (warnCountEl) warnCountEl.textContent = warnCount;
   };
 
   admin.renderProblemsAccordion = function (problemsList) {
+    const problemsListEl = document.getElementById('baloa-problems-list');
+    if (!problemsListEl) return;
+
     if ( problemsList.length === 0 ) {
-      $('#baloa-problems-list').html(
-        '<div style="text-align:center;color:var(--green);padding:40px; background:var(--bg-card); border-radius:12px; border:1px solid var(--border);">🚀 ¡Felicidades! Tu estructura es perfecta y no hay problemas.</div>'
-      );
+      problemsListEl.innerHTML =
+        '<div style="text-align:center;color:var(--green);padding:40px; background:var(--bg-card); border-radius:12px; border:1px solid var(--border);">🚀 ¡Felicidades! Tu estructura es perfecta y no hay problemas.</div>';
       return;
     }
 
@@ -93,7 +101,8 @@ jQuery(function ($) {
       const sColor = heur.seo_impact === 'Alto' ? 'red' : 'orange';
       const aColor = heur.ai_impact === 'Alta' ? 'red' : (heur.ai_impact === 'Media' ? 'orange' : 'green');
       
-      const analyzedUrl = ($('#baloa-url-input').val() || BALOA.post_url || '').replace(/\/$/, '');
+      const urlInput = document.getElementById('baloa-url-input');
+      const analyzedUrl = ((urlInput ? urlInput.value : '') || BALOA.post_url || '').replace(/\/$/, '');
       const isLocalSite = analyzedUrl === BALOA.home_url || analyzedUrl.indexOf(BALOA.home_url + '/') === 0;
 
       return '<div class="problem-card ' + wrapperCls + '">' +
@@ -123,177 +132,115 @@ jQuery(function ($) {
                '</div>' +
              '</div>';
     });
-    $('#baloa-problems-list').html(html.join(''));
+    problemsListEl.innerHTML = html.join('');
 
     const fixableCount = typeof BALOA !== 'undefined' && BALOA.is_premium ? problemsList.filter(p => p.supports_autofix === true && p.id !== 'llms_txt_present' && p.id !== 'llms_full_txt_present').length : 0;
-    const $btnAll = $('#btn-autofix-all-problems');
-    if ($btnAll.length) {
+    const btnAll = document.getElementById('btn-autofix-all-problems');
+    if (btnAll) {
       if (fixableCount > 0) {
-        $btnAll.text('✨ Aplicar todos los Auto-fixes (' + fixableCount + ')').show();
+        btnAll.textContent = '✨ Aplicar todos los Auto-fixes (' + fixableCount + ')';
+        btnAll.style.display = 'inline-block';
       } else {
-        $btnAll.hide();
+        btnAll.style.display = 'none';
       }
     }
   };
 
   admin.renderQuickWinsAndCorrectos = function (problems, correctos) {
     const qws = problems.slice(0, 3);
-    $('#baloa-qw-count').text(qws.length);
+    const countEl = document.getElementById('baloa-qw-count');
+    if (countEl) countEl.textContent = qws.length;
+
+    const qwListEl = document.getElementById('baloa-qw-list');
+    const btnQwApply = document.getElementById('btn-qw-apply');
+
     if(qws.length === 0) {
-      $('#baloa-qw-list').html('<div style="color:var(--text-muted); font-size:13px">Excelente, no hay arreglos pendientes.</div>');
-      $('#btn-qw-apply').prop('disabled', true);
+      if (qwListEl) qwListEl.innerHTML = '<div style="color:var(--text-muted); font-size:13px">Excelente, no hay arreglos pendientes.</div>';
+      if (btnQwApply) btnQwApply.disabled = true;
     } else {
       const qwHtml = qws.map(q => {
         return '<div class="qw-item"><span class="qw-check">◎</span> ' + admin.escHtml(q.title || 'Check pendiente') + ' <span class="qw-time">' + admin.getHeuristics(q, q.module, q.severity).tiempo_min + ' min</span></div>';
       });
-      $('#baloa-qw-list').html(qwHtml.join(''));
-      $('#btn-qw-apply').prop('disabled', false);
+      if (qwListEl) qwListEl.innerHTML = qwHtml.join('');
+      if (btnQwApply) btnQwApply.disabled = false;
     }
 
-    $('#baloa-ok-count').text(correctos.length);
-    if(correctos.length === 0) {
-      $('#baloa-ok-list').html('<div style="color:var(--text-muted); font-size:13px">Aún no hay checks correctos.</div>');
-    } else {
-      const okHtml = correctos.slice(0, 5).map(ok => {
-        return '<div class="ok-item"><div class="ok-item-left"><span class="ok-icon">◎</span> ' + admin.escHtml(ok.title || 'Check correcto') + '</div> <span style="transform:rotate(-90deg); color:var(--border)">⌄</span></div>';
-      });
-      let xtra = '';
-      if (correctos.length > 5) xtra = '<div style="font-size:12px; color:var(--text-muted); margin-top:8px;">... y ' + (correctos.length - 5) + ' más</div>' +
-                                       '<button type="button" class="btn-action-light" style="margin-top:12px; font-weight:500;">Ver todos los correctos</button>';
-      $('#baloa-ok-list').html(okHtml.join('') + xtra);
+    const okCountEl = document.getElementById('baloa-ok-count');
+    if (okCountEl) okCountEl.textContent = correctos.length;
+
+    const okListEl = document.getElementById('baloa-ok-list');
+    if (okListEl) {
+      if(correctos.length === 0) {
+        okListEl.innerHTML = '<div style="color:var(--text-muted); font-size:13px">Aún no hay checks correctos.</div>';
+      } else {
+        const okHtml = correctos.slice(0, 5).map(ok => {
+          return '<div class="ok-item"><div class="ok-item-left"><span class="ok-icon">◎</span> ' + admin.escHtml(ok.title || 'Check correcto') + '</div> <span style="transform:rotate(-90deg); color:var(--border)">⌄</span></div>';
+        });
+        let xtra = '';
+        if (correctos.length > 5) xtra = '<div style="font-size:12px; color:var(--text-muted); margin-top:8px;">... y ' + (correctos.length - 5) + ' más</div>' +
+                                         '<button type="button" class="btn-action-light" style="margin-top:12px; font-weight:500;">Ver todos los correctos</button>';
+        okListEl.innerHTML = okHtml.join('') + xtra;
+      }
     }
   };
 
   // Bind UI Filter Events
-  $(document).on('click', '.filter-chip', function(e) {
-    e.preventDefault();
-    $('.filter-chip').removeClass('active');
-    $(this).addClass('active');
-    admin.state.activeSeverity = $(this).data('severity');
-    admin.applyProblemsFilters();
-  });
-
-  $(document).on('input keyup', '#baloa-problems-search', function() {
-    admin.state.activeSearch = $(this).val().toLowerCase().trim();
-    if ( admin.state.activeSearch ) {
-      $('#baloa-search-clear').show();
-    } else {
-      $('#baloa-search-clear').hide();
+  document.addEventListener('click', function(e) {
+    const chip = e.target.closest('.filter-chip');
+    if (chip) {
+      e.preventDefault();
+      document.querySelectorAll('.filter-chip').forEach(el => el.classList.remove('active'));
+      chip.classList.add('active');
+      admin.state.activeSeverity = chip.getAttribute('data-severity');
+      admin.applyProblemsFilters();
     }
-    admin.applyProblemsFilters();
   });
 
-  $(document).on('click', '#baloa-search-clear', function(e) {
-    e.preventDefault();
-    $('#baloa-problems-search').val('');
-    $(this).hide();
-    admin.state.activeSearch = '';
-    admin.applyProblemsFilters();
-  });
-
-  $(document).on('click', '#btn-autofix-all-problems', function(e) {
-    e.preventDefault();
-    const $btn = $(this);
-    
-    const fixableProblems = admin.state.globalProblems.filter(p => p.supports_autofix === true && p.id !== 'llms_txt_present' && p.id !== 'llms_full_txt_present');
-    if (fixableProblems.length === 0) return;
-
-    $btn.prop('disabled', true).css('opacity', '0.7');
-
-    const analyzedUrl = ($('#baloa-url-input').val() || BALOA.post_url || '').replace(/\/$/, '');
-    
-    const fixesData = fixableProblems.map(p => ({
-      id: p.id,
-      module: p.module,
-      url: analyzedUrl
-    }));
-
-    if (typeof admin.executeSequentialAutofixes === 'function') {
-      admin.executeSequentialAutofixes(
-        fixesData,
-        function(current, total) {
-          $btn.text('⏳ Aplicando (' + current + '/' + total + ')...');
-        },
-        function(result) {
-          $btn.text('✨ Aplicar todos los Auto-fixes').css('opacity', '1').prop('disabled', false).hide();
-          $('#baloa-analyze-btn-dash').click();
+  const searchInput = document.getElementById('baloa-problems-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      admin.state.activeSearch = searchInput.value.toLowerCase().trim();
+      const clearBtn = document.getElementById('baloa-search-clear');
+      if (clearBtn) {
+        if ( admin.state.activeSearch ) {
+          clearBtn.style.display = 'block';
+        } else {
+          clearBtn.style.display = 'none';
         }
-      );
+      }
+      admin.applyProblemsFilters();
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    const clearBtn = e.target.closest('#baloa-search-clear');
+    if (clearBtn) {
+      e.preventDefault();
+      const search = document.getElementById('baloa-problems-search');
+      if (search) search.value = '';
+      clearBtn.style.display = 'none';
+      admin.state.activeSearch = '';
+      admin.applyProblemsFilters();
     }
   });
 
-  $(document).on('click', '#btn-qw-apply', function(e) {
-    e.preventDefault();
-    const $btn = $(this);
-    
-    const isWp = admin.state.lastDashboardResult && admin.state.lastDashboardResult.wordpress_data && admin.state.lastDashboardResult.wordpress_data.is_wordpress;
-    
-    if (isWp) {
-      const items = admin.state.wpActiveTab === 'posts' ? admin.state.wpPosts : admin.state.wpPages;
-      const allFixes = [];
-
-      items.forEach(item => {
-        const problems = item.problems || [];
-        problems.forEach(p => {
-          if (p.supports_autofix === true && p.id !== 'llms_txt_present' && p.id !== 'llms_full_txt_present') {
-            allFixes.push({
-              id: p.id,
-              module: p.module,
-              url: item.url,
-              postTitle: item.title
-            });
-          }
-        });
-      });
-
-      if (allFixes.length === 0) {
-        alert('No hay sugerencias automáticas para aplicar en este lote.');
-        return;
-      }
-
-      $btn.prop('disabled', true).css('opacity', '0.7');
-
-      if (typeof admin.executeSequentialAutofixes === 'function') {
-        admin.executeSequentialAutofixes(
-          allFixes,
-          function(current, total, currentFix) {
-            $btn.text('⏳ Aplicando (' + current + '/' + total + ') - ' + (currentFix.postTitle || ''));
-          },
-          function(result) {
-            $btn.text('🌟 Aplicar todas las sugerencias').css('opacity', '1').prop('disabled', false);
-            
-            items.forEach(item => {
-              const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(item.url);
-              localStorage.removeItem(cacheKey);
-              item.score = null;
-              item.problems = null;
-              item.results = null;
-            });
-
-            if (typeof admin.renderWpPostsList === 'function') admin.renderWpPostsList(admin.state.wpIsLocal);
-            if (typeof admin.updateWpSummaryKpi === 'function') admin.updateWpSummaryKpi();
-            if (typeof admin.lazyAnalyzeWpContent === 'function') admin.lazyAnalyzeWpContent(admin.state.wpIsLocal);
-          }
-        );
-      }
-    } else {
-      if (!admin.state.globalProblems || admin.state.globalProblems.length === 0) return;
+  document.addEventListener('click', function(e) {
+    const btnAll = e.target.closest('#btn-autofix-all-problems');
+    if (btnAll) {
+      e.preventDefault();
       
-      const qws = admin.state.globalProblems.slice(0, 3);
-      const fixableQws = qws.filter(q => q.supports_autofix === true && q.id !== 'llms_txt_present' && q.id !== 'llms_full_txt_present');
-      
-      if (fixableQws.length === 0) {
-        alert('Las sugerencias sugeridas actualmente requieren acción manual (puedes hacer click en "Auto-fix" en cada problema para ver los detalles).');
-        return;
-      }
+      const fixableProblems = admin.state.globalProblems.filter(p => p.supports_autofix === true && p.id !== 'llms_txt_present' && p.id !== 'llms_full_txt_present');
+      if (fixableProblems.length === 0) return;
 
-      $btn.prop('disabled', true).css('opacity', '0.7');
+      btnAll.disabled = true;
+      btnAll.style.opacity = '0.7';
 
-      const analyzedUrl = ($('#baloa-url-input').val() || BALOA.post_url || '').replace(/\/$/, '');
+      const urlInput = document.getElementById('baloa-url-input');
+      const analyzedUrl = ((urlInput ? urlInput.value : '') || BALOA.post_url || '').replace(/\/$/, '');
       
-      const fixesData = fixableQws.map(q => ({
-        id: q.id,
-        module: q.module,
+      const fixesData = fixableProblems.map(p => ({
+        id: p.id,
+        module: p.module,
         url: analyzedUrl
       }));
 
@@ -301,14 +248,118 @@ jQuery(function ($) {
         admin.executeSequentialAutofixes(
           fixesData,
           function(current, total) {
-            $btn.text('⏳ Aplicando (' + current + '/' + total + ')...');
+            btnAll.textContent = '⏳ Aplicando (' + current + '/' + total + ')...';
           },
           function(result) {
-            $btn.text('🌟 Aplicar todas las sugerencias').css('opacity', '1').prop('disabled', false);
-            $('#baloa-analyze-btn-dash').click();
+            btnAll.textContent = '✨ Aplicar todos los Auto-fixes';
+            btnAll.style.opacity = '1';
+            btnAll.disabled = false;
+            btnAll.style.display = 'none';
+            const analyzeBtnDash = document.getElementById('baloa-analyze-btn-dash');
+            if (analyzeBtnDash) analyzeBtnDash.click();
           }
         );
       }
     }
   });
-});
+
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('#btn-qw-apply');
+    if (btn) {
+      e.preventDefault();
+      
+      const isWp = admin.state.lastDashboardResult && admin.state.lastDashboardResult.wordpress_data && admin.state.lastDashboardResult.wordpress_data.is_wordpress;
+      
+      if (isWp) {
+        const items = admin.state.wpActiveTab === 'posts' ? admin.state.wpPosts : admin.state.wpPages;
+        const allFixes = [];
+
+        items.forEach(item => {
+          const problems = item.problems || [];
+          problems.forEach(p => {
+            if (p.supports_autofix === true && p.id !== 'llms_txt_present' && p.id !== 'llms_full_txt_present') {
+              allFixes.push({
+                id: p.id,
+                module: p.module,
+                url: item.url,
+                postTitle: item.title
+              });
+            }
+          });
+        });
+
+        if (allFixes.length === 0) {
+          alert('No hay sugerencias automáticas para aplicar en este lote.');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.style.opacity = '0.7';
+
+        if (typeof admin.executeSequentialAutofixes === 'function') {
+          admin.executeSequentialAutofixes(
+            allFixes,
+            function(current, total, currentFix) {
+              btn.textContent = '⏳ Aplicando (' + current + '/' + total + ') - ' + (currentFix.postTitle || '');
+            },
+            function(result) {
+              btn.textContent = '🌟 Aplicar todas las sugerencias';
+              btn.style.opacity = '1';
+              btn.disabled = false;
+              
+              items.forEach(item => {
+                const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(item.url);
+                localStorage.removeItem(cacheKey);
+                item.score = null;
+                item.problems = null;
+                item.results = null;
+              });
+
+              if (typeof admin.renderWpPostsList === 'function') admin.renderWpPostsList(admin.state.wpIsLocal);
+              if (typeof admin.updateWpSummaryKpi === 'function') admin.updateWpSummaryKpi();
+              if (typeof admin.lazyAnalyzeWpContent === 'function') admin.lazyAnalyzeWpContent(admin.state.wpIsLocal);
+            }
+          );
+        }
+      } else {
+        if (!admin.state.globalProblems || admin.state.globalProblems.length === 0) return;
+        
+        const qws = admin.state.globalProblems.slice(0, 3);
+        const fixableQws = qws.filter(q => q.supports_autofix === true && q.id !== 'llms_txt_present' && q.id !== 'llms_full_txt_present');
+        
+        if (fixableQws.length === 0) {
+          alert('Las sugerencias sugeridas actualmente requieren acción manual (puedes hacer click en "Auto-fix" en cada problema para ver los detalles).');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.style.opacity = '0.7';
+
+        const urlInput = document.getElementById('baloa-url-input');
+        const analyzedUrl = ((urlInput ? urlInput.value : '') || BALOA.post_url || '').replace(/\/$/, '');
+        
+        const fixesData = fixableQws.map(q => ({
+          id: q.id,
+          module: q.module,
+          url: analyzedUrl
+        }));
+
+        if (typeof admin.executeSequentialAutofixes === 'function') {
+          admin.executeSequentialAutofixes(
+            fixesData,
+            function(current, total) {
+              btn.textContent = '⏳ Aplicando (' + current + '/' + total + ')...';
+            },
+            function(result) {
+              btn.textContent = '🌟 Aplicar todas las sugerencias';
+              btn.style.opacity = '1';
+              btn.disabled = false;
+              const analyzeBtnDash = document.getElementById('baloa-analyze-btn-dash');
+              if (analyzeBtnDash) analyzeBtnDash.click();
+            }
+          );
+        }
+      }
+    }
+  });
+}

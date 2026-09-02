@@ -83,9 +83,25 @@ class Plugin {
         }
 
         wp_enqueue_script(
+            'alpinejs',
+            'https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js',
+            [],
+            '3.14.1',
+            false
+        );
+        add_filter( 'script_loader_tag', function ( $tag, $handle ) {
+            if ( 'alpinejs' === $handle ) {
+                if ( ! str_contains( $tag, 'defer' ) ) {
+                    return str_replace( ' src=', ' defer src=', $tag );
+                }
+            }
+            return $tag;
+        }, 10, 2 );
+
+        wp_enqueue_script(
             'baloa-structure-auditor-seo-admin',
             BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js',
-            [ 'jquery' ],
+            [ 'alpinejs' ],
             BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
             true
         );
@@ -94,7 +110,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-autofix',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-autofix.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -104,7 +120,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-dashboard',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-dashboard.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -112,7 +128,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-problems',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-problems.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -120,7 +136,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-optimizer',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-optimizer.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -128,7 +144,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-sitemap',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-sitemap.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -136,7 +152,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-ai',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-ai.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -144,7 +160,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-social',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-social.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -152,7 +168,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-entities',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-entities.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -160,7 +176,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-competitors',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-competitors.js',
-                [ 'jquery', 'baloa-structure-auditor-seo-admin' ],
+                [ 'baloa-structure-auditor-seo-admin' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -172,7 +188,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-settings',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-settings.js',
-                [ 'jquery' ],
+                [ 'alpinejs' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -182,7 +198,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-glossary',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-glossary.js',
-                [ 'jquery' ],
+                [ 'alpinejs' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );
@@ -192,7 +208,7 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-admin-reversion',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-reversion.js',
-                [ 'jquery' ],
+                [ 'alpinejs' ],
                 BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
                 true
             );

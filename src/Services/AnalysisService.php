@@ -51,25 +51,17 @@ class AnalysisService {
             'cwv_desktop' => $cwv_both['desktop'],
         ];
 
-        // Pre-build shared DOM context to optimize memory/CPU across all analyzers
-        $dom            = \BaloaStructureAuditorSEO\Core\BaseAnalyzer::load_dom( $html );
-        $xpath          = new \DOMXPath( $dom );
-        $shared_context = [
-            'dom'   => $dom,
-            'xpath' => $xpath,
-        ];
-
-        // ── Keyword analysis (Free / Basic) ────────────────────────────────
+        // â”€â”€ Keyword analysis (Free / Basic) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if ( $keyword ) {
-            $raw_results['keyword'] = KeywordAnalyzer::analyze( $html, $keyword, $shared_context );
+            $raw_results['keyword'] = KeywordAnalyzer::analyze( $html, $keyword );
         } else {
             $raw_results['keyword'] = null;
         }
 
-        // ── Dynamic page-level analyzers (OCP) ─────────────────────────────
+        // â”€â”€ Dynamic page-level analyzers (OCP) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         foreach ( AnalyzerRegistry::get_all() as $key => $class_name ) {
             try {
-                $raw_results[ $key ] = $class_name::analyze( $html, $url, $shared_context );
+                $raw_results[ $key ] = $class_name::analyze( $html, $url );
             } catch ( \Throwable $e ) {
                 \BaloaStructureAuditorSEO\Core\Logger::error( sprintf( 'Failed running analyzer %s: %s', $key, $e->getMessage() ) );
                 $raw_results[ $key ] = [ 'error' => $e->getMessage(), 'skipped' => true ];
@@ -111,31 +103,26 @@ class AnalysisService {
 
         // Calculate global score from module results using weighted system
         $global_score = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_global_score( $result );
-        $multi_scores = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_multidimensional_scores( $result );
 
-        // Recreate AnalysisResult with correct global and multidimensional scores
+        // Recreate AnalysisResult with correct global score
         $result = new AnalysisResult(
-            url:          esc_url( $url ),
-            globalScore:  $global_score,
-            html:         $module_results['html'],
-            keyword:      $module_results['keyword'],
-            schema:       $module_results['schema'],
-            readability:  $module_results['readability'],
-            metatags:     $module_results['metatags'],
-            llms:         $module_results['llms'],
-            aeo:          $module_results['aeo'],
-            geo:          $module_results['geo'],
-            cwv:          $module_results['cwv'],
-            cwvMobile:    $module_results['cwv_mobile'],
-            cwvDesktop:   $module_results['cwv_desktop'],
-            links:        $module_results['links'],
-            images:       $module_results['images'],
-            strategy:     'direct',
-            analyzedAt:   time(),
-            seoScore:     $multi_scores['seo'],
-            geoScore:     $multi_scores['geo'],
-            uxScore:      $multi_scores['ux'],
-            revenueScore: $multi_scores['revenue'],
+            url:         esc_url( $url ),
+            globalScore: $global_score,
+            html:        $module_results['html'],
+            keyword:     $module_results['keyword'],
+            schema:      $module_results['schema'],
+            readability: $module_results['readability'],
+            metatags:    $module_results['metatags'],
+            llms:        $module_results['llms'],
+            aeo:         $module_results['aeo'],
+            geo:         $module_results['geo'],
+            cwv:         $module_results['cwv'],
+            cwvMobile:   $module_results['cwv_mobile'],
+            cwvDesktop:  $module_results['cwv_desktop'],
+            links:       $module_results['links'],
+            images:      $module_results['images'],
+            strategy:    'direct',
+            analyzedAt:  time(),
         );
 
         // Apply hooks (convert to array for hooks, then back to DTO)

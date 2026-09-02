@@ -30,7 +30,8 @@ class HTMLInspector extends BaseAnalyzer {
      * @return array Standard module result via ScoringEngine::build_result().
      */
     public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        [ $dom, $xpath ] = self::get_dom_context( $html, $context );
+        $dom     = self::load_dom( $html );
+        $xpath   = new \DOMXPath( $dom );
         $details = self::build_details( $dom, $xpath );
         $checks  = CheckPresenter::apply_en( self::run_checks( $details ) );
 
@@ -68,12 +69,13 @@ class HTMLInspector extends BaseAnalyzer {
             ];
         }
 
-        $details['heading_order'] = self::get_heading_order( $xpath );
+        $details['heading_order'] = self::get_heading_order( $dom );
 
         return $details;
     }
 
-    private static function get_heading_order( \DOMXPath $xpath ): array {
+    private static function get_heading_order( \DOMDocument $dom ): array {
+        $xpath    = new \DOMXPath( $dom );
         $nodes    = $xpath->query( '//*[self::h1 or self::h2 or self::h3]' );
         $headings = [];
         foreach ( $nodes as $node ) {

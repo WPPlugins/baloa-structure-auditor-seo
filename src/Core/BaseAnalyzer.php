@@ -20,27 +20,12 @@ abstract class BaseAnalyzer implements AnalyzerInterface {
      * @param string $html Raw HTML string.
      * @return \DOMDocument Loaded DOM document.
      */
-    public static function load_dom( string $html ): \DOMDocument {
+    protected static function load_dom( string $html ): \DOMDocument {
         $dom = new \DOMDocument();
         libxml_use_internal_errors( true );
         $dom->loadHTML( '<?xml encoding="utf-8" ?>' . $html, LIBXML_NOWARNING | LIBXML_NOERROR );
         libxml_clear_errors();
         return $dom;
-    }
-
-    /**
-     * Get or create DOMDocument and DOMXPath from context or html.
-     *
-     * @param string $html    Raw HTML.
-     * @param array  $context Execution context.
-     * @return array{0: \DOMDocument, 1: \DOMXPath}
-     */
-    protected static function get_dom_context( string $html, array $context ): array {
-        $dom   = $context['dom'] ?? null;
-        $dom   = ( $dom instanceof \DOMDocument ) ? $dom : self::load_dom( $html );
-        $xpath = $context['xpath'] ?? null;
-        $xpath = ( $xpath instanceof \DOMXPath ) ? $xpath : new \DOMXPath( $dom );
-        return [ $dom, $xpath ];
     }
 
     /**

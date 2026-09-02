@@ -16,10 +16,6 @@ readonly class AnalysisResult {
 
     public string $url;
     public int $globalScore;
-    public int $seoScore;
-    public int $geoScore;
-    public int $uxScore;
-    public int $revenueScore;
     public ?ModuleResult $html;
     public ?ModuleResult $keyword;
     public ?ModuleResult $schema;
@@ -53,33 +49,25 @@ readonly class AnalysisResult {
         ?ModuleResult $links,
         ?ModuleResult $images,
         string $strategy,
-        int $analyzedAt,
-        int $seoScore = 0,
-        int $geoScore = 0,
-        int $uxScore = 0,
-        int $revenueScore = 0
+        int $analyzedAt
     ) {
-        $this->url          = $url;
-        $this->globalScore  = $globalScore;
-        $this->html         = $html;
-        $this->keyword      = $keyword;
-        $this->schema       = $schema;
-        $this->readability  = $readability;
-        $this->metatags     = $metatags;
-        $this->llms         = $llms;
-        $this->aeo          = $aeo;
-        $this->geo          = $geo;
-        $this->cwv          = $cwv;
-        $this->cwvMobile    = $cwvMobile;
-        $this->cwvDesktop   = $cwvDesktop;
-        $this->links        = $links;
-        $this->images       = $images;
-        $this->strategy     = $strategy;
-        $this->analyzedAt   = $analyzedAt;
-        $this->seoScore     = $seoScore;
-        $this->geoScore     = $geoScore;
-        $this->uxScore      = $uxScore;
-        $this->revenueScore = $revenueScore;
+        $this->url         = $url;
+        $this->globalScore = $globalScore;
+        $this->html        = $html;
+        $this->keyword     = $keyword;
+        $this->schema      = $schema;
+        $this->readability = $readability;
+        $this->metatags    = $metatags;
+        $this->llms        = $llms;
+        $this->aeo         = $aeo;
+        $this->geo         = $geo;
+        $this->cwv         = $cwv;
+        $this->cwvMobile   = $cwvMobile;
+        $this->cwvDesktop  = $cwvDesktop;
+        $this->links       = $links;
+        $this->images      = $images;
+        $this->strategy    = $strategy;
+        $this->analyzedAt = $analyzedAt;
     }
 
     /**
@@ -91,10 +79,6 @@ readonly class AnalysisResult {
         $result = [
             'url'         => $this->url,
             'global_score' => $this->globalScore,
-            'seo_score'   => $this->seoScore,
-            'geo_score'   => $this->geoScore,
-            'ux_score'    => $this->uxScore,
-            'revenue_score' => $this->revenueScore,
             'strategy'    => $this->strategy,
             'analyzed_at' => $this->analyzedAt,
         ];
@@ -168,10 +152,6 @@ readonly class AnalysisResult {
             images:      isset( $data['images'] ) ? ModuleResult::fromArray( $data['images'] ) : null,
             strategy:    $data['strategy'] ?? 'direct',
             analyzedAt:  $data['analyzed_at'] ?? time(),
-            seoScore:     $data['seo_score'] ?? 0,
-            geoScore:     $data['geo_score'] ?? 0,
-            uxScore:      $data['ux_score'] ?? 0,
-            revenueScore: $data['revenue_score'] ?? 0,
         );
     }
 }

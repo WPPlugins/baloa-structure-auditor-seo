@@ -11,7 +11,7 @@ $bsa_options = get_option( 'baloa_structure_auditor_seo_options', [] );
 $bsa_theme   = $bsa_options['ui_theme'] ?? 'dark';
 $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium();
 ?>
-<div class="seoi-dashboard-root" data-theme="<?php echo esc_attr( $bsa_theme ); ?>">
+<div class="seoi-dashboard-root" data-theme="<?php echo esc_attr( $bsa_theme ); ?>" x-data="baloaDashboard">
 <aside class="sidebar">
   <div class="logo">
     <div class="logo-icon" aria-hidden="true">
@@ -54,66 +54,66 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
     </div>
   </div>
 
-  <a class="nav-item active" href="#" data-module="resumen">
+  <a class="nav-item" :class="{ active: state.activeModule === 'resumen' }" href="#" @click.prevent="setModule('resumen')">
     <span class="nav-left"><span class="nav-icon">📊</span> Resumen</span>
   </a>
   <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" href="#" data-module="sitemap">
+  <a class="nav-item" :class="{ active: state.activeModule === 'sitemap' }" href="#" @click.prevent="setModule('sitemap')">
     <span class="nav-left"><span class="nav-icon">🗺️</span> Explorar Sitio</span>
   </a>
   <?php endif; ?>
-  <a class="nav-item" href="#" data-module="html">
+  <a class="nav-item" :class="{ active: state.activeModule === 'html' }" href="#" @click.prevent="setModule('html')">
     <span class="nav-left"><span class="nav-icon">🔧</span> SEO Estructural</span>
-    <span class="score-badge" data-score-for="html">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('html'))" x-text="moduleScoreText('html')">—</span>
   </a>
   <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" href="#" data-module="llms">
+  <a class="nav-item" :class="{ active: state.activeModule === 'llms' }" href="#" @click.prevent="setModule('llms')">
     <span class="nav-left"><span class="nav-icon">🌐</span> GEO / LLMs</span>
-    <span class="score-badge" data-score-for="llms">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('llms'))" x-text="moduleScoreText('llms')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="aeo">
+  <a class="nav-item" :class="{ active: state.activeModule === 'aeo' }" href="#" @click.prevent="setModule('aeo')">
     <span class="nav-left"><span class="nav-icon">📝</span> AEO / Contenido</span>
-    <span class="score-badge" data-score-for="aeo">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('aeo'))" x-text="moduleScoreText('aeo')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="cwv">
+  <a class="nav-item" :class="{ active: state.activeModule === 'cwv' }" href="#" @click.prevent="setModule('cwv')">
     <span class="nav-left"><span class="nav-icon">⚡</span> Core Web Vitals</span>
-    <span class="score-badge" data-score-for="cwv">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('cwv'))" x-text="moduleScoreText('cwv')">—</span>
   </a>
   <?php endif; ?>
-  <a class="nav-item" href="#" data-module="schema">
+  <a class="nav-item" :class="{ active: state.activeModule === 'schema' }" href="#" @click.prevent="setModule('schema')">
     <span class="nav-left"><span class="nav-icon">🔗</span> Schema</span>
-    <span class="score-badge" data-score-for="schema">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('schema'))" x-text="moduleScoreText('schema')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="metatags">
+  <a class="nav-item" :class="{ active: state.activeModule === 'metatags' }" href="#" @click.prevent="setModule('metatags')">
     <span class="nav-left"><span class="nav-icon">🏷️</span> Metatags</span>
-    <span class="score-badge" data-score-for="metatags">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('metatags'))" x-text="moduleScoreText('metatags')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="links">
+  <a class="nav-item" :class="{ active: state.activeModule === 'links' }" href="#" @click.prevent="setModule('links')">
     <span class="nav-left"><span class="nav-icon">🔗</span> Enlaces</span>
-    <span class="score-badge" data-score-for="links">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('links'))" x-text="moduleScoreText('links')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="images">
+  <a class="nav-item" :class="{ active: state.activeModule === 'images' }" href="#" @click.prevent="setModule('images')">
     <span class="nav-left"><span class="nav-icon">🖼️</span> Imágenes</span>
-    <span class="score-badge" data-score-for="images">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('images'))" x-text="moduleScoreText('images')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="readability">
+  <a class="nav-item" :class="{ active: state.activeModule === 'readability' }" href="#" @click.prevent="setModule('readability')">
     <span class="nav-left"><span class="nav-icon">📖</span> Legibilidad</span>
-    <span class="score-badge" data-score-for="readability">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('readability'))" x-text="moduleScoreText('readability')">—</span>
   </a>
-  <a class="nav-item" href="#" data-module="keyword">
+  <a class="nav-item" :class="{ active: state.activeModule === 'keyword' }" href="#" @click.prevent="setModule('keyword')">
     <span class="nav-left"><span class="nav-icon">⭐</span> EEAT</span>
-    <span class="score-badge" data-score-for="keyword">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('keyword'))" x-text="moduleScoreText('keyword')">—</span>
   </a>
   <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" href="#" data-module="entities">
+  <a class="nav-item" :class="{ active: state.activeModule === 'entities' }" href="#" @click.prevent="setModule('entities')">
     <span class="nav-left"><span class="nav-icon">🌳</span> Autoridad Temática</span>
-    <span class="score-badge" data-score-for="entities">—</span>
+    <span class="score-badge" :class="badgeClass(moduleScore('entities'))" x-text="moduleScoreText('entities')">—</span>
   </a>
   <?php endif; ?>
   <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" href="#" data-module="recommendations" style="border-left: 2px dashed var(--accent-purple);">
+  <a class="nav-item" :class="{ active: state.activeModule === 'recommendations' }" href="#" @click.prevent="setModule('recommendations')" style="border-left: 2px dashed var(--accent-purple);">
     <span class="nav-left"><span class="nav-icon">🧠</span> Recomendaciones IA</span>
-    <span class="score-badge" style="background:var(--accent-purple); color:#fff" data-score-for="recommendations">✨</span>
+    <span class="score-badge" style="background:var(--accent-purple); color:#fff" :class="badgeClass(moduleScore('recommendations'))" x-text="moduleScoreText('recommendations')">✨</span>
   </a>
   <?php endif; ?>
 
@@ -127,12 +127,14 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 <div class="main">
   <header class="topbar">
     <div class="url-input-wrap">
-      <div class="baloa-scope-dropdown">
-        <button type="button" id="baloa-scope-btn" class="scope-dropdown-trigger" aria-haspopup="true" aria-expanded="false">
-          <span class="scope-icon">📄</span> <span class="scope-text">Esta página</span> <span class="scope-arrow">▼</span>
+      <div class="baloa-scope-dropdown" @click.away="scopeOpen = false">
+        <button type="button" id="baloa-scope-btn" class="scope-dropdown-trigger" aria-haspopup="true" :aria-expanded="scopeOpen ? 'true' : 'false'" @click="scopeOpen = !scopeOpen">
+          <span class="scope-icon" x-text="state.currentScanScope === 'single' ? '📄' : (state.currentScanScope === 'sitemap' ? '🌐' : (state.currentScanScope === 'posts' ? '📝' : '📑'))">📄</span>
+          <span class="scope-text" x-text="state.currentScanScope === 'single' ? 'Esta página' : (state.currentScanScope === 'sitemap' ? 'Sitio completo' : (state.currentScanScope === 'posts' ? 'Últimos posts' : 'Últimas páginas'))">Esta página</span>
+          <span class="scope-arrow">▼</span>
         </button>
-        <div id="baloa-scope-menu" class="scope-dropdown-menu">
-          <div class="scope-item active" data-scope="single" data-icon="📄">
+        <div id="baloa-scope-menu" class="scope-dropdown-menu" x-show="scopeOpen" style="display: none;">
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'single' }" @click="setScope('single', '📄', 'Esta página')">
             <span class="item-icon">📄</span>
             <div class="item-details">
               <strong>Esta página</strong>
@@ -140,7 +142,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
             </div>
           </div>
           <?php if ( $bsa_is_premium ) : ?>
-          <div class="scope-item" data-scope="sitemap" data-icon="🌐">
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'sitemap' }" @click="setScope('sitemap', '🌐', 'Sitio completo')">
             <span class="item-icon">🌐</span>
             <div class="item-details">
               <strong>Sitio completo</strong>
@@ -148,14 +150,14 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
             </div>
           </div>
           <?php endif; ?>
-          <div class="scope-item" data-scope="posts" data-icon="📝">
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'posts' }" @click="setScope('posts', '📝', 'Últimos posts')">
             <span class="item-icon">📝</span>
             <div class="item-details">
               <strong>Últimos posts</strong>
               <span>Analiza las últimas 20 entradas locales</span>
             </div>
           </div>
-          <div class="scope-item" data-scope="pages" data-icon="📑">
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'pages' }" @click="setScope('pages', '📑', 'Últimas páginas')">
             <span class="item-icon">📑</span>
             <div class="item-details">
               <strong>Últimas páginas</strong>
@@ -166,7 +168,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
       </div>
       <input id="baloa-url-input" class="url-input" type="url" value="" placeholder="https://tudominio.com/slug/" />
     </div>
-    <button id="baloa-analyze-btn-dash" class="btn btn-primary" type="button">Analizar</button>
+    <button id="baloa-analyze-btn-dash" class="btn btn-primary" type="button" @click="triggerAnalysis">Analizar</button>
     <span id="baloa-last-analyzed" class="topbar-meta"></span>
     
     <?php if ( $bsa_is_premium ) : ?>
@@ -213,7 +215,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
   <div class="content">
     <!-- VISTA: RESUMEN -->
-    <div id="view-resumen" class="baloa-view">
+    <div id="view-resumen" class="baloa-view" x-show="state.activeModule !== 'sitemap' && state.activeModule !== 'recommendations' && state.activeModule !== 'entities'">
       <div class="dash-kpis">
         <!-- 1. SEO Score -->
         <div class="kpi-card">
@@ -428,7 +430,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <?php if ( $bsa_is_premium ) : ?>
     <!-- VISTA: EXPLORADOR DE SITIO / SITEMAP -->
-    <div id="view-sitemap" class="baloa-view" style="display:none; position:relative;">
+    <div id="view-sitemap" class="baloa-view" x-show="state.activeModule === 'sitemap'" style="display:none; position:relative;">
       <div class="sitemap-explorer-header" style="margin-bottom: 20px;">
         <h2 class="sitemap-explorer-title" style="font-size: 22px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">🗺️ Explorador de Sitio & Sitemap</h2>
         <p class="sitemap-explorer-desc" style="color: var(--text-secondary); font-size: 13px; line-height: 1.5;">Descubre todas las páginas de tu sitio escaneando el sitemap.xml. Analiza las URLs en lote para obtener un diagnóstico general o selecciona una para optimizarla a fondo.</p>
@@ -497,7 +499,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <?php if ( $bsa_is_premium ) : ?>
     <!-- VISTA: AUTORIDAD TEMÁTICA -->
-    <div id="view-entities" class="baloa-view" style="display:none; position:relative;">
+    <div id="view-entities" class="baloa-view" x-show="state.activeModule === 'entities'" style="display:none; position:relative;">
       <div id="baloa-entities-map-container">
         <div style="text-align:center; padding:40px; color:var(--text-muted);">
           Realiza un análisis primero para ver el mapa de autoridad temática.
@@ -508,7 +510,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <?php if ( $bsa_is_premium ) : ?>
     <!-- VISTA: RECOMENDACIONES IA -->
-    <div id="view-recommendations" class="baloa-view" style="display:none; position:relative;">
+    <div id="view-recommendations" class="baloa-view" x-show="state.activeModule === 'recommendations'" style="display:none; position:relative;">
       <div class="recommendations-header" style="margin-bottom: 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
         <div>
           <h2 style="font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
