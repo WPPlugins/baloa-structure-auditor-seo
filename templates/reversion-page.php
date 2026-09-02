@@ -9,10 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Fetch user preferred UI theme for consistency
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$bsa_options = get_option( 'baloa_structure_auditor_seo_options', [] );
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$bsa_theme   = $bsa_options['ui_theme'] ?? 'dark';
+$bsa_theme = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'ui_theme', 'dark' );
 ?>
 <div class="seoi-dashboard-root" data-theme="<?php echo esc_attr( $bsa_theme ); ?>">
     <!-- SIDEBAR -->
@@ -47,7 +44,7 @@ $bsa_theme   = $bsa_options['ui_theme'] ?? 'dark';
     <!-- MAIN CONTENT -->
     <div class="main">
         <header class="topbar">
-            <h2 style="font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin: 0; color: var(--text-primary);">
+            <h2 style="font-family: var(--font-main); font-size: 20px; font-weight: 700; margin: 0; color: var(--text-primary);">
                 <?php esc_html_e( 'Control de Cambios y Reversión de Mejoras', 'baloa-structure-auditor-seo' ); ?>
             </h2>
         </header>

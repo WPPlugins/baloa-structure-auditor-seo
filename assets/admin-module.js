@@ -2,87 +2,55 @@
 if (typeof window.BALOA_Admin !== 'undefined') {
   const admin = window.BALOA_Admin;
 
-  admin.MODULE_META = {
-    'html': {
-      name: 'SEO Estructural',
-      icon: 'wrench',
-      desc: 'Analiza la arquitectura HTML de la página: etiquetas semánticas, jerarquía de headings, presencia de body, main, footer y más.',
-      tip: 'Una jerarquía de headings bien estructurada (H1 → H2 → H3) es la columna vertebral del SEO on-page. No uses headings solo por estilo visual.'
-    },
-    'keyword': {
-      name: 'Palabra Clave',
-      icon: 'key',
-      desc: 'Evalúa la densidad y posicionamiento de la palabra clave objetivo en el contenido.',
-      tip: 'Coloca tu palabra clave principal en el título, primer párrafo y al menos un H2. Mantén una densidad natural entre 1-3%.'
-    },
-    'aeo': {
-      name: 'AEO / Contenido',
-      icon: 'file-text',
-      desc: 'Evalúa la optimización para motores de respuesta: estructura de preguntas y respuestas, FAQs, definiciones, listas y longitud de snippets.',
-      tip: 'Estructura tu contenido con preguntas frecuentes y respuestas concisas (40-60 palabras) para maximizar las posibilidades de aparecer en fragmentos destacados.'
-    },
-    'llms': {
-      name: 'GEO / LLMs',
-      icon: 'globe',
-      desc: 'Audita la visibilidad para modelos de lenguaje: llms.txt, robots.txt para crawlers de IA, datos de posición y región GEO.',
-      tip: 'Mantén tu llms.txt actualizado con resúmenes estructurados de tus páginas clave. Los modelos de IA lo usan como fuente principal de información.'
-    },
-    'geo': {
-      name: 'GEO / LLMs',
-      icon: 'globe',
-      desc: 'Datos de geolocalización y posicionamiento regional para motores de IA.',
-      tip: 'Los datos de geolocalización estructurados ayudan a los motores de IA a entender dónde opera tu negocio. Verifica tu markup de LocalBusiness.'
-    },
-    'cwv': {
-      name: 'Core Web Vitals',
-      icon: 'zap',
-      desc: 'Mide las métricas de rendimiento de Google: LCP (carga), CLS (estabilidad visual) y otras señales de experiencia de usuario.',
-      tip: 'Optimiza imágenes con formatos modernos (WebP, AVIF) y usa lazy loading para reducir el LCP. Un CLS bajo mejora la experiencia de usuario significativamente.'
-    },
-    'schema': {
-      name: 'Schema',
-      icon: 'link',
-      desc: 'Verifica el marcado semántico JSON-LD y Microdata: presencia, validez, campos requeridos y completitud.',
-      tip: 'El schema Article con author, datePublished y publisher es el mínimo para contenido editorial. Añade FAQ o HowTo para disparar rich snippets adicionales.'
-    },
-    'metatags': {
-      name: 'Metatags',
-      icon: 'tag',
-      desc: 'Revisa las metaetiquetas esenciales: title, description, canonical, robots, Open Graph y Twitter Cards.',
-      tip: 'Los títulos entre 50-60 caracteres y descripciones entre 120-155 caracteres tienen mejor CTR. Cada página debe tener un título y descripción únicos.'
-    },
-    'links': {
-      name: 'Enlaces',
-      icon: 'anchor',
-      desc: 'Analiza la estructura de enlaces: enlaces internos, externos y rotos.',
-      tip: 'Una buena estrategia de enlazado interno distribuye la autoridad entre páginas. Asegúrate de que cada página importante esté a máximo 3 clics desde la home.'
-    },
-    'images': {
-      name: 'Imágenes',
-      icon: 'image',
-      desc: 'Evalúa la optimización de imágenes: textos alternativos, formatos modernos, nombres de archivo descriptivos.',
-      tip: 'Los nombres de archivo descriptivos (ej: perro-labrador-jugando.jpg) y los alt texts contextuales ayudan al SEO de búsqueda de imágenes y a la accesibilidad.'
-    },
-    'readability': {
-      name: 'Legibilidad',
-      icon: 'book-open',
-      desc: 'Calcula la legibilidad del contenido: complejidad de texto, longitud de frases y párrafos, uso de voz pasiva.',
-      tip: 'Usa frases cortas (menos de 20 palabras), párrafos breves (2-3 frases) y voz activa. Un texto fácil de leer mantiene a los usuarios más tiempo en tu página.'
-    },
-    'eeat': {
-      name: 'EEAT',
-      icon: 'star',
-      desc: 'Examina las señales de Experiencia, Expertise, Autoridad y Confianza: datos de autor, fuentes, citas, fechas de publicación y transparencia.',
-      tip: 'Incluye biografías de autor con credenciales, enlaza a fuentes externas verificables y mantén las fechas de "última actualización" visibles para generar confianza.'
-    }
+  // Tips didácticos frontend por módulo (funcionalidad de ayuda contextual en vista detallada)
+  const MODULE_TIPS = {
+    'html': 'Una jerarquía de headings bien estructurada (H1 → H2 → H3) es la columna vertebral del SEO on-page. No uses headings solo por estilo visual.',
+    'keyword': 'Coloca tu palabra clave principal en el título, primer párrafo y al menos un H2. Mantén una densidad natural entre 1-3%.',
+    'aeo': 'Estructura tu contenido con preguntas frecuentes y respuestas concisas (40-60 palabras) para maximizar las posibilidades de aparecer en fragmentos destacados.',
+    'llms': 'Mantén tu llms.txt actualizado con resúmenes estructurados de tus páginas clave. Los modelos de IA lo usan como fuente principal de información.',
+    'geo': 'Los datos de geolocalización estructurados ayudan a los motores de IA a entender dónde opera tu negocio. Verifica tu markup de LocalBusiness.',
+    'cwv': 'Optimiza imágenes con formatos modernos (WebP, AVIF) y usa lazy loading para reducir el LCP. Un CLS bajo mejora la experiencia de usuario significativamente.',
+    'schema': 'El schema Article con author, datePublished y publisher es el mínimo para contenido editorial. Añade FAQ o HowTo para disparar rich snippets adicionales.',
+    'metatags': 'Los títulos entre 50-60 caracteres y descripciones entre 120-155 caracteres tienen mejor CTR. Cada página debe tener un título y descripción únicos.',
+    'links': 'Una buena estrategia de enlazado interno distribuye la autoridad entre páginas. Asegúrate de que cada página importante esté a máximo 3 clics desde la home.',
+    'images': 'Los nombres de archivo descriptivos (ej: perro-labrador-jugando.jpg) y los alt texts contextuales ayudan al SEO de búsqueda de imágenes y a la accesibilidad.',
+    'readability': 'Usa frases cortas (menos de 20 palabras), párrafos breves (2-3 frases) y voz activa. Un texto fácil de leer mantiene a los usuarios más tiempo en tu página.',
+    'eeat': 'Incluye biografías de autor con credenciales, enlaza a fuentes externas verificables y mantén las fechas de "última actualización" visibles para generar confianza.'
   };
+
+  // Helper canónico para resolver la metadata de un módulo desde BALOA.modules
+  admin.getModuleMeta = function (modKey) {
+    const serverMeta = (typeof BALOA !== 'undefined' && BALOA.modules && BALOA.modules[modKey]) ? BALOA.modules[modKey] : null;
+    const name = serverMeta ? (serverMeta.label || serverMeta.name) : (admin.moduleNames[modKey] || modKey);
+    const icon = serverMeta ? serverMeta.icon : (modKey === 'eeat' ? 'shield-check' : 'file-text');
+    const desc = serverMeta ? serverMeta.description : '';
+    const group = serverMeta ? serverMeta.group : 'technical';
+    const tip = MODULE_TIPS[modKey] || '';
+
+    return {
+      id: modKey,
+      name: name,
+      label: name,
+      icon: icon,
+      desc: desc,
+      description: desc,
+      group: group,
+      tip: tip
+    };
+  };
+
+  // Construir admin.MODULE_META dinámicamente usando la fuente canónica
+  admin.MODULE_META = {};
+  (admin.MODULE_KEYS || []).forEach(function (k) {
+    admin.MODULE_META[k] = admin.getModuleMeta(k);
+  });
 
   admin.renderModuleView = function (modKey) {
     const data = admin.state.lastDashboardResult;
     if (!data) return;
 
     const mod = data[modKey];
-    const meta = admin.MODULE_META[modKey] || { name: admin.moduleNames[modKey] || modKey, icon: '📋', desc: '', tip: '' };
+    const meta = admin.getModuleMeta(modKey);
 
     // 1. Render Module Hero
     const iconEl = document.getElementById('baloa-module-icon');
@@ -249,64 +217,213 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     if (problemsList.length === 0) {
       const meta = modMeta || {};
       if (meta.error) {
+        const errIcon = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+          ? window.baloa.icon('alert-circle', { size: 28 })
+          : '⚠';
         targetEl.innerHTML =
-          '<div style="text-align:center;color:var(--red);padding:40px; background:var(--bg-card); border-radius:12px; border:1px solid var(--red);">'
-          + '<span style="font-size:24px;display:block;margin-bottom:8px;">⚠</span>'
-          + 'Error al analizar este módulo.'
-          + (meta.errorMsg ? '<div style="font-size:12px;margin-top:8px;color:var(--text-muted)">' + admin.escHtml(meta.errorMsg) + '</div>' : '')
+          '<div class="baloa-prob-empty-state error">'
+          + '<div class="baloa-prob-empty-icon">' + errIcon + '</div>'
+          + '<h3 class="baloa-prob-empty-title">Error al analizar este módulo</h3>'
+          + (meta.errorMsg ? '<p class="baloa-prob-empty-desc">' + admin.escHtml(meta.errorMsg) + '</p>' : '')
           + '</div>';
       } else if (meta.skipped) {
         targetEl.innerHTML =
-          '<div style="text-align:center;color:var(--text-muted);padding:40px; background:var(--bg-card); border-radius:12px; border:1px solid var(--border);">'
-          + '<span style="font-size:24px;display:block;margin-bottom:8px;">⊘</span>'
-          + 'Análisis no ejecutado para esta URL.'
+          '<div class="baloa-prob-empty-state" style="opacity:0.8">'
+          + '<div class="baloa-prob-empty-icon">⊘</div>'
+          + '<h3 class="baloa-prob-empty-title">Análisis no ejecutado</h3>'
+          + '<p class="baloa-prob-empty-desc">Este análisis no fue requerido o no aplica para la URL actual.</p>'
           + '</div>';
       } else {
+        const okIcon = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+          ? window.baloa.icon('check-circle-2', { size: 32 })
+          : '✓';
         targetEl.innerHTML =
-          '<div style="text-align:center;color:var(--green);padding:40px; background:var(--bg-card); border-radius:12px; border:1px solid var(--border);">🚀 ¡Felicidades! No hay problemas en este módulo.</div>';
+          '<div class="baloa-prob-empty-state success">'
+          + '<div class="baloa-prob-empty-icon">' + okIcon + '</div>'
+          + '<h3 class="baloa-prob-empty-title">Todo está en orden</h3>'
+          + '<p class="baloa-prob-empty-desc">No se detectaron problemas en este módulo.</p>'
+          + '</div>';
       }
       return;
     }
 
+    const urlInput = document.getElementById('baloa-url-input');
+    const analyzedUrl = ((urlInput ? urlInput.value : '') || (typeof BALOA !== 'undefined' ? BALOA.post_url : '') || '').replace(/\/$/, '');
+    const isLocalSite = analyzedUrl === (typeof BALOA !== 'undefined' ? BALOA.home_url : '') || (typeof BALOA !== 'undefined' && analyzedUrl.indexOf(BALOA.home_url + '/') === 0);
+
     const html = problemsList.map(c => {
-      const isCrit = c.severity === 'critical';
-      const icon = isCrit ? '&lt;/&gt;' : '⚠';
-      const wrapperCls = isCrit ? 'prob-card-crit' : 'prob-card-warn';
-      const label = isCrit ? 'Crítico' : 'Advertencia';
+      let sevKey = 'warning';
+      let sevLabel = 'Advertencia';
+      let sevIconName = 'alert-triangle';
+
+      if (c.severity === 'critical' || c.severity === 'error') {
+        sevKey = 'critical';
+        sevLabel = 'Crítico';
+        sevIconName = 'alert-circle';
+      } else if (c.severity === 'improvement' || c.severity === 'mejora') {
+        sevKey = 'improvement';
+        sevLabel = 'Mejora';
+        sevIconName = 'sparkles';
+      } else if (c.severity === 'info' || c.severity === 'information') {
+        sevKey = 'info';
+        sevLabel = 'Informativo';
+        sevIconName = 'file-text';
+      }
+
+      const iconSvg = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon(sevIconName, { size: 18 })
+        : '•';
+
+      const chevronSvg = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon('chevron-down', { size: 16 })
+        : '⌄';
+
+      const extLinkSvg = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon('external-link', { size: 12 })
+        : '↗';
+
+      const bookSvg = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon('book-open', { size: 13 })
+        : '📖';
+
+      const bulbSvg = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon('lightbulb', { size: 13 })
+        : '💡';
+
       const title = admin.escHtml(c.title ?? c.id ?? '—');
-      const desc = admin.escHtml(c.recommendation || c.why || 'Se detectó un problema en este check.');
+      const modName = admin.escHtml(admin.moduleNames[c.module] || c.module || 'General');
+      const summaryText = admin.escHtml(c.recommendation || c.why || 'Se detectó una oportunidad de optimización.');
+      const fullDesc = admin.escHtml(c.why || c.recommendation || summaryText);
+
+      // Scope
+      let scopeTag = '';
+      if (c.context) {
+        if (typeof c.context.affected_pages !== 'undefined' && c.context.affected_pages !== null) {
+          const num = Number(c.context.affected_pages);
+          scopeTag = '<span class="baloa-prob-scope-tag">' + (num === 1 ? '1 página' : num + ' páginas') + '</span>';
+        } else if (typeof c.context.image_count !== 'undefined') {
+          const num = Number(c.context.image_count);
+          scopeTag = '<span class="baloa-prob-scope-tag">' + (num === 1 ? '1 imagen' : num + ' imágenes') + '</span>';
+        }
+      }
 
       const heur = admin.getHeuristics(c, c.module, c.severity);
-      const sColor = heur.seo_impact === 'Alto' ? 'red' : 'orange';
+      const sColor = heur.seo_impact === 'Alto' ? 'red' : (heur.seo_impact === 'Medio' ? 'orange' : 'green');
       const aColor = heur.ai_impact === 'Alta' ? 'red' : (heur.ai_impact === 'Media' ? 'orange' : 'green');
 
-      const urlInput = document.getElementById('baloa-url-input');
-      const analyzedUrl = ((urlInput ? urlInput.value : '') || (typeof BALOA !== 'undefined' ? BALOA.post_url : '') || '').replace(/\/$/, '');
-      const isLocalSite = analyzedUrl === (typeof BALOA !== 'undefined' ? BALOA.home_url : '') || (typeof BALOA !== 'undefined' && analyzedUrl.indexOf(BALOA.home_url + '/') === 0);
+      // Evaluar Estado UX con Máquina de Estados Centralizada
+      const resState = admin.getProblemResolutionState(c, analyzedUrl);
+      let primaryActionBtn = '';
 
-      return '<div class="problem-card ' + wrapperCls + '">' +
-               '<div class="prob-left-col">' +
-                 '<div class="prob-icon-box ' + (isCrit ? 'crit' : 'warn') + '">' + icon + '</div>' +
-                 '<div class="prob-label-badge ' + (isCrit ? 'crit' : 'warn') + '">' + label + '</div>' +
-               '</div>' +
-               '<div class="prob-content">' +
-                 '<div class="prob-title">' + title + '</div>' +
-                 '<div class="prob-desc">' + desc + '</div>' +
-                 (c.context && c.context.allow_directives ? '<div class="prob-directives-box" style="margin-top:10px;"><label style="display:block;font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">📋 Directivas Allow para copiar en robots.txt:</label><textarea readonly style="width:100%;height:140px;padding:10px;font-family:monospace;font-size:12px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;resize:vertical;" onclick="this.select()">' + admin.escHtml(c.context.allow_directives) + '</textarea><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Haz clic en el textarea para seleccionar todo el contenido y luego Ctrl+C para copiar.</div></div>' : '') +
-                 '<div class="prob-badges">' +
-                   '<span class="prob-badge">SEO Impacto: <strong class="' + sColor + '">' + heur.seo_impact + '</strong></span>' +
-                   '<span class="prob-badge">IA Visibilidad: <strong class="' + aColor + '">' + heur.ai_impact + '</strong></span>' +
-                   '<span class="prob-badge" style="color:var(--text-muted)">⏱ Tiempo: ' + heur.tiempo_min + ' min</span>' +
+      if (resState.state === 'A') {
+        primaryActionBtn = '<button type="button" class="baloa-btn-action-dominant btn-autofix" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '" data-url="' + admin.escHtml(analyzedUrl) + '">' +
+                             '<span>' + admin.escHtml(resState.primaryCtaText) + '</span> <span>→</span>' +
+                           '</button>';
+      } else if (resState.state === 'B') {
+        primaryActionBtn = '<button type="button" class="baloa-btn-action-dominant baloa-btn-pro-upsell" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '">' +
+                             '<span>' + admin.escHtml(resState.primaryCtaText) + '</span> <span>→</span>' +
+                           '</button>';
+      } else {
+        primaryActionBtn = '<button type="button" class="baloa-btn-action-secondary btn-review" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '">' +
+                             '<span>' + admin.escHtml(resState.primaryCtaText) + '</span>' +
+                           '</button>';
+      }
+
+      let techBox = '';
+      if (c.context && c.context.allow_directives) {
+        techBox = '<details class="baloa-prob-tech-disclosure">' +
+                    '<summary class="baloa-prob-tech-summary">' +
+                      '<span>📋 Directivas robots.txt sugeridas</span>' +
+                      '<span>' + chevronSvg + '</span>' +
+                    '</summary>' +
+                    '<div class="baloa-prob-tech-content">' +
+                      '<textarea readonly style="width:100%;height:110px;padding:8px;font-family:monospace;font-size:12px;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);border-radius:4px;resize:vertical;" onclick="this.select()">' + admin.escHtml(c.context.allow_directives) + '</textarea>' +
+                    '</div>' +
+                  '</details>';
+      }
+
+      let urlRow = '';
+      if (analyzedUrl) {
+        urlRow = '<div class="baloa-prob-url-row">' +
+                   '<span><strong>Página afectada:</strong></span>' +
+                   '<a href="' + admin.escHtml(analyzedUrl) + '" target="_blank" rel="noopener" class="baloa-prob-url-link">' +
+                     '<span>' + admin.escHtml(analyzedUrl) + '</span>' +
+                     extLinkSvg +
+                   '</a>' +
+                 '</div>';
+      }
+
+      let whyBox = '';
+      if (c.why) {
+        whyBox = '<div class="baloa-prob-why-box">' +
+                   '<div class="baloa-prob-why-title">¿Por qué es importante?</div>' +
+                   '<p class="baloa-prob-why-text">' + admin.escHtml(c.why) + '</p>' +
+                 '</div>';
+      }
+
+      const stateBadgeHtml = resState.badgeText ?
+        '<span class="baloa-prob-badge ' + resState.badgeClass + '">' + admin.escHtml(resState.badgeText) + '</span>' : '';
+
+      const stateNoteHtml = resState.message ?
+        '<div class="baloa-prob-state-note' + (resState.badgeClass ? ' ' + resState.badgeClass : '') + '" style="margin-bottom:12px;">' +
+          '<p>' + admin.escHtml(resState.message) + '</p>' +
+        '</div>' : '';
+
+      const secondaryGuideBtnText = resState.state === 'B' ? 'Ver cómo resolver manualmente' : 'Guía técnica de solución';
+
+      return '<div class="baloa-prob-row sev-' + sevKey + '" data-id="' + c.id + '" data-module="' + c.module + '" data-severity="' + sevKey + '" tabindex="0" role="region" aria-expanded="false">' +
+               '<div class="baloa-prob-main">' +
+                 '<div class="baloa-prob-icon-col">' +
+                   '<div class="baloa-prob-icon sev-' + sevKey + '">' + iconSvg + '</div>' +
+                 '</div>' +
+                 '<div class="baloa-prob-info-col">' +
+                   '<div class="baloa-prob-title-row">' +
+                     '<h3 class="baloa-prob-title">' + title + '</h3>' +
+                     stateBadgeHtml +
+                     '<span class="baloa-prob-badge sev-' + sevKey + '">' + sevLabel + '</span>' +
+                   '</div>' +
+                   '<div class="baloa-prob-meta-row">' +
+                     '<span class="baloa-prob-module-tag">' + modName + '</span>' +
+                     '<span class="baloa-prob-summary-text">' + summaryText + '</span>' +
+                     scopeTag +
+                   '</div>' +
+                 '</div>' +
+                 '<div class="baloa-prob-action-col">' +
+                   primaryActionBtn +
+                   '<button type="button" class="baloa-prob-chevron-btn" aria-label="Expandir detalles">' + chevronSvg + '</button>' +
                  '</div>' +
                '</div>' +
-               '<div class="prob-divider"></div>' +
-               '<div class="prob-right">' +
-                 '<div class="why-box">' +
-                   '<div class="why-box-title">¿Por qué es importante?</div>' +
-                   '<div class="why-box-text">' + admin.escHtml(c.why || 'Mejora la experiencia y lectura de bots.') + '</div>' +
-                   '<button type="button" class="btn-sol" data-id="' + c.id + '" data-module="' + c.module + '" data-desc="' + admin.escHtml(c.recommendation || c.why || '') + '">Ver solución</button>' +
-                   '<a href="admin.php?page=baloa-glossary#term-' + c.id + '" class="btn-glossary-link" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">Ver en Glosario 📖</a>' +
-                   (isLocalSite && c.supports_autofix === true && typeof BALOA !== 'undefined' && BALOA.is_premium ? '<button type="button" class="btn-autofix" data-id="' + c.id + '" data-module="' + c.module + '" data-url="' + analyzedUrl + '">Auto-fix</button>' : '') +
+               '<div class="baloa-prob-details" style="display: none;">' +
+                 '<div class="baloa-prob-details-inner">' +
+                   '<p class="baloa-prob-detail-desc">' + fullDesc + '</p>' +
+                   urlRow +
+                   stateNoteHtml +
+                   '<div class="baloa-prob-impact-grid">' +
+                     '<div class="baloa-prob-impact-item">' +
+                       '<span class="baloa-impact-lbl">SEO Impacto</span>' +
+                       '<span class="baloa-impact-val ' + sColor + '">' + heur.seo_impact + '</span>' +
+                     '</div>' +
+                     '<div class="baloa-prob-impact-item">' +
+                       '<span class="baloa-impact-lbl">IA Visibilidad</span>' +
+                       '<span class="baloa-impact-val ' + aColor + '">' + heur.ai_impact + '</span>' +
+                     '</div>' +
+                     '<div class="baloa-prob-impact-item">' +
+                       '<span class="baloa-impact-lbl">Tiempo estimado</span>' +
+                       '<span class="baloa-impact-val">⏱ ' + heur.tiempo_min + ' min</span>' +
+                     '</div>' +
+                   '</div>' +
+                   whyBox +
+                   techBox +
+                   '<div class="baloa-prob-secondary-actions">' +
+                     '<a href="admin.php?page=baloa-glossary#term-' + c.id + '" class="baloa-btn-secondary-link">' +
+                       bookSvg +
+                       '<span>Ver en Glosario</span>' +
+                     '</a>' +
+                     '<button type="button" class="baloa-btn-secondary-link btn-sol" data-id="' + c.id + '" data-module="' + c.module + '" data-desc="' + admin.escHtml(c.recommendation || c.why || '') + '">' +
+                       bulbSvg +
+                       '<span>' + admin.escHtml(secondaryGuideBtnText) + '</span>' +
+                     '</button>' +
+                   '</div>' +
                  '</div>' +
                '</div>' +
              '</div>';
@@ -356,7 +473,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
   document.addEventListener('click', function (e) {
     const chip = e.target.closest('#view-module .filter-chip');
     if (!chip) return;
-    if (admin.state.activeModule === 'resumen' || admin.state.activeModule === 'sitemap' || admin.state.activeModule === 'recommendations' || admin.state.activeModule === 'entities' || admin.state.activeModule === 'competitors') return;
+    if (admin.state.activeModule === 'resumen' || admin.state.activeModule === 'sitemap' || admin.state.activeModule === 'recommendations' || admin.state.activeModule === 'competitors') return;
 
     e.preventDefault();
     document.querySelectorAll('#view-module .filter-chip').forEach(el => el.classList.remove('active'));
@@ -422,7 +539,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
             <div class="baloa-stepper-header">
               <div style="display:flex; align-items:center; gap:10px;">
                 <span class="stepper-badge-step" id="mod-stepper-badge">Paso 1 de 3</span>
-                <strong style="color:#f8fafc; font-size:14px;" id="mod-stepper-title">1. Diagnóstico Estructural & Contexto Narrativo</strong>
+                <strong style="color:var(--text-primary); font-size:14px;" id="mod-stepper-title">1. Diagnóstico Estructural & Contexto Narrativo</strong>
               </div>
               <div class="baloa-stepper-nav">
                 <button type="button" class="stepper-nav-btn" id="mod-btn-stepper-prev" onclick="window.BALOA_Admin.stepModuleWorkflow('prev')" disabled>⬅️ Atrás</button>
@@ -613,8 +730,8 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       `;
     }
 
-    // AEO / GEO / LLMs (AI Visibility) PRO
-    if (modKey === 'aeo' || modKey === 'geo' || modKey === 'llms') {
+    // AEO (Answer Engine Optimization) PRO
+    if (modKey === 'aeo') {
       const qHeadings = d.question_headings?.length ?? 0;
       const qaPairs = d.qa_pairs?.length ?? 0;
       const defs = d.definitions?.length ?? 0;
@@ -624,37 +741,82 @@ if (typeof window.BALOA_Admin !== 'undefined') {
         <div class="pro-widgets-container">
           <div class="pro-widget-row">
             <div class="pro-card" style="flex:1; animation-delay: 0.1s">
-              <div class="pro-card-title">🤖 Simulación de Respuesta en IA <span class="pro-badge">PRO</span></div>
-              <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; margin-top:8px;">
-                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">💬 Pregunta Detectada:</div>
-                <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">
+              <div class="pro-card-title">🤖 Respuesta Directa para IAs <span class="pro-badge">PRO</span></div>
+              <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 14px; margin-top:8px;">
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:2px;">💬 Pregunta Principal:</div>
+                <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">
                   "${d.question_headings && d.question_headings[0] ? admin.escHtml(d.question_headings[0]) : '¿Cómo optimizar mi sitio para buscadores?'}"
                 </div>
-                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">🤖 Snippet Extraído para IA:</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:2px;">⚡ Snippet de Respuesta:</div>
                 <div style="font-size:12px; color:var(--green); font-family:monospace;">
-                  "${d.definitions && d.definitions[0] ? admin.escHtml(d.definitions[0]) : 'Estructura tu contenido con preguntas H2/H3 y respuestas concisas para ser citado por asistentes de IA.'}"
+                  "${d.definitions && d.definitions[0] ? admin.escHtml(d.definitions[0]) : 'Estructura tu contenido con preguntas H2/H3 y respuestas concisas.'}"
                 </div>
               </div>
             </div>
             <div class="pro-card" style="flex:1; animation-delay: 0.2s">
-              <div class="pro-card-title">🚦 Matriz de Acceso a Bots de IA <span class="pro-badge">PRO</span></div>
-              <div class="pro-tag-list" style="margin-top:10px;">
-                <span class="pro-tag good">GPTBot ✓</span>
-                <span class="pro-tag good">ClaudeBot ✓</span>
-                <span class="pro-tag good">PerplexityBot ✓</span>
-                <span class="pro-tag good">Google-Extended ✓</span>
-                <span class="pro-tag ${d.llms_txt ? 'good' : 'bad'}">${d.llms_txt ? 'llms.txt ✓' : 'Falta llms.txt'}</span>
-              </div>
-              <div style="margin-top:14px;">
-                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Resonancia de Citabilidad:</div>
-                <div class="pro-bar-wrap">
-                  <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${aiResonance}%; background: ${aiResonance > 60 ? 'var(--green)' : 'var(--orange)'};"></div></div>
-                </div>
+              <div class="pro-card-title">📊 Potencial de Respuesta Rápida <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large" style="margin-top:4px;">${aiResonance}%</div>
+              <div class="pro-metric-subtitle">${qHeadings} preguntas detectadas · ${qaPairs} bloques Q&A</div>
+              <div class="pro-bar-wrap" style="margin-top:8px;">
+                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${aiResonance}%; background: ${aiResonance > 60 ? 'var(--green)' : 'var(--orange)'};"></div></div>
               </div>
             </div>
           </div>
         </div>
       `;
+    }
+
+    // GEO / LLMs (Generative Engine Optimization) PRO
+    if (modKey === 'geo' || modKey === 'llms') {
+      const citationScore = d.citation_score ?? (d.llms_found ? 80 : 45);
+      const blockedBots = (d.crawler_status?.explicit_blocked?.length ?? 0) + (d.crawler_status?.wildcard_blocked?.length ?? 0);
+      const hasLlms = d.llms_found ?? false;
+
+      html += `
+        <div class="pro-widgets-container" style="margin-bottom: 20px;">
+          <div class="baloa-stepper-card" id="baloa-module-stepper-root">
+            <div class="baloa-stepper-header">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="stepper-badge-step" id="mod-stepper-badge">Paso 1 de 3</span>
+                <strong style="color:var(--text-primary); font-size:14px;" id="mod-stepper-title">1. Diagnóstico de Rastreadores IA & llms.txt</strong>
+              </div>
+              <div class="baloa-stepper-nav">
+                <button type="button" class="stepper-nav-btn" id="mod-btn-stepper-prev" onclick="window.BALOA_Admin.stepModuleWorkflow('prev')" disabled>⬅️ Atrás</button>
+                <button type="button" class="stepper-nav-btn" id="mod-btn-stepper-next" onclick="window.BALOA_Admin.stepModuleWorkflow('next')">Adelante ➡️</button>
+              </div>
+            </div>
+            <div class="baloa-stepper-body" id="mod-stepper-body-content">
+              <!-- Dynamically populated step view -->
+            </div>
+          </div>
+
+          <div class="pro-widget-row" style="margin-top:16px;">
+            <div class="pro-card" style="flex:1;">
+              <div class="pro-card-title">🤖 Rastreo para Modelos de IA <span class="pro-badge">PRO</span></div>
+              <div class="pro-tag-list" style="margin-top:10px; gap:6px;">
+                <span class="pro-tag ${hasLlms ? 'good' : 'bad'}">${hasLlms ? 'llms.txt ✓' : 'Falta llms.txt'}</span>
+                <span class="pro-tag good">GPTBot ✓</span>
+                <span class="pro-tag good">ClaudeBot ✓</span>
+                <span class="pro-tag good">PerplexityBot ✓</span>
+                <span class="pro-tag ${blockedBots > 0 ? 'bad' : 'good'}">${blockedBots > 0 ? blockedBots + ' bots bloqueados' : 'Robots IA abiertos'}</span>
+              </div>
+            </div>
+            <div class="pro-card" style="flex:1;">
+              <div class="pro-card-title">📖 Citabilidad Generativa (GEO) <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large" style="margin-top:4px;">${citationScore}%</div>
+              <div class="pro-metric-subtitle">
+                ${d.citation_facts ? d.citation_facts + ' datos/cifras · ' : ''}${d.citation_lists ? d.citation_lists + ' listas · ' : ''}${d.citation_defs ? d.citation_defs + ' definiciones' : 'Densidad informativa para citación'}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setTimeout(function() {
+        if (typeof admin.renderModuleWorkflowStep === 'function') {
+          admin.renderModuleWorkflowStep(d);
+        }
+      }, 50);
     }
 
     // Core Web Vitals PRO
@@ -754,6 +916,136 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     if (prevBtn) prevBtn.disabled = (step === 1);
     if (nextBtn) nextBtn.disabled = (step === 3);
 
+    const activeMod = admin.state._moduleModKey || admin.state.activeModule || 'html';
+
+    // GEO / LLMs Stepper Workflow
+    if (activeMod === 'geo' || activeMod === 'llms') {
+      const hasLlms = !!d.llms_found;
+      const citationScore = d.citation_score ?? (hasLlms ? 80 : 45);
+      const isOkState = (citationScore >= 70 && hasLlms) || isResolved;
+
+      if (step === 1) {
+        if (titleEl) titleEl.textContent = '1. Rastreo por Motores de IA & Protocolo llms.txt';
+
+        bodyEl.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:12px; color:var(--text-secondary);">🤖 Estado de Acceso de Crawlers de IA:</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+              <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:12px;">
+                <span style="color:var(--green); font-weight:700;">✓ GPTBot</span> <span style="color:var(--text-muted); font-size:11px;">(ChatGPT)</span>
+              </div>
+              <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:12px;">
+                <span style="color:var(--green); font-weight:700;">✓ ClaudeBot</span> <span style="color:var(--text-muted); font-size:11px;">(Claude)</span>
+              </div>
+              <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:12px;">
+                <span style="color:var(--green); font-weight:700;">✓ Perplexity</span> <span style="color:var(--text-muted); font-size:11px;">(Perplexity)</span>
+              </div>
+              <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:12px;">
+                <span style="color:var(--green); font-weight:700;">✓ Google-Ext</span> <span style="color:var(--text-muted); font-size:11px;">(Gemini)</span>
+              </div>
+            </div>
+
+            <div style="margin-top:4px; display:flex; align-items:center; justify-content:space-between; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; padding:8px 12px;">
+              <div style="font-size:12px; color:var(--text-primary);">
+                <strong>Archivo /llms.txt:</strong> ${hasLlms ? '<span style="color:var(--green); font-weight:600;">✓ Detectado y Activo</span>' : '<span style="color:var(--accent-orange, #f59e0b); font-weight:600;">⚠️ Ausente en la raíz</span>'}
+              </div>
+              <span style="font-size:11px; color:var(--text-muted);">Estándar GEO para LLMs</span>
+            </div>
+
+            <div style="font-size:12px; color:var(--text-secondary); background:var(--bg-secondary); padding:10px 12px; border-radius:6px; border:1px solid var(--border);">
+              💡 <strong>Diagnóstico:</strong> ${hasLlms 
+                ? 'Los bots de IA tienen acceso y cuentan con tu archivo llms.txt para interpretar la información clave de tu web.' 
+                : 'Tus bots tienen acceso pero falta el archivo llms.txt para guiar y priorizar las secciones más importantes ante ChatGPT y Perplexity.'}
+            </div>
+          </div>
+        `;
+
+      } else if (step === 2) {
+        if (titleEl) titleEl.textContent = '2. ¿Cómo interpreta y sintetiza tu página un motor de IA?';
+
+        const sampleSnippet = d.sample_definition || 'Optimiza tu página con definiciones y datos concretos para ser citado como fuente de autoridad.';
+
+        bodyEl.innerHTML = `
+          <div class="ai-perception-box ${isOkState ? 'resolved' : ''}">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <span style="font-weight:700; font-size:13px; color:var(--accent-blue);">🤖 Simulación de Cita en Perplexity / ChatGPT Search:</span>
+              <span style="font-size:12px; color:var(--green); font-weight:600;">Citabilidad: ${citationScore}%</span>
+            </div>
+            <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:10px 12px; margin-bottom:8px;">
+              <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">💬 Pregunta del Usuario en la IA:</div>
+              <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">"¿Qué información o datos clave ofrece este sitio?"</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">⚡ Extracto Factual Detectado para Citación:</div>
+              <div style="font-size:12px; color:var(--green); font-family:monospace; line-height:1.4;">
+                "${admin.escHtml(sampleSnippet)}"
+              </div>
+            </div>
+            <p style="margin:0; font-size:12px; color:var(--text-secondary);">
+              ${citationScore >= 70 
+                ? '¡Excelente! Tu contenido cuenta con datos, definiciones y estructura que facilitan su citación en respuestas generativas directas.' 
+                : 'Para aumentar la probabilidad de que los LLMs te citen como fuente, incluye definiciones directas (ej: "X es..."), tablas comparativas o cifras numéricas concretas.'}
+            </p>
+          </div>
+          <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+            📌 Presiona <strong>Adelante ➡️</strong> para generar tu llms.txt y etiquetas de geolocalización.
+          </div>
+        `;
+
+      } else if (step === 3) {
+        if (titleEl) titleEl.textContent = '3. Herramientas 1-Clic: Generador de llms.txt & Metadatos GEO';
+
+        const siteUrl = window.location.origin || 'https://tusitio.com';
+        const sampleLlms = `# Mi Sitio Web\n> Descripción clara de la actividad del sitio.\n\n## Secciones Principales\n- [Inicio](${siteUrl})\n- [Servicios](${siteUrl}/servicios)\n- [Contacto](${siteUrl}/contacto)`;
+
+        bodyEl.innerHTML = `
+          <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); padding:14px; border-radius:8px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-weight:700; color:var(--green); font-size:13px;">📄 Plantilla Estándar /llms.txt Generada:</span>
+              <button type="button" class="btn-apply-fix-stepper" id="mod-btn-copy-llms" style="padding:4px 10px; font-size:11px;">📋 Copiar llms.txt</button>
+            </div>
+            <textarea id="baloa-llms-generated-text" readonly style="width:100%; height:80px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:4px; color:var(--accent-blue); font-family:monospace; font-size:11px; padding:8px; resize:none;">${sampleLlms}</textarea>
+          </div>
+
+          <div style="background:rgba(56, 189, 248, 0.05); border:1px solid rgba(56, 189, 248, 0.2); padding:12px; border-radius:8px; margin-bottom:12px;">
+            <div style="font-weight:700; color:var(--accent-blue); font-size:13px; margin-bottom:4px;">📍 Metaetiquetas de Geolocalización Sugeridas:</div>
+            <code style="display:block; background:var(--bg-secondary); border:1px solid var(--border); padding:8px; border-radius:4px; font-size:11px; color:var(--text-primary); word-break:break-all;">
+              &lt;meta name="geo.position" content="40.4168;-3.7038"&gt;&lt;br&gt;
+              &lt;meta name="geo.region" content="ES-M"&gt;
+            </code>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:12px; color:var(--text-muted);">
+              💡 Guarda el archivo en la raíz de tu dominio como <code>/llms.txt</code> para que las IAs lo lean de inmediato.
+            </div>
+            <button type="button" class="btn-apply-fix-stepper" id="mod-btn-trigger-stepper-fix">✨ Marcar Optimizaciones Revisadas</button>
+          </div>
+        `;
+
+        const copyBtn = document.getElementById('mod-btn-copy-llms');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', function() {
+            const txt = document.getElementById('baloa-llms-generated-text');
+            if (txt) {
+              txt.select();
+              navigator.clipboard.writeText(txt.value);
+              copyBtn.textContent = '✓ ¡Copiado!';
+              setTimeout(() => { copyBtn.textContent = '📋 Copiar llms.txt'; }, 2000);
+            }
+          });
+        }
+
+        const fixBtn = document.getElementById('mod-btn-trigger-stepper-fix');
+        if (fixBtn) {
+          fixBtn.addEventListener('click', function() {
+            admin._modResolved = true;
+            admin.renderModuleWorkflowStep(d);
+          });
+        }
+      }
+      return;
+    }
+
+    // HTML / Structural Stepper Workflow (Default)
     const headings = Array.isArray(d.heading_order) && d.heading_order.length > 0
       ? d.heading_order
       : [
@@ -787,7 +1079,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       treeHtml += '</div>';
 
       treeHtml += `
-        <div style="margin-top:12px; font-size:13px; color:#cbd5e1; background:rgba(255,255,255,0.03); padding:12px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+        <div style="margin-top:12px; font-size:13px; color:var(--text-secondary); background:var(--bg-secondary); padding:12px; border-radius:6px; border:1px solid var(--border);">
           💡 <strong>Diagnóstico:</strong> ${hasErrors && !isResolved 
             ? 'Se detectaron saltos de jerarquía u omisión de párrafos introductorios de contexto.' 
             : '¡Estructura de lectura óptima! Tu contenido posee un esquema continuo y libre de saltos.'}
@@ -811,7 +1103,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
             }
           </p>
         </div>
-        <div style="margin-top:14px; font-size:12px; color:#94a3b8;">
+        <div style="margin-top:14px; font-size:12px; color:var(--text-muted);">
           📌 Presiona <strong>Adelante ➡️</strong> para revisar la previsualización del cambio y aplicar la solución.
         </div>
       `;
@@ -824,14 +1116,14 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       bodyEl.innerHTML = `
         <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); padding:16px; border-radius:8px; margin-bottom:16px;">
           <div style="font-weight:700; color:#10b981; margin-bottom:6px;">🛠️ Estado y Solución Sugerida:</div>
-          <p style="font-size:13px; color:#e2e8f0; margin:0 0 12px 0;">
+          <p style="font-size:13px; color:var(--text-secondary); margin:0 0 12px 0;">
             ${isOkState 
               ? 'La estructura de lectura es adecuada. No se requieren cambios en el marcado HTML.' 
               : 'Transformar la subsección en un encabezado H2 o insertar un párrafo introductorio previo.'}
           </p>
           ${fixHtml}
         </div>
-        <div style="font-size:12px; color:#94a3b8;">
+        <div style="font-size:12px; color:var(--text-muted);">
           💡 Puedes usar la botonera <strong>⬅️ Atrás</strong> y <strong>Adelante ➡️</strong> libremente para verificar la estructura antes y después de aplicar cambios.
         </div>
       `;

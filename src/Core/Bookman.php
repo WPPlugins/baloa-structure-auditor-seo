@@ -28,18 +28,27 @@ class Bookman {
      */
     public static function get_categories(): array {
         return [
-            'html'        => [ 'name' => __( 'SEO Estructural', 'baloa-structure-auditor-seo' ), 'icon' => 'wrench', 'desc' => 'Etiquetas HTML semánticas y jerarquía del documento.' ],
-            'llms'        => [ 'name' => __( 'GEO / LLMs', 'baloa-structure-auditor-seo' ), 'icon' => 'globe', 'desc' => 'Optimización para motores de respuesta de IA y archivos robots.' ],
-            'aeo'         => [ 'name' => __( 'AEO / Contenido', 'baloa-structure-auditor-seo' ), 'icon' => 'file-text', 'desc' => 'Formato optimizado para fragmentos destacados y respuestas directas.' ],
-            'cwv'         => [ 'name' => __( 'Core Web Vitals', 'baloa-structure-auditor-seo' ), 'icon' => 'zap', 'desc' => 'Rendimiento, estabilidad visual e interactividad de la página.' ],
-            'schema'      => [ 'name' => __( 'Schema Markup', 'baloa-structure-auditor-seo' ), 'icon' => 'link', 'desc' => 'Datos estructurados para clasificar y enriquecer tu contenido.' ],
-            'metatags'    => [ 'name' => __( 'Metatags', 'baloa-structure-auditor-seo' ), 'icon' => 'tag', 'desc' => 'Directivas de indexación y optimización de previews sociales.' ],
-            'links'       => [ 'name' => __( 'Enlaces', 'baloa-structure-auditor-seo' ), 'icon' => 'anchor', 'desc' => 'Salud de enlaces internos, externos y enlaces rotos.' ],
-            'images'      => [ 'name' => __( 'Imágenes', 'baloa-structure-auditor-seo' ), 'icon' => 'image', 'desc' => 'Optimización de formatos, nombres de archivo y accesibilidad de imágenes.' ],
-            'readability' => [ 'name' => __( 'Legibilidad', 'baloa-structure-auditor-seo' ), 'icon' => 'book-open', 'desc' => 'Complejidad, fluidez y estructura del texto para humanos e IA.' ],
-            'keyword'     => [ 'name' => __( 'Palabra Clave', 'baloa-structure-auditor-seo' ), 'icon' => 'key', 'desc' => 'Presencia, densidad y prominencia de la palabra clave objetivo en el contenido.' ],
-            'eeat'        => [ 'name' => __( 'EEAT', 'baloa-structure-auditor-seo' ), 'icon' => 'star', 'desc' => 'Analisis de Experience, Expertise, Authoritativeness y Trustworthiness segun directrices E-E-A-T de Google.' ],
+            'html'        => [ 'name' => __( 'Estructura HTML', 'baloa-structure-auditor-seo' ), 'icon' => 'wrench', 'desc' => __( 'Jerarquía de encabezados, semántica y DOM.', 'baloa-structure-auditor-seo' ) ],
+            'metatags'    => [ 'name' => __( 'Meta Tags & Social', 'baloa-structure-auditor-seo' ), 'icon' => 'tag', 'desc' => __( 'Titles, descripciones y tarjetas de redes sociales.', 'baloa-structure-auditor-seo' ) ],
+            'links'       => [ 'name' => __( 'Enlaces', 'baloa-structure-auditor-seo' ), 'icon' => 'anchor', 'desc' => __( 'Conectividad interna, enlaces salientes y rotos.', 'baloa-structure-auditor-seo' ) ],
+            'images'      => [ 'name' => __( 'Imágenes', 'baloa-structure-auditor-seo' ), 'icon' => 'image', 'desc' => __( 'Accesibilidad ALT, formatos modernos y estabilidad.', 'baloa-structure-auditor-seo' ) ],
+            'schema'      => [ 'name' => __( 'Schema & Entidades', 'baloa-structure-auditor-seo' ), 'icon' => 'link', 'desc' => __( 'Marcado JSON-LD, tipos y grafo semántico.', 'baloa-structure-auditor-seo' ) ],
+            'readability' => [ 'name' => __( 'Legibilidad & UX', 'baloa-structure-auditor-seo' ), 'icon' => 'book-open', 'desc' => __( 'Claridad textual, longitud de frases y comprensión.', 'baloa-structure-auditor-seo' ) ],
+            'aeo'         => [ 'name' => __( 'Citabilidad & AEO', 'baloa-structure-auditor-seo' ), 'icon' => 'file-text', 'desc' => __( 'Capacidad de respuesta para motores de IA y voz.', 'baloa-structure-auditor-seo' ) ],
+            'llms'        => [ 'name' => __( 'Visibilidad IA', 'baloa-structure-auditor-seo' ), 'icon' => 'globe', 'desc' => __( 'Protocolos llms.txt, robots de IA y presencia GEO.', 'baloa-structure-auditor-seo' ) ],
+            'eeat'        => [ 'name' => __( 'Confianza & E-E-A-T', 'baloa-structure-auditor-seo' ), 'icon' => 'shield-check', 'desc' => __( 'Autoría, transparencia y credibilidad editorial.', 'baloa-structure-auditor-seo' ) ],
+            'cwv'         => [ 'name' => __( 'Rendimiento & CWV', 'baloa-structure-auditor-seo' ), 'icon' => 'zap', 'desc' => __( 'Core Web Vitals (LCP, CLS, INP) y velocidad de carga.', 'baloa-structure-auditor-seo' ) ],
+            'keyword'     => [ 'name' => __( 'Palabra Clave', 'baloa-structure-auditor-seo' ), 'icon' => 'key', 'desc' => __( 'Presencia, densidad y prominencia de la palabra clave objetivo en el contenido.', 'baloa-structure-auditor-seo' ) ],
         ];
+    }
+
+    /**
+     * Alias for get_terms() to retrieve all terms.
+     *
+     * @return array
+     */
+    public static function all(): array {
+        return self::get_terms();
     }
 
     /**
@@ -313,7 +322,7 @@ class Bookman {
                 'why_it_matters' => __( 'Las páginas con Schema FAQPage son elegibles para mostrar resultados enriquecidos con acordeones directamente en las SERPs de Google, lo que incrementa sustancialmente el porcentaje de clics (CTR). También ayuda a los LLMs a descargar pares de datos perfectos.', 'baloa-structure-auditor-seo' ),
                 'example_good' => "{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"FAQPage\",\n  \"mainEntity\": [{\n    \"@type\": \"Question\",\n    \"name\": \"¿...\",\n    \"acceptedAnswer\": {\n      \"@type\": \"Answer\",\n      \"text\": \"...\"\n    }\n  }]\n}",
                 'example_bad' => "[Sin Schema estructurado FAQPage en el código de la página]",
-                'recommendation' => __( 'Si tienes secciones de preguntas en tu post, implementa un bloque de acordeón o inyecta el JSON-LD de FAQPage mediante el auto-fix.', 'baloa-structure-auditor-seo' )
+                'recommendation' => __( 'Si tienes secciones de preguntas en tu contenido, implementa el marcado FAQPage manualmente o configura la página de FAQs desde los Ajustes del plugin.', 'baloa-structure-auditor-seo' )
             ],
             'aeo_qa_pairs' => [
                 'name' => __( 'Pares de Pregunta y Respuesta en DOM', 'baloa-structure-auditor-seo' ),
@@ -374,6 +383,66 @@ class Bookman {
                 'example_good' => "<h2>Guía paso a paso para cambiar un neumático</h2>",
                 'example_bad' => "<h2>Consideraciones sobre neumáticos en el coche</h2>",
                 'recommendation' => __( 'Usa títulos atractivos e instructivos que inviten al usuario a aprender a resolver una tarea paso a paso.', 'baloa-structure-auditor-seo' )
+            ],
+            'aeo_chunkability_score' => [
+                'name' => __( 'Estructura RAG y Pirámide Invertida', 'baloa-structure-auditor-seo' ),
+                'category' => 'aeo',
+                'short_definition' => __( 'Evalúa si los subencabezados H2/H3 abren con respuestas concisas y autónomas de 40 a 80 palabras.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Audita que las secciones del artículo apliquen el formato de pirámide invertida: proporcionar la respuesta directa en el primer párrafo tras el encabezado, permitiendo que los sistemas de recuperación de IA (RAG) extraigan fragmentos semánticamente completos.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Nielsen Norman Group - Inverted Pyramid Writing',
+                'source_url' => 'https://www.nngroup.com/articles/inverted-pyramids-in-cyberspace/',
+                'why_it_matters' => __( 'Los motores de IA como Google AI Overviews y Perplexity premian los textos que ofrecen respuestas inmediatas sin rodeos en la apertura de cada sección temática.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "<h2>¿Qué cubre una póliza de seguro de vida?</h2>\n<p>Una póliza de seguro de vida cubre el pago de una indemnización económica a los beneficiarios designados en caso de fallecimiento o incapacidad total y permanente del titular asegurado.</p>",
+                'example_bad' => "<h2>¿Qué cubre una póliza de seguro de vida?</h2>\n<p>Desde tiempos antiguos las personas han buscado proteger a sus seres queridos frente a la incertidumbre del futuro...</p>",
+                'recommendation' => __( 'Coloca la respuesta concisa y directa en las primeras dos líneas bajo cada H2/H3 antes de desarrollar los detalles.', 'baloa-structure-auditor-seo' )
+            ],
+            'aeo_unbacked_claims' => [
+                'name' => __( 'Afirmaciones Factuales y Estadísticas sin Fuente', 'baloa-structure-auditor-seo' ),
+                'category' => 'aeo',
+                'short_definition' => __( 'Detecta porcentajes, cifras o afirmaciones regulatorias que carecen de enlace a fuentes primarias.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Analiza el texto buscando citas numéricas, menciones de decretos, leyes o estadísticas que no cuentan con un enlace saliente de atribución a una entidad oficial.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Quality Rater Guidelines (E-E-A-T Sourcing)',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Los motores generativos aplican filtros de confianza estricta. El contenido que respalda sus datos con enlaces a fuentes gubernamentales, gacetas o estudios adquiere máxima citabilidad.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "<p>Según la <a href=\"https://www.sudeaseg.gob.ve\">Ley de la Actividad Aseguradora (Gaceta Oficial N° 6.220)</a>, las empresas deben mantener un margen de solvencia...</p>",
+                'example_bad' => "<p>Las leyes establecen que el 85% de las empresas aseguradoras deben tener fondos de reserva obligatorios...</p>",
+                'recommendation' => __( 'Utiliza el Curador Semántico de Fuentes para asociar enlaces oficiales a tus datos cuantitativos y afirmaciones legales.', 'baloa-structure-auditor-seo' )
+            ],
+            'aeo_speakable_schema' => [
+                'name' => __( 'Schema Speakable (Asistentes de Voz)', 'baloa-structure-auditor-seo' ),
+                'category' => 'aeo',
+                'short_definition' => __( 'Verifica marcado SpeakableSpecification para lectura en voz alta por asistentes inteligentes.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El marcado `SpeakableSpecification` en JSON-LD indica a los motores de búsqueda qué secciones del documento son idóneas para ser leídas por asistentes como Google Assistant o Alexa.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Schema.org SpeakableSpecification',
+                'source_url' => 'https://schema.org/SpeakableSpecification',
+                'why_it_matters' => __( 'Posiciona el contenido para búsquedas por voz y respuestas auditivas directas en dispositivos móviles y altavoces inteligentes.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "{\n  \"@type\": \"SpeakableSpecification\",\n  \"cssSelector\": [\".tldr-summary\", \"h1\"]\n}",
+                'example_bad' => "[Sin marcado SpeakableSpecification]",
+                'recommendation' => __( 'Añade la especificación Speakable en tu Schema Article apuntando al resumen o párrafos clave.', 'baloa-structure-auditor-seo' )
+            ],
+            'aeo_fact_tables' => [
+                'name' => __( 'Tablas de Datos Factuales y Comparativas', 'baloa-structure-auditor-seo' ),
+                'category' => 'aeo',
+                'short_definition' => __( 'Evalúa si el contenido comparativo incluye tablas estructuradas <table> con encabezados <th>.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Audita la presencia de tablas de datos tabulares legibles por máquinas con encabezados de columna descriptivos para presentar comparaciones, tarifas o especificaciones.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'W3C HTML Table Specification',
+                'source_url' => 'https://www.w3.org/TR/html52/tabular-data.html',
+                'why_it_matters' => __( 'Las tablas estructuradas son el formato con mayor tasa de extracción para respuestas tabulares en AI Overviews y fragmentos destacados de Google.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "<table>\n  <thead><tr><th>Tipo de Cobertura</th><th>Deducible</th></tr></thead>\n  <tbody><tr><td>Total</td><td>10%</td></tr></tbody>\n</table>",
+                'example_bad' => "<p>La cobertura total tiene un deducible del 10%, mientras que la parcial es del 20%...</p>",
+                'recommendation' => __( 'Organiza datos comparativos y listas de especificaciones en tablas HTML limpias con encabezados <th>.', 'baloa-structure-auditor-seo' )
+            ],
+            'aeo_smart_sourcing' => [
+                'name' => __( 'Curaduría Semántica de Fuentes y Glosario', 'baloa-structure-auditor-seo' ),
+                'category' => 'aeo',
+                'short_definition' => __( 'Recomendaciones de enlaces a leyes, entes oficiales y términos de glosario interno.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Motor de inferencia asistido por IA que mapea el contenido con el marco normativo del país y cruza términos con el glosario del sitio para sugerir dónde insertar citas y enlaces estratégicos.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Knowledge Graph & Internal Entity Linking',
+                'source_url' => 'https://developers.google.com/search/docs/appearance/structured-data',
+                'why_it_matters' => __( 'Enlazar a fuentes de máxima jerarquía gubernamental y educativa junto con el glosario interno crea una red de autoridad inexpugnable para buscadores e IAs.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "Cita a la Gaceta Oficial o ente regulador con enlace saliente + término técnico enlazado al glosario interno.",
+                'example_bad' => "Artículo sin enlaces externos de respaldo ni enlaces a conceptos definidos del sitio.",
+                'recommendation' => __( 'Revisa las recomendaciones del panel del Curador Semántico y aplica los enlaces sugeridos.', 'baloa-structure-auditor-seo' )
             ],
 
             // ==========================================
@@ -578,18 +647,6 @@ class Bookman {
                 'example_good' => "[Uso natural del término \"SEO para WordPress\" unas 8 veces en un artículo de 1000 palabras (0.8%)]",
                 'example_bad' => "\"Somos el mejor SEO para WordPress porque nuestro SEO para WordPress optimiza tu SEO para WordPress y hace que tu SEO para WordPress sea el mejor de la red.\"",
                 'recommendation' => __( 'Escribe de forma natural para humanos. Usa sinónimos y variaciones semánticas de tu palabra clave en lugar de repetirla idéntica hasta el cansancio.', 'baloa-structure-auditor-seo' )
-            ],
-            'kw_position_title' => [
-                'name' => __( 'Palabra clave en el Title Tag', 'baloa-structure-auditor-seo' ),
-                'category' => 'keyword',
-                'short_definition' => __( 'Verifica que la palabra clave objetivo aparezca dentro de la etiqueta `<title>`.', 'baloa-structure-auditor-seo' ),
-                'full_definition' => __( 'Comprueba que la frase de búsqueda exacta introducida esté presente en el Title Tag, preferiblemente en los primeros caracteres.', 'baloa-structure-auditor-seo' ),
-                'source_name' => 'Search Engine Land Title Guidelines',
-                'source_url' => 'https://searchengineland.com/seo-best-practices-titles-descriptions/',
-                'why_it_matters' => __( 'Tener la palabra clave al inicio del título es uno de los factores de relevancia más determinantes para indexar y posicionar para dicha palabra clave exacta.', 'baloa-structure-auditor-seo' ),
-                'example_good' => "<title>SEO para WordPress: Guía de Optimización Definitiva</title>",
-                'example_bad' => "<title>Guía Completa para tu Blog y Consejos Web</title> (Falta la palabra clave objetivo)",
-                'recommendation' => __( 'Edita el Title Tag y asegúrate de incluir tu frase clave de manera natural lo más a la izquierda posible.', 'baloa-structure-auditor-seo' )
             ],
             'kw_in_title' => [
                 'name' => __( 'Palabra clave en el Title Tag', 'baloa-structure-auditor-seo' ),

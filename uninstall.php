@@ -10,7 +10,6 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
     exit;
 }
 
-// â”€â”€ Delete plugin options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // ── Delete plugin options ────────────────────────────────────────────────────────
 delete_option( 'baloa_structure_auditor_seo_options' );
 delete_option( 'baloa_structure_auditor_seo_url_overrides' );
@@ -89,5 +88,5 @@ $wpdb->query(
      OR option_name LIKE '_transient_timeout_baloa_%'"
 );
 
-// â”€â”€ Clear scheduled cron events â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Clear scheduled cron events ──────────────────────────────────────────────────
 wp_clear_scheduled_hook( 'baloa_structure_auditor_seo_run_scheduled' );

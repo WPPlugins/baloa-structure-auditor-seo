@@ -20,15 +20,15 @@ class AEOModule extends BaseModule {
     }
 
     public function get_label(): string {
-        return esc_html__( 'Motor AEO', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Citabilidad & AEO', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Evaluación de capacidad de respuesta directa para asistentes de IA y búsquedas sintéticas.', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Capacidad de respuesta para motores de IA y voz', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 50;
+        return 70;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace BaloaStructureAuditorSEO\Free\Analyzers\Links;
 
 use BaloaStructureAuditorSEO\Core\Http;
+use BaloaStructureAuditorSEO\Services\FetcherService;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,6 +31,10 @@ class BrokenLinksCheck {
 	}
 
 	private static function check_single_link( string $url, int $timeout ): array {
+		if ( ! FetcherService::is_safe_remote_url( $url ) || ! FetcherService::is_dns_safe( $url ) ) {
+			return [ 'url' => $url, 'status_code' => null, 'type' => 'broken', 'error' => 'URL no permitida (SSRF protection)' ];
+		}
+
 		$response = wp_remote_head( $url, Http::args( [ 'timeout' => $timeout ] ) );
 
 		if ( is_wp_error( $response ) ) {

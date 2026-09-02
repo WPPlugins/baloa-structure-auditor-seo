@@ -112,6 +112,11 @@ class CheckCatalog {
             'meta_intent_sync' => self::present_meta_intent_sync( $severity, $context ),
             'readability_ai_chunking' => self::present_readability_ai_chunking( $severity, $context ),
             'readability_gunning_fog' => self::present_readability_gunning_fog( $severity, $context ),
+            'aeo_chunkability_score' => self::present_aeo_chunkability_score( $severity, $context ),
+            'aeo_unbacked_claims' => self::present_aeo_unbacked_claims( $severity, $context ),
+            'aeo_speakable_schema' => self::present_aeo_speakable_schema( $severity, $context ),
+            'aeo_fact_tables' => self::present_aeo_fact_tables( $severity, $context ),
+            'aeo_smart_sourcing' => self::present_aeo_smart_sourcing( $severity, $context ),
             default => self::present_unknown( $id, $severity, $context, $check ),
         };
     }
@@ -837,6 +842,65 @@ class CheckCatalog {
             'problem' => $msg,
             'why'     => __('Esta métrica calcula el nivel educativo requerido para entender tu texto. Un número muy alto indica demasiadas palabras complejas (3+ sílabas) y frases largas que espantarán al lector común y dificultarán el procesamiento por IA.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Simplifica tu vocabulario evitando jerga innecesaria. Cambia palabras de más de 3 sílabas por sinónimos más comunes.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_aeo_chunkability_score( string $severity, array $context ): array {
+        $ratio = $context['ratio'] ?? 0;
+        return [
+            'title'   => __('Estructura RAG & Pirámide Invertida', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Excelente chunkability para IA (%d%% de subencabezados con respuesta directa autónoma).', 'baloa-structure-auditor-seo'), $ratio )
+                : sprintf( __('Estructura de respuesta difusa (%d%% de ratio). Los primeros párrafos no dan respuestas directas.', 'baloa-structure-auditor-seo'), $ratio ),
+            'why'     => __('Los motores como Google AI Overviews y Perplexity buscan fragmentos de 40-80 palabras colocados inmediatamente bajo encabezados temáticos que respondan de forma contundente.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Escribe la respuesta principal en las dos primeras frases tras cada H2/H3 y luego profundiza.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_aeo_unbacked_claims( string $severity, array $context ): array {
+        $count = $context['count'] ?? 0;
+        return [
+            'title'   => __('Afirmaciones Factuales sin Fuente Oficial', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Afirmaciones y estadísticas respaldadas con atribuciones.', 'baloa-structure-auditor-seo')
+                : sprintf( __('Se detectaron %d afirmación(es) o datos cuantitativos sin enlaces a fuentes oficiales.', 'baloa-structure-auditor-seo'), $count ),
+            'why'     => __('Los LLMs y motores de búsqueda verifican la fiabilidad de las respuestas descartando contenidos con estadísticas no fundamentadas.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Usa el Curador de Fuentes de Baloa para añadir citas directas a Leyes, Gacetas Oficiales o entes reguladores.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_aeo_speakable_schema( string $severity, array $context ): array {
+        return [
+            'title'   => __('Marcado Speakable para Asistentes de Voz', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Schema SpeakableSpecification configurado.', 'baloa-structure-auditor-seo')
+                : __('Sin marcado Speakable para sintetizadores de voz y asistentes IA.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Permite a Google Assistant, Siri y Alexa identificar qué fragmentos del artículo deben ser leídos en voz alta como respuesta auditiva.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Añade SpeakableSpecification en tu JSON-LD apuntando a los selectores CSS de tus párrafos clave.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_aeo_fact_tables( string $severity, array $context ): array {
+        return [
+            'title'   => __('Tablas de Datos Factuales', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Tablas de datos estructurados presentes.', 'baloa-structure-auditor-seo')
+                : __('No se encontraron tablas para resumir datos comparativos.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Las tablas <table> con <th> facilitan que los LLMs extraigan datos comparativos directos para sus respuestas tabulares.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Si comparas productos, servicios o normativas, organízalos en una tabla clara.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_aeo_smart_sourcing( string $severity, array $context ): array {
+        $sources = $context['sources_count'] ?? 0;
+        $glossary = $context['glossary_count'] ?? 0;
+        return [
+            'title'   => __('Curaduría de Fuentes y Glosario', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Curador activo: %d fuentes oficiales y %d términos de glosario identificados.', 'baloa-structure-auditor-seo'), $sources, $glossary )
+                : __('Curador de fuentes y glosario disponible.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Enlazar tanto a fuentes externas de máxima autoridad como a términos de tu propio glosario interno maximiza el E-E-A-T y la retención del usuario.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Revisa la tabla del Curador Semántico y añade los enlaces sugeridos con un clic.', 'baloa-structure-auditor-seo') ],
         ];
     }
 }

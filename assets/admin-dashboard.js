@@ -245,32 +245,15 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     });
 
     let skeletonListHtml = '';
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       skeletonListHtml += 
-        '<div class="problem-card" style="opacity: 0.85; border: 1px solid var(--border); padding: 24px; display: flex; align-items: flex-start; gap: 24px; margin-bottom: 16px;">' +
-          '<div class="prob-left-col" style="width: 80px; flex-shrink: 0; text-align: center;">' +
-            '<div class="baloa-skeleton" style="width: 36px; height: 36px; border-radius: 50%; margin: 0 auto 8px;"></div>' +
-            '<div class="baloa-skeleton" style="width: 60px; height: 16px; border-radius: 4px; margin: 0 auto;"></div>' +
+        '<div class="baloa-prob-row" style="opacity: 0.85; padding: 14px 18px; display: flex; align-items: center; gap: 16px;">' +
+          '<div class="baloa-skeleton" style="width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;"></div>' +
+          '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">' +
+            '<div class="baloa-skeleton baloa-skeleton-title" style="width: 40%; height: 16px; margin: 0;"></div>' +
+            '<div class="baloa-skeleton baloa-skeleton-text" style="width: 75%; height: 12px; margin: 0;"></div>' +
           '</div>' +
-          '<div class="prob-content" style="flex: 1;">' +
-            '<div class="baloa-skeleton baloa-skeleton-title" style="width: 40%; height: 20px; margin-bottom: 12px;"></div>' +
-            '<div class="baloa-skeleton baloa-skeleton-text" style="width: 85%; height: 14px; margin-bottom: 8px;"></div>' +
-            '<div class="baloa-skeleton baloa-skeleton-text" style="width: 60%; height: 14px; margin-bottom: 16px;"></div>' +
-            '<div style="display: flex; gap: 8px;">' +
-              '<div class="baloa-skeleton" style="width: 120px; height: 20px; border-radius: 4px;"></div>' +
-              '<div class="baloa-skeleton" style="width: 100px; height: 20px; border-radius: 4px;"></div>' +
-              '<div class="baloa-skeleton" style="width: 80px; height: 20px; border-radius: 4px;"></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="prob-divider" style="width: 1px; background: var(--border); align-self: stretch; margin: 0 16px;"></div>' +
-          '<div class="prob-right" style="width: 380px; flex-shrink: 0;">' +
-            '<div class="baloa-skeleton" style="width: 100%; height: 48px; border-radius: 6px; margin-bottom: 12px;"></div>' +
-            '<div style="display: flex; gap: 8px; justify-content: flex-end; width: 100%;">' +
-              '<div class="baloa-skeleton" style="flex: 1; height: 32px; border-radius: 6px;"></div>' +
-              '<div class="baloa-skeleton" style="flex: 1; height: 32px; border-radius: 6px;"></div>' +
-              '<div class="baloa-skeleton" style="flex: 1; height: 32px; border-radius: 6px;"></div>' +
-            '</div>' +
-          '</div>' +
+          '<div class="baloa-skeleton" style="width: 110px; height: 32px; border-radius: 6px; flex-shrink: 0;"></div>' +
         '</div>';
     }
     const probList = document.getElementById('baloa-problems-list');
@@ -281,7 +264,18 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     admin.restoreKpiCardsHtml();
     const probList = document.getElementById('baloa-problems-list');
     if (probList) {
-      probList.innerHTML = '<div style="text-align:center;color:#ef4444;padding:20px;">✗ ' + admin.escHtml(msg) + '</div>';
+      const errIcon = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon('alert-circle', { size: 32 })
+        : '⚠';
+      probList.innerHTML =
+        '<div class="baloa-prob-empty-state error">' +
+          '<div class="baloa-prob-empty-icon">' + errIcon + '</div>' +
+          '<h3 class="baloa-prob-empty-title">No pudimos cargar los problemas</h3>' +
+          '<p class="baloa-prob-empty-desc">Ocurrió un inconveniente al analizar la página. Por favor verifica que la URL sea accesible e inténtalo nuevamente.</p>' +
+          '<button type="button" class="btn btn-primary" onclick="document.getElementById(\'baloa-analyze-btn-dash\')?.click()" style="margin-top: 8px;">' +
+            '<span>Reintentar</span>' +
+          '</button>' +
+        '</div>';
     }
     const lastText = document.getElementById('baloa-last-analyzed');
     if (lastText) lastText.textContent = 'Error en el análisis';
@@ -309,7 +303,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     admin.restoreKpiCardsHtml();
     admin.state.lastDashboardResult = d;
 
-    // 1. UPDATE KPIs (Top Row)
+    // 1. UPDATE HERO SCORE & GAUGE
     const gScore = d.global_score ?? 0;
     const scoreValEl = document.getElementById('baloa-global-score');
     if (scoreValEl) scoreValEl.textContent = gScore;
@@ -318,18 +312,32 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const gStatusEl = document.getElementById('baloa-global-status');
     if (gStatusEl) {
       gStatusEl.textContent = gTier.label;
-      gStatusEl.className = 'kpi-footer ' + (gScore >= 80 ? 'good' : (gScore >= 50 ? 'warning' : 'critical'));
+      gStatusEl.className = 'baloa-hero-badge ' + gTier.tier;
+    }
+
+    const heroSubEl = document.getElementById('baloa-hero-subtext');
+    if (heroSubEl) {
+      if (gScore >= 80) {
+        heroSubEl.textContent = 'Tu sitio cuenta con una base sólida de preparación para IA. Corrige las oportunidades pendientes para maximizar tu citabilidad en respuestas generativas.';
+      } else if (gScore >= 60) {
+        heroSubEl.textContent = 'Tienes una buena base, pero existen optimizaciones clave que limitan cómo los sistemas de IA comprenden y citan tu contenido.';
+      } else if (gScore > 0) {
+        heroSubEl.textContent = 'Se detectaron señales críticas que dificultan la interpretación y citabilidad de tu contenido por motores de búsqueda y LLMs.';
+      }
     }
     
-    // Animate Circle
+    // Animate Hexagon (Perimeter: 426)
     const circle = document.getElementById('baloa-global-donut');
     if (circle) {
-      const radius = circle.r.baseVal.value;
-      const circumference = radius * 2 * Math.PI;
-      const offset = circumference - (gScore / 100) * circumference;
+      const circ = 426;
+      const offset = circ - (Math.max(0, Math.min(100, gScore)) / 100) * circ;
+      circle.style.strokeDasharray = '426';
       circle.style.strokeDashoffset = offset;
       circle.style.stroke = gTier.color;
     }
+
+    // Draw Mobile Wave Chart
+    admin.drawMobileHeroWave(gScore);
 
     const readScore = admin.moduleScore(d.readability) ?? 0;
     const readScoreEl = document.getElementById('baloa-read-score');
@@ -369,12 +377,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       if ( ! mod?.checks ) return;
       mod.checks.forEach(c => {
         total++;
-        if ( c.severity === 'pass' ) {
+        if ( c.severity === 'pass' || c.passed ) {
           good++;
           correctos.push(Object.assign({}, c, { module: modKey }));
         } else {
-          if ( c.severity === 'critical' ) critical++;
-          else warning++;
+          if ( c.severity === 'critical' || c.severity === 'error' ) critical++;
+          else if ( c.severity === 'warning' ) warning++;
           problems.push(Object.assign({}, c, { module: modKey }));
         }
       });
@@ -385,18 +393,43 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const countWarnEl = document.getElementById('baloa-count-warn');
     if (countWarnEl) countWarnEl.textContent = warning;
     const countPassEl = document.getElementById('baloa-count-pass');
-    if (countPassEl) countPassEl.textContent = good;
+    if (countPassEl) countPassEl.textContent = total;
     const countSkippedEl = document.getElementById('baloa-count-skipped');
     if (countSkippedEl) countSkippedEl.textContent = skipped;
 
+    // Actualizar estados visuales de las tarjetas de impacto en Resumen
+    const critCard = document.querySelector('.baloa-metric-card.crit');
+    const warnCard = document.querySelector('.baloa-metric-card.warn');
+    if (critCard) {
+      const critSub = critCard.querySelector('.baloa-metric-card-sub');
+      if (critSub) {
+        critSub.textContent = critical === 0 ? 'Sin problemas críticos detectados' : 'Requieren atención inmediata';
+      }
+    }
+    if (warnCard) {
+      const warnSub = warnCard.querySelector('.baloa-metric-card-sub');
+      if (warnSub) {
+        warnSub.textContent = warning === 0 ? 'Sin advertencias pendientes' : 'Recomendaciones importantes';
+      }
+    }
+
     // 3. COMPILE LISTS AND RENDER
     problems.sort((a, b) => {
-      const order = { critical: 0, warning: 1, info: 2 };
-      return (order[a.severity] ?? 3) - (order[b.severity] ?? 3);
+      const tierWeight = { high: 3, medium: 2, low: 1 };
+      const pA = tierWeight[a.priority_tier] || (a.severity === 'critical' || a.severity === 'error' ? 3 : (a.severity === 'warning' ? 2 : 1));
+      const pB = tierWeight[b.priority_tier] || (b.severity === 'critical' || b.severity === 'error' ? 3 : (b.severity === 'warning' ? 2 : 1));
+      if (pB !== pA) return pB - pA;
+      const autoA = a.supports_autofix ? 1 : 0;
+      const autoB = b.supports_autofix ? 1 : 0;
+      if (autoB !== autoA) return autoB - autoA;
+      return (b.score_impact_pts || 0) - (a.score_impact_pts || 0);
     });
 
     admin.state.globalProblems = problems;
     admin.state.globalCorrectos = correctos;
+
+    // Render Top Priorities section in Resumen
+    admin.renderTopPriorities(problems, d);
 
     // Time estimate Heuristic
     let totalMin = 0;
@@ -404,7 +437,9 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const timeEstEl = document.getElementById('baloa-time-est');
     if (timeEstEl) timeEstEl.innerHTML = totalMin + ' <span>min</span>';
 
-    admin.state.activeModule = 'resumen';
+    if (admin.state.activeModule !== 'problemas') {
+      admin.state.activeModule = 'resumen';
+    }
     admin.state.activeSeverity = 'all';
     admin.state.activeSearch = '';
     
@@ -464,5 +499,161 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     }
 
     admin.updateSidebarBadges(d);
+  };
+
+  /**
+   * Renders the Top Priorities (Improve your AI Readiness) section in Resumen.
+   */
+  admin.renderTopPriorities = function (problems, data) {
+    const container = document.getElementById('baloa-top-priorities-list');
+    const section = document.getElementById('baloa-top-priorities-section');
+    if (!container || !section) return;
+
+    if (!problems || problems.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+
+    const topItems = problems.filter(p => p.priority_tier !== 'low' || p.supports_autofix).slice(0, 4);
+    if (topItems.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+
+    section.style.display = 'block';
+
+    let html = '';
+    topItems.forEach((item, idx) => {
+      const isAuto = Boolean(item.supports_autofix);
+      const tier = item.priority_tier || (item.severity === 'critical' || item.severity === 'error' ? 'high' : 'medium');
+      const tierLabel = tier === 'high' ? 'Alto impacto' : (tier === 'medium' ? 'Impacto medio' : 'Mejora de calidad');
+      const tierClass = tier === 'high' ? 'tier-high' : (tier === 'medium' ? 'tier-medium' : 'tier-low');
+      
+      const impactDelta = Number(item.score_impact_pts) || 0;
+      const impactBadge = impactDelta >= 1 
+        ? `<span class="baloa-impact-pts-badge">+${impactDelta} pts est.</span>`
+        : `<span class="baloa-impact-tier-badge ${tierClass}">${tierLabel}</span>`;
+
+      const actionBadge = isAuto
+        ? `<span class="baloa-action-type-badge auto">✨ AutoFix Disponible</span>`
+        : `<span class="baloa-action-type-badge manual">🛠️ Cambio Manual</span>`;
+
+      const title = admin.escHtml(item.title || item.name || item.id || 'Optimización requerida');
+      const desc = admin.escHtml(item.problem || item.message || '');
+      const why = admin.escHtml(item.why || 'Mejora la comprensión semántica y citabilidad de tu contenido.');
+      const actionText = isAuto ? 'Corregir automáticamente' : 'Cómo corregir paso a paso';
+      const btnClass = isAuto ? 'baloa-btn-priority-action auto' : 'baloa-btn-priority-action manual';
+
+      const analyzedUrl = (document.getElementById('baloa-url-input') ? document.getElementById('baloa-url-input').value : '') || (typeof BALOA !== 'undefined' ? BALOA.post_url : '');
+
+      html += `
+        <div class="baloa-priority-card" data-check-id="${admin.escHtml(item.id)}" data-module="${admin.escHtml(item.module || '')}">
+          <div class="baloa-priority-card-num">${idx + 1}</div>
+          <div class="baloa-priority-card-body">
+            <div class="baloa-priority-card-header">
+              <div class="baloa-priority-badges">
+                ${actionBadge}
+                ${impactBadge}
+              </div>
+              <span class="baloa-priority-module-tag">${admin.escHtml(admin.getModuleName(item.module) || item.module || '')}</span>
+            </div>
+            <h3 class="baloa-priority-card-title">${title}</h3>
+            <p class="baloa-priority-card-desc">${desc}</p>
+            <div class="baloa-priority-card-why">
+              <span class="why-label">Por qué importa:</span>
+              <span class="why-text">${why}</span>
+            </div>
+          </div>
+          <div class="baloa-priority-card-action">
+            <button type="button" class="${btnClass}" data-id="${admin.escHtml(item.id)}" data-module="${admin.escHtml(item.module || '')}" data-url="${admin.escHtml(analyzedUrl)}">
+              <span>${actionText}</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+
+    // Bind click events on priority action buttons
+    container.querySelectorAll('.baloa-btn-priority-action').forEach(btn => {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        const id = this.getAttribute('data-id');
+        const mod = this.getAttribute('data-module');
+        const url = this.getAttribute('data-url');
+        const isAutoFix = this.classList.contains('auto');
+
+        if (isAutoFix && typeof admin.openResolutionModal === 'function') {
+          admin.openResolutionModal(id, mod, url, this);
+        } else {
+          // Switch to problems tab and select this problem
+          const alpineRoot = document.querySelector('.seoi-dashboard-root');
+          if (alpineRoot && window.Alpine) {
+            const data = window.Alpine.$data(alpineRoot);
+            if (data && typeof data.setModule === 'function') {
+              data.setModule('problemas');
+            }
+          }
+          admin.state.activeModule = 'problemas';
+          admin.state.selectedProblemId = id;
+          if (typeof admin.applyProblemsFilters === 'function') {
+            admin.applyProblemsFilters();
+          }
+        }
+      });
+    });
+  };
+
+  /**
+   * Draws a smooth wave chart for Mobile Hero (<768px).
+   */
+  admin.drawMobileHeroWave = function (score) {
+    const canvas = document.getElementById('baloa-hero-wave-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const points = [
+      { x: 12, y: h * 0.72 },
+      { x: w * 0.18, y: h * 0.68 },
+      { x: w * 0.35, y: h * 0.32 },
+      { x: w * 0.52, y: h * 0.64 },
+      { x: w * 0.70, y: h * 0.40 },
+      { x: w * 0.85, y: h * 0.36 },
+      { x: w - 12, y: h * 0.18 }
+    ];
+
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#8B5CF6');
+    grad.addColorStop(0.5, '#3B82F6');
+    grad.addColorStop(1, '#10B981');
+
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 0; i < points.length - 1; i++) {
+      const xc = (points[i].x + points[i + 1].x) / 2;
+      const yc = (points[i].y + points[i + 1].y) / 2;
+      ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+    }
+    ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    points.forEach((p, idx) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, idx === points.length - 1 ? 4.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = idx === points.length - 1 ? '#10B981' : (idx === 2 ? '#8B5CF6' : '#3B82F6');
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
   };
 }

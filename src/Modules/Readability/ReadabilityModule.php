@@ -20,15 +20,15 @@ class ReadabilityModule extends BaseModule {
     }
 
     public function get_label(): string {
-        return esc_html__( 'Legibilidad', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Legibilidad & UX', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Análisis de comprensibilidad textual, índice de Gunning Fog y longitud de párrafos.', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Claridad textual, longitud de frases y comprensión', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 90;
+        return 60;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

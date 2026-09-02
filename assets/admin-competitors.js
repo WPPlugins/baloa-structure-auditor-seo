@@ -38,8 +38,14 @@ jQuery(function ($) {
                  '<button type="button" id="baloa-run-comparison" class="btn btn-primary" style="margin-top:12px; width:100%; padding:10px; font-weight:bold; font-size:13px;">Iniciar Análisis Comparativo</button>' +
                '</div>';
 
-    $('#baloa-modal-body').html(html);
-    $('#baloa-modal-overlay').fadeIn('fast');
+    const root = document.querySelector('.seoi-dashboard-root');
+    let currentTheme = 'dark';
+    try {
+      currentTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+    } catch (err) {
+      currentTheme = (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+    }
+    $('#baloa-modal-overlay').attr('data-theme', currentTheme).fadeIn('fast');
   });
 
   // Handle run comparison click

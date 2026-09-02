@@ -16,19 +16,19 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 class SEOStructureModule extends BaseModule {
 
     public function get_id(): string {
-        return 'seostructure';
+        return 'html';
     }
 
     public function get_label(): string {
-        return esc_html__( 'SEO Estructural', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Estructura HTML', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Analizador DOM de jerarquía HTML, índice narrativo y Stepper Workflow.', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Jerarquía de encabezados, semántica y DOM', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 20;
+        return 10;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {
@@ -45,5 +45,31 @@ class SEOStructureModule extends BaseModule {
 
     public function boot(): void {
         // Module specific hooks and actions can be registered here
+    }
+
+    public function enqueue_assets(): void {
+        parent::enqueue_assets();
+
+        // Compatibility fallback for historical seostructure asset filenames
+        $css_file = $this->module_dir . 'assets/seostructure.css';
+        if ( file_exists( $css_file ) && ! wp_style_is( 'baloa-module-seostructure', 'enqueued' ) ) {
+            wp_enqueue_style(
+                'baloa-module-seostructure',
+                $this->module_url . 'assets/seostructure.css',
+                [],
+                (string) filemtime( $css_file )
+            );
+        }
+
+        $js_file = $this->module_dir . 'assets/seostructure.js';
+        if ( file_exists( $js_file ) && ! wp_script_is( 'baloa-module-seostructure', 'enqueued' ) ) {
+            wp_enqueue_script(
+                'baloa-module-seostructure',
+                $this->module_url . 'assets/seostructure.js',
+                [ 'jquery' ],
+                (string) filemtime( $js_file ),
+                true
+            );
+        }
     }
 }

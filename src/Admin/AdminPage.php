@@ -70,80 +70,148 @@ class AdminPage {
         }
     }
 
+    public static function get_group_titles(): array {
+        $groups = [
+            'technical' => __( 'Auditoría Técnica', 'baloa-structure-auditor-seo' ),
+            'content'   => __( 'Contenido & Semántica', 'baloa-structure-auditor-seo' ),
+            'ai'        => __( 'IA & Respuesta', 'baloa-structure-auditor-seo' ),
+            'authority' => __( 'Autoridad & Velocidad', 'baloa-structure-auditor-seo' ),
+        ];
+
+        return apply_filters( 'baloa_structure_auditor_seo_group_titles', $groups );
+    }
+
+    public static function get_primary_navigation(): array {
+        $primary = [
+            'resumen' => [
+                'label' => __( 'Resumen', 'baloa-structure-auditor-seo' ),
+                'icon'  => 'layout-dashboard',
+            ],
+            'problemas' => [
+                'label' => __( 'Problemas', 'baloa-structure-auditor-seo' ),
+                'icon'  => 'alert-triangle',
+                'badge' => 'crit_count',
+            ],
+            'optimizar' => [
+                'label' => __( 'Centro de Optimización', 'baloa-structure-auditor-seo' ),
+                'icon'  => 'zap',
+            ],
+        ];
+
+        return apply_filters( 'baloa_structure_auditor_seo_primary_navigation', $primary );
+    }
+
+    public static function get_core_modules(): array {
+        return [
+            'html' => [
+                'id'          => 'html',
+                'label'       => __( 'Estructura HTML', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Estructura HTML', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Jerarquía de encabezados, semántica y DOM', 'baloa-structure-auditor-seo' ),
+                'group'       => 'technical',
+                'icon'        => 'wrench',
+            ],
+            'metatags' => [
+                'id'          => 'metatags',
+                'label'       => __( 'Meta Tags & Social', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Meta Tags & Social', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Titles, descripciones y tarjetas de redes sociales', 'baloa-structure-auditor-seo' ),
+                'group'       => 'technical',
+                'icon'        => 'tag',
+            ],
+            'links' => [
+                'id'          => 'links',
+                'label'       => __( 'Enlaces', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Enlaces', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Conectividad interna, enlaces salientes y rotos', 'baloa-structure-auditor-seo' ),
+                'group'       => 'technical',
+                'icon'        => 'anchor',
+            ],
+            'images' => [
+                'id'          => 'images',
+                'label'       => __( 'Imágenes', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Imágenes', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Accesibilidad ALT, formatos modernos y estabilidad', 'baloa-structure-auditor-seo' ),
+                'group'       => 'technical',
+                'icon'        => 'image',
+            ],
+            'schema' => [
+                'id'          => 'schema',
+                'label'       => __( 'Schema & Entidades', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Schema & Entidades', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Marcado JSON-LD, tipos y grafo semántico', 'baloa-structure-auditor-seo' ),
+                'group'       => 'content',
+                'icon'        => 'link',
+            ],
+            'readability' => [
+                'id'          => 'readability',
+                'label'       => __( 'Legibilidad & UX', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Legibilidad & UX', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Claridad textual, longitud de frases y comprensión', 'baloa-structure-auditor-seo' ),
+                'group'       => 'content',
+                'icon'        => 'book-open',
+            ],
+            'aeo' => [
+                'id'          => 'aeo',
+                'label'       => __( 'Citabilidad & AEO', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Citabilidad & AEO', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Capacidad de respuesta para motores de IA y voz', 'baloa-structure-auditor-seo' ),
+                'group'       => 'ai',
+                'icon'        => 'file-text',
+            ],
+            'llms' => [
+                'id'          => 'llms',
+                'label'       => __( 'Visibilidad IA', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Visibilidad IA', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Protocolos llms.txt, robots de IA y presencia GEO', 'baloa-structure-auditor-seo' ),
+                'group'       => 'ai',
+                'icon'        => 'globe',
+            ],
+            'eeat' => [
+                'id'          => 'eeat',
+                'label'       => __( 'Confianza & E-E-A-T', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Confianza & E-E-A-T', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Autoría, transparencia y credibilidad editorial', 'baloa-structure-auditor-seo' ),
+                'group'       => 'authority',
+                'icon'        => 'shield-check',
+            ],
+            'cwv' => [
+                'id'          => 'cwv',
+                'label'       => __( 'Rendimiento & CWV', 'baloa-structure-auditor-seo' ),
+                'name'        => __( 'Rendimiento & CWV', 'baloa-structure-auditor-seo' ),
+                'description' => __( 'Core Web Vitals (LCP, CLS, INP) y velocidad de carga', 'baloa-structure-auditor-seo' ),
+                'group'       => 'authority',
+                'icon'        => 'zap',
+            ],
+        ];
+    }
+
     public static function get_dashboard_navigation(): array {
+        $core = self::get_core_modules();
         $nav_items = [
             'resumen' => [
                 'label' => __( 'Resumen', 'baloa-structure-auditor-seo' ),
                 'icon'  => 'layout-dashboard',
             ],
-            'html' => [
-                'label'       => __( 'SEO Estructural', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'wrench',
+        ];
+
+        foreach ( $core as $key => $mod ) {
+            $nav_items[ $key ] = [
+                'label'       => $mod['label'],
+                'icon'        => $mod['icon'],
                 'has_score'   => true,
-                'description' => __( 'Analiza la arquitectura HTML de la página: etiquetas semánticas, jerarquía de headings, presencia de body, main, footer y más. Una estructura HTML correcta es la base de todo SEO técnico.', 'baloa-structure-auditor-seo' ),
-            ],
-            'aeo' => [
-                'label'       => __( 'AEO / Contenido', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'file-text',
-                'has_score'   => true,
-                'description' => __( 'Evalúa la optimización para motores de respuesta: estructura de preguntas y respuestas, FAQs, definiciones, listas y longitud de snippets. Fundamental para aparecer en asistentes de IA.', 'baloa-structure-auditor-seo' ),
-            ],
-            'llms' => [
-                'label'       => __( 'GEO / LLMs', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'globe',
-                'has_score'   => true,
-                'description' => __( 'Audita la visibilidad para modelos de lenguaje: archivos llms.txt y llms-full.txt, robots.txt para crawlers de IA, datos de posición y región GEO. Clave para ser citado por ChatGPT, Gemini y otros.', 'baloa-structure-auditor-seo' ),
-            ],
-            'cwv' => [
-                'label'       => __( 'Core Web Vitals', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'zap',
-                'has_score'   => true,
-                'description' => __( 'Mide las métricas de rendimiento de Google: LCP (carga), CLS (estabilidad visual) y otras señales de experiencia de usuario. Un buen rendimiento mejora el ranking y la retención de visitantes.', 'baloa-structure-auditor-seo' ),
-            ],
-            'schema' => [
-                'label'       => __( 'Schema', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'link',
-                'has_score'   => true,
-                'description' => __( 'Verifica el marcado semántico JSON-LD y Microdata: presencia de schema, validez, campos requeridos y completitud. Un schema bien implementado ayuda a obtener rich snippets en Google.', 'baloa-structure-auditor-seo' ),
-            ],
-            'metatags' => [
-                'label'       => __( 'Metatags', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'tag',
-                'has_score'   => true,
-                'description' => __( 'Revisa las metaetiquetas esenciales: title, description, canonical, robots, Open Graph y Twitter Cards. Unas metatags optimizadas mejoran el CTR en buscadores y la previsualización en redes sociales.', 'baloa-structure-auditor-seo' ),
-            ],
-            'links' => [
-                'label'       => __( 'Enlaces', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'anchor',
-                'has_score'   => true,
-                'description' => __( 'Analiza la estructura de enlaces: enlaces internos, externos y rotos. Una buena arquitectura de enlaces mejora el rastreo, la autoridad y la experiencia de navegación.', 'baloa-structure-auditor-seo' ),
-            ],
-            'images' => [
-                'label'       => __( 'Imágenes', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'image',
-                'has_score'   => true,
-                'description' => __( 'Evalúa la optimización de imágenes: textos alternativos, formatos modernos, nombres de archivo descriptivos. Las imágenes optimizadas mejoran la accesibilidad y el SEO de búsqueda visual.', 'baloa-structure-auditor-seo' ),
-            ],
-            'readability' => [
-                'label'       => __( 'Legibilidad', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'book-open',
-                'has_score'   => true,
-                'description' => __( 'Calcula la legibilidad del contenido: complejidad de texto, longitud de frases y párrafos, uso de voz pasiva. Un contenido fácil de leer retiene mejor a los visitantes y es favorecido por los buscadores.', 'baloa-structure-auditor-seo' ),
-            ],
-            'eeat' => [
-                'label'       => __( 'EEAT', 'baloa-structure-auditor-seo' ),
-                'icon'        => 'star',
-                'has_score'   => true,
-                'description' => __( 'Examina las señales de Experiencia, Expertise, Autoridad y Confianza: datos de autor, fuentes, citas, fechas de publicación y transparencia. Cada vez más relevante para el ranking en Google.', 'baloa-structure-auditor-seo' ),
-            ],
-            'recommendations' => [
-                'label'         => __( 'Recomendaciones IA', 'baloa-structure-auditor-seo' ),
-                'icon'          => 'sparkles',
-                'has_score'     => true,
-                'style'         => 'border-left: 2px dashed var(--accent-purple);',
-                'badge_style'   => 'background: var(--accent-purple); color: #fff;',
-                'badge_default' => '✨',
-            ],
+                'description' => $mod['description'],
+                'group'       => $mod['group'],
+            ];
+        }
+
+        $nav_items['recommendations'] = [
+            'label'         => __( 'Recomendaciones IA', 'baloa-structure-auditor-seo' ),
+            'icon'          => 'sparkles',
+            'has_score'     => true,
+            'style'         => 'border-left: 2px dashed var(--accent-purple);',
+            'badge_style'   => 'background: var(--accent-purple); color: #fff;',
+            'badge_default' => '✨',
         ];
 
         return apply_filters( 'baloa_structure_auditor_seo_dashboard_navigation', $nav_items );

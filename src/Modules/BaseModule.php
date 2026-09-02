@@ -73,11 +73,12 @@ abstract class BaseModule implements ModuleInterface {
         // Enqueue module-specific JS if present
         $js_file = $this->module_dir . 'assets/' . $id . '.js';
         if ( file_exists( $js_file ) ) {
+            $js_ver = (string) filemtime( $js_file );
             wp_enqueue_script(
                 'baloa-module-' . $id,
                 $this->module_url . 'assets/' . $id . '.js',
                 [ 'jquery' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
+                $js_ver,
                 true
             );
         }
@@ -85,11 +86,12 @@ abstract class BaseModule implements ModuleInterface {
         // Enqueue module-specific CSS if present
         $css_file = $this->module_dir . 'assets/' . $id . '.css';
         if ( file_exists( $css_file ) ) {
+            $css_ver = (string) filemtime( $css_file );
             wp_enqueue_style(
                 'baloa-module-' . $id,
                 $this->module_url . 'assets/' . $id . '.css',
                 [],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION
+                $css_ver
             );
         }
     }

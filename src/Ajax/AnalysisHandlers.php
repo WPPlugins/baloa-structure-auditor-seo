@@ -65,6 +65,9 @@ class AnalysisHandlers {
         $scheduled = apply_filters( 'baloa_schedule_analysis_task', false, $task_id, $url, $keyword, $manual_html );
         if ( ! $scheduled ) {
             wp_schedule_single_event( time(), 'baloa_run_analysis_task_cron', [ $task_id, $url, $keyword, $manual_html ] );
+            if ( function_exists( 'spawn_cron' ) ) {
+                spawn_cron();
+            }
         }
 
         wp_send_json_success( [
@@ -149,6 +152,10 @@ class AnalysisHandlers {
             wp_send_json_error( [ 'message' => __( 'URL invalida o ausente.', 'baloa-structure-auditor-seo' ) ] );
         }
 
+        if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\SitemapReader' ) ) {
+            wp_send_json_error( [ 'message' => __( 'La lectura de sitemaps XML requiere la versión PRO.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
         $result = \BaloaStructureAuditorSEO\Pro\Services\SitemapReader::discover( $url );
 
         if ( $result['error'] ) {
@@ -181,6 +188,9 @@ class AnalysisHandlers {
         if ( $scope === 'sitemap' ) {
             if ( ! $url ) {
                 wp_send_json_error( [ 'message' => __( 'URL inválida o ausente.', 'baloa-structure-auditor-seo' ) ] );
+            }
+            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\SitemapReader' ) ) {
+                wp_send_json_error( [ 'message' => __( 'La lectura de sitemaps XML requiere la versión PRO.', 'baloa-structure-auditor-seo' ) ] );
             }
             $result = \BaloaStructureAuditorSEO\Pro\Services\SitemapReader::discover( $url );
             if ( $result['error'] ) {
@@ -318,5 +328,105 @@ class AnalysisHandlers {
             $result[] = [ 'id' => $item['id'] ?? 0, 'title' => html_entity_decode( $title ), 'url' => $item['link'] ?? '' ];
         }
         return $result;
+    }
+
+    /**
+     * AJAX endpoint to return the latest published posts and pages.
+     */
+    public static function get_content_items(): void {
+        check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
+
+        $posts_raw = get_posts( [
+            'numberposts' => 15,
+            'post_status' => 'publish',
+            'orderby'     => 'date',
+            'order'       => 'DESC',
+        ] );
+
+        $pages_raw = get_pages( [
+            'number'      => 15,
+            'post_status' => 'publish',
+            'sort_column' => 'post_date',
+            'sort_order'  => 'DESC',
+        ] );
+
+        $posts = array_map( function( $p ) {
+            return [
+                'id'    => $p->ID,
+                'title' => get_the_title( $p ),
+                'url'   => get_permalink( $p ),
+                'type'  => 'post',
+                'date'  => get_the_date( 'd M Y', $p ),
+            ];
+        }, $posts_raw );
+
+        $pages = array_map( function( $p ) {
+            return [
+                'id'    => $p->ID,
+                'title' => get_the_title( $p ),
+                'url'   => get_permalink( $p ),
+                'type'  => 'page',
+                'date'  => get_the_date( 'd M Y', $p ),
+            ];
+        }, $pages_raw );
+
+        wp_send_json_success( [
+            'posts' => $posts,
+            'pages' => $pages,
+        ] );
+    }
+
+    /**
+     * AJAX endpoint to run a lightweight, instant scan exclusively for SEO Structure module.
+     */
+    public static function scan_structure_only(): void {
+        check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
+
+        $url     = isset( $_POST['url'] ) ? self::sanitize_url( esc_url_raw( wp_unslash( $_POST['url'] ) ) ) : '';
+        $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
+
+        if ( ! $url && $post_id > 0 ) {
+            $url = get_permalink( $post_id ) ?: '';
+        }
+
+        if ( ! $url ) {
+            wp_send_json_error( [ 'message' => __( 'URL inválida o no encontrada.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        $html = self::resolve_post_html( $post_id, $url );
+        if ( empty( $html ) ) {
+            wp_send_json_error( [ 'message' => __( 'No se pudo obtener el contenido HTML de la página.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        $context = new \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext( $url, $html );
+        $inspector_class = class_exists( '\\BaloaStructureAuditorSEO\\Pro\\Analyzers\\HTMLInspector' )
+            ? '\\BaloaStructureAuditorSEO\\Pro\\Analyzers\\HTMLInspector'
+            : '\\BaloaStructureAuditorSEO\\Free\\Analyzers\\HTMLInspector';
+
+        $inspector = new $inspector_class();
+        $result    = $inspector->analyze( $context );
+
+        wp_send_json_success( [
+            'url'     => $url,
+            'post_id' => $post_id,
+            'score'   => $result->score,
+            'checks'  => $result->checks,
+            'details' => $result->details,
+        ] );
+    }
+
+    private static function resolve_post_html( int $post_id, string $url ): string {
+        if ( $post_id > 0 ) {
+            $post = get_post( $post_id );
+            if ( $post && ! empty( $post->post_content ) ) {
+                $rendered = apply_filters( 'the_content', $post->post_content );
+                return '<!DOCTYPE html><html><head><title>' . esc_html( get_the_title( $post ) ) . '</title></head><body><main><article>' . $rendered . '</article></main></body></html>';
+            }
+        }
+
+        $fetch_res = FetcherService::fetch_html( $url );
+        return ! empty( $fetch_res['html'] ) ? (string) $fetch_res['html'] : '';
     }
 }

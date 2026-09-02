@@ -8,8 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $baloa_structure_auditor_seo_categories = \BaloaStructureAuditorSEO\Core\Bookman::get_categories();
 $baloa_structure_auditor_seo_terms      = \BaloaStructureAuditorSEO\Core\Bookman::get_terms();
-$baloa_structure_auditor_seo_options    = get_option( 'baloa_structure_auditor_seo_options', [] );
-$baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['ui_theme'] ?? 'dark';
+$baloa_structure_auditor_seo_theme = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'ui_theme', 'dark' );
 ?>
 
 <div class="seoi-dashboard-root baloa-glossary-root" data-theme="<?php echo esc_attr( $baloa_structure_auditor_seo_theme ); ?>">

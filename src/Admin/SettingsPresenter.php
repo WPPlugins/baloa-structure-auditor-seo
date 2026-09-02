@@ -117,7 +117,7 @@ class SettingsPresenter {
 			<!-- MAIN CONTENT -->
 			<div class="main">
 				<header class="topbar">
-					<h2 style="font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin: 0; color: var(--text-primary);"><?php esc_html_e( 'Configuración General', 'baloa-structure-auditor-seo' ); ?></h2>
+					<h2 style="font-family: var(--font-main); font-size: 20px; font-weight: 700; margin: 0; color: var(--text-primary);"><?php esc_html_e( 'Configuración General', 'baloa-structure-auditor-seo' ); ?></h2>
 				</header>
 
 				<div class="content">
@@ -334,12 +334,12 @@ class SettingsPresenter {
 
 		$agents = \BaloaStructureAuditorSEO\Pro\Services\AIControlService::get_configured_agents();
 		?>
-		<table class="wp-list-table widefat fixed striped" style="max-width: 600px; border-radius: 6px; border: 1px solid var(--border-color); overflow: hidden; margin-top: 8px;">
+		<table class="wp-list-table widefat fixed striped" style="max-width: 600px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; margin-top: 8px;">
 			<thead>
 				<tr>
-					<th style="padding: 10px; font-weight: 600;"><?php esc_html_e( 'Agente de IA', 'baloa-structure-auditor-seo' ); ?></th>
-					<th style="padding: 10px; font-weight: 600;"><?php esc_html_e( 'Directiva (Acceso)', 'baloa-structure-auditor-seo' ); ?></th>
-					<th style="padding: 10px; font-weight: 600;"><?php esc_html_e( 'Descripción', 'baloa-structure-auditor-seo' ); ?></th>
+					<th style="padding: 10px; font-weight: 600; color: var(--text-primary);"><?php esc_html_e( 'Agente de IA', 'baloa-structure-auditor-seo' ); ?></th>
+					<th style="padding: 10px; font-weight: 600; color: var(--text-primary);"><?php esc_html_e( 'Directiva (Acceso)', 'baloa-structure-auditor-seo' ); ?></th>
+					<th style="padding: 10px; font-weight: 600; color: var(--text-primary);"><?php esc_html_e( 'Descripción', 'baloa-structure-auditor-seo' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -349,14 +349,14 @@ class SettingsPresenter {
 					$dir  = $agent->get_directive();
 					?>
 					<tr>
-						<td style="padding: 10px; font-family: monospace; font-weight: bold;"><?php echo esc_html( $name ); ?></td>
+						<td style="padding: 10px; font-family: monospace; font-weight: bold; color: var(--text-primary);"><?php echo esc_html( $name ); ?></td>
 						<td style="padding: 10px;">
 							<select name="baloa_structure_auditor_seo_ai_crawler_options[<?php echo esc_attr( $name ); ?>][directive]">
 								<option value="Disallow" <?php selected( $dir, 'Disallow' ); ?>><?php esc_html_e( 'Bloquear (Disallow)', 'baloa-structure-auditor-seo' ); ?></option>
 								<option value="Allow" <?php selected( $dir, 'Allow' ); ?>><?php esc_html_e( 'Permitir (Allow)', 'baloa-structure-auditor-seo' ); ?></option>
 							</select>
 						</td>
-						<td style="padding: 10px; font-size: 12px; color: var(--text-muted);"><?php echo esc_html( $agent->get_description() ); ?></td>
+						<td style="padding: 10px; font-size: 12px; color: var(--text-secondary);"><?php echo esc_html( $agent->get_description() ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>

@@ -30,7 +30,7 @@ jQuery(function ($) {
       let fixableCount = 0;
       if (item.problems) {
         item.problems.forEach(p => {
-          if (p.supports_autofix === true) fixableCount++;
+          if (p.supports_autofix === true && p.id !== 'llms_txt_present' && p.id !== 'llms_full_txt_present' && p.id !== 'images_missing_alt' && p.id !== 'images_empty_alt') fixableCount++;
         });
       }
 
@@ -133,11 +133,27 @@ jQuery(function ($) {
 
         const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(q.item.url);
         try {
+          // Prune older keys if approaching capacity
+          if (localStorage.length > 50) {
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+              const k = localStorage.key(i);
+              if (k && k.startsWith('baloa_structure_auditor_seo_wp_cache_')) {
+                try {
+                  const entry = JSON.parse(localStorage.getItem(k));
+                  if (entry && (Date.now() - entry.timestamp > 3600000)) {
+                    localStorage.removeItem(k);
+                  }
+                } catch(err) {
+                  localStorage.removeItem(k);
+                }
+              }
+            }
+          }
+
           localStorage.setItem(cacheKey, JSON.stringify({
             timestamp: Date.now(),
             score: q.item.score,
-            problems: problems,
-            results: finalResult
+            problems: problems
           }));
         } catch(e) {}
 
@@ -308,7 +324,7 @@ jQuery(function ($) {
 
     problems.forEach(p => {
       if (p.supports_autofix === true) {
-        if (p.id === 'llms_txt_present' || p.id === 'llms_full_txt_present') {
+        if (p.id === 'llms_txt_present' || p.id === 'llms_full_txt_present' || p.id === 'images_missing_alt' || p.id === 'images_empty_alt') {
           manualFixes.push(p);
         } else {
           autoFixes.push(p);
@@ -322,7 +338,9 @@ jQuery(function ($) {
       const fixesData = autoFixes.map(f => ({
         id: f.id,
         module: f.module,
-        url: item.url
+        url: item.url,
+        title: f.title || f.id,
+        postTitle: item.title
       }));
 
       if (typeof admin.executeSequentialAutofixes === 'function') {

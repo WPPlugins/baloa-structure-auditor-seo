@@ -280,4 +280,42 @@ class ScoringEngine {
 
         return (int) round( $weighted_sum / $total_weight );
     }
+
+    /**
+     * Estimates the score improvement (delta) if a specific check is resolved.
+     * Pure mathematical calculation using existing module and global weights.
+     *
+     * @param array  $check          The check to resolve.
+     * @param array  $module_checks  All checks in the module.
+     * @param string $module_key     Module identifier.
+     * @return array{module_delta: int, global_delta: int}
+     */
+    public static function estimate_check_impact( array $check, array $module_checks, string $module_key ): array {
+        if ( empty( $module_checks ) || ( $check['severity'] ?? '' ) === 'pass' || ( $check['severity'] ?? '' ) === 'info' ) {
+            return [ 'module_delta' => 0, 'global_delta' => 0 ];
+        }
+
+        $current_score = self::calculate_score( $module_checks );
+        $target_id     = $check['id'] ?? '';
+
+        $simulated_checks = array_map( static function ( array $c ) use ( $target_id ): array {
+            if ( ( $c['id'] ?? '' ) === $target_id ) {
+                $c['severity'] = 'pass';
+            }
+            return $c;
+        }, $module_checks );
+
+        $simulated_score = self::calculate_score( $simulated_checks );
+        $module_delta    = max( 0, $simulated_score - $current_score );
+
+        $weights      = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'module_weights' );
+        $mod_weight   = (float) ( $weights[ $module_key ] ?? 1.0 );
+        $total_weight = (float) array_sum( $weights );
+        $global_delta = $total_weight > 0 ? (int) round( ( $module_delta * $mod_weight ) / $total_weight ) : 0;
+
+        return [
+            'module_delta' => $module_delta,
+            'global_delta' => $global_delta,
+        ];
+    }
 }

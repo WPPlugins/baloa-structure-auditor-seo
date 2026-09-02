@@ -20,15 +20,15 @@ class EEATModule extends BaseModule {
     }
 
     public function get_label(): string {
-        return esc_html__( 'Señales E-E-A-T', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Confianza & E-E-A-T', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Evaluación de Experiencia, Pericia, Autoridad y Confianza (E-E-A-T).', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Autoría, transparencia y credibilidad editorial', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 100;
+        return 90;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

@@ -20,15 +20,15 @@ class SchemaModule extends BaseModule {
     }
 
     public function get_label(): string {
-        return esc_html__( 'Inspector Schema', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Schema & Entidades', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Validación de microdatos JSON-LD y Grafo de Entidades Semánticas.', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Marcado JSON-LD, tipos y grafo semántico', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 30;
+        return 50;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

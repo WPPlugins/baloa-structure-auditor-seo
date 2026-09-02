@@ -1,21 +1,26 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --si-bg: #0B1020;
-  --si-surface: #161B2E;
-  --si-sidebar: #111626;
+  --si-bg: #0B1220;
+  --si-surface: #131D31;
+  --si-sidebar: #0F172A;
   --si-border: rgba(255, 255, 255, 0.08);
   --si-border-hover: rgba(255, 255, 255, 0.14);
   --si-text: #F8FAFC;
-  --si-text-muted: #94A3B8;
-  --si-text-sub: #64748B;
-  --si-accent: #10B981;
+  --si-text-muted: #CBD5E1;
+  --si-text-sub: #94A3B8;
+  --si-accent: #2563EB;
   --si-accent-dark: #059669;
   --si-accent-bg: rgba(16, 185, 129, 0.2);
   --si-warn: #F59E0B;
   --si-warn-bg: rgba(245, 158, 11, 0.2);
-  --si-info: #6366F1;
+  --si-info: #2563EB;
   --si-info-bg: rgba(99, 102, 241, 0.2);
+  --si-fail: #EF4444;
+  --si-fail-bg: rgba(239, 68, 68, 0.2);
+  --si-pass: #22C55E;
+  --si-pass-bg: rgba(16, 185, 129, 0.2);
+  --si-pass-text: #22C55E;
   --si-purple: #8B5CF6;
   --si-radius: 14px;
   --si-radius-sm: 10px;
@@ -31,6 +36,18 @@
   --si-text: #0F172A;
   --si-text-muted: #64748B;
   --si-text-sub: #9ca3af;
+  --si-accent: #059669;
+  --si-accent-dark: #047857;
+  --si-accent-bg: rgba(5, 150, 105, 0.15);
+  --si-warn: #D97706;
+  --si-warn-bg: rgba(217, 119, 6, 0.15);
+  --si-info: #4F46E5;
+  --si-info-bg: rgba(79, 70, 229, 0.15);
+  --si-fail: #DC2626;
+  --si-fail-bg: rgba(220, 38, 38, 0.15);
+  --si-pass: #059669;
+  --si-pass-bg: rgba(5, 150, 105, 0.15);
+  --si-pass-text: #059669;
 }
 
 .baloa-wrap { font-family: var(--si-font); color: var(--si-text); }

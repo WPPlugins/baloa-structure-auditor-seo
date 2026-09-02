@@ -92,29 +92,30 @@ class SchemaGeneratorService {
 	 */
 	public static function ajax_save_schema(): void {
 		check_ajax_referer( 'baloa_structure_auditor_seo_schema_builder_nonce', 'nonce' );
-		if ( ! current_user_can( 'edit_posts' ) ) {
-			wp_send_json_error( [ 'message' => 'No autorizado' ], 403 );
-		}
 
 		$post_id = filter_input( INPUT_POST, 'post_id', FILTER_VALIDATE_INT );
 		if ( ! $post_id ) {
-			wp_send_json_error( [ 'message' => 'ID de post invalido' ], 400 );
+			wp_send_json_error( [ 'message' => __( 'ID de post inválido.', 'baloa-structure-auditor-seo' ) ], 400 );
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_send_json_error( [ 'message' => __( 'No tienes permisos para editar este contenido.', 'baloa-structure-auditor-seo' ) ], 403 );
 		}
 
 		$schema_json = isset( $_POST['schema_nodes'] ) ? wp_unslash( $_POST['schema_nodes'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$nodes = json_decode( (string) $schema_json, true );
 		
 		if ( ! is_array( $nodes ) ) {
-			wp_send_json_error( [ 'message' => 'JSON invalido' ], 400 );
+			wp_send_json_error( [ 'message' => __( 'JSON inválido.', 'baloa-structure-auditor-seo' ) ], 400 );
 		}
 
 		try {
 			// Validate using our domain entity logic
 			$graph = new JsonLdGraph( $nodes );
 			update_post_meta( $post_id, '_baloa_json_ld_schema', $graph->get_nodes() );
-			wp_send_json_success( [ 'message' => 'Esquema guardado correctamente.' ] );
+			wp_send_json_success( [ 'message' => __( 'Esquema guardado y validado correctamente.', 'baloa-structure-auditor-seo' ) ] );
 		} catch ( \Throwable $e ) {
-			wp_send_json_error( [ 'message' => $e->getMessage() ], 400 );
+			wp_send_json_error( [ 'message' => esc_html( $e->getMessage() ) ], 400 );
 		}
 	}
 }

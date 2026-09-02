@@ -33,6 +33,10 @@ class Handlers {
 
         // Solution modal — available for Free and Premium
         add_action( 'wp_ajax_baloa_structure_auditor_seo_get_solution', [ __CLASS__, 'get_solution' ] );
+
+        // Lightweight SEO Structure Module AJAX endpoints
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_get_content_items', [ AnalysisHandlers::class, 'get_content_items' ] );
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_scan_structure_only', [ AnalysisHandlers::class, 'scan_structure_only' ] );
     }
 
     /**
@@ -60,9 +64,7 @@ class Handlers {
             $context = [];
             if ( is_array( $cached_analysis ) ) {
                 $context['analysis_results'] = $cached_analysis;
-        // Solution modal — available for Free and Premium
-        add_action( 'wp_ajax_baloa_structure_auditor_seo_get_solution', [ __CLASS__, 'get_solution' ] );
-    }
+            }
 
             $provider = new \BaloaStructureAuditorSEO\Services\AI\DefaultAIProvider();
             $recommendations = $provider->get_recommendations( $url, $context );
@@ -80,6 +82,7 @@ class Handlers {
      */
     public static function get_history(): void {
         check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
 
         $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
         if ( $post_id <= 0 ) {
@@ -98,6 +101,7 @@ class Handlers {
      */
     public static function get_solution(): void {
         check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
 
         $check_id = isset( $_POST['check_id'] ) ? sanitize_text_field( wp_unslash( $_POST['check_id'] ) ) : '';
         $module   = isset( $_POST['module'] ) ? sanitize_text_field( wp_unslash( $_POST['module'] ) ) : '';
@@ -125,10 +129,8 @@ class Handlers {
                     ] );
                 }
                 $solution_html = '<div class="baloa-solution">'
-                    . '<h4 class="baloa-solution-title">Solución no disponible</h4>'
-                    . '<p class="baloa-solution-desc">No se pudo generar la solución detallada para este check.</p>'
-                    . '<p style="font-size:12px;color:var(--text-muted);">Error: ' . esc_html( $e->getMessage() )
-                    . ' (' . esc_html( basename( $e->getFile() ) ) . ':' . $e->getLine() . ')</p>'
+                    . '<h4 class="baloa-solution-title">' . esc_html__( 'Solución no disponible', 'baloa-structure-auditor-seo' ) . '</h4>'
+                    . '<p class="baloa-solution-desc">' . esc_html__( 'No se pudo generar la solución detallada para este check.', 'baloa-structure-auditor-seo' ) . '</p>'
                     . '</div>';
             }
         }

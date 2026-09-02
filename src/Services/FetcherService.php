@@ -86,6 +86,10 @@ class FetcherService {
             return self::humanize_wp_error( $response->get_error_message() );
         }
 
+        if ( $code === 404 || $code === 410 ) {
+            return "HTTP {$code} — la página o recurso no fue encontrado. Verifica que la URL esté escrita correctamente.";
+        }
+
         if ( $code === 403 ) {
             return 'HTTP 403 — acceso denegado (WAF/Cloudflare). Intenta pegar el HTML manualmente.';
         }
@@ -119,13 +123,18 @@ class FetcherService {
         return $message . ' Intenta pegar el HTML manualmente.';
     }
 
-    private static function is_safe_remote_url( string $url ): bool {
+    public static function is_safe_remote_url( string $url ): bool {
         $parsed = wp_parse_url( $url );
         if ( ! $parsed || ! isset( $parsed['host'] ) ) {
             return false;
         }
 
-        $host = strtolower( $parsed['host'] );
+        $scheme = strtolower( $parsed['scheme'] ?? '' );
+        if ( ! in_array( $scheme, [ 'http', 'https' ], true ) ) {
+            return false;
+        }
+
+        $host = strtolower( trim( $parsed['host'], '[]' ) );
 
         $localhost_patterns = [ 'localhost', '127.0.0.1', '::1', '0.0.0.0' ];
         if ( in_array( $host, $localhost_patterns, true ) ) {
@@ -150,7 +159,7 @@ class FetcherService {
         return true;
     }
 
-    private static function is_dns_safe( string $url ): bool {
+    public static function is_dns_safe( string $url ): bool {
         $parsed = wp_parse_url( $url );
         if ( ! $parsed || ! isset( $parsed['host'] ) ) {
             return false;

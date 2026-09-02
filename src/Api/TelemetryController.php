@@ -61,7 +61,9 @@ class TelemetryController {
         try {
             // Instantiate Value Object to validate data
             $sample = new MetricSample( $name, $value, $url );
-            \BaloaStructureAuditorSEO\Pro\Services\TelemetryService::store_sample( $sample );
+            if ( class_exists( '\BaloaStructureAuditorSEO\Pro\Services\TelemetryService' ) ) {
+                \BaloaStructureAuditorSEO\Pro\Services\TelemetryService::store_sample( $sample );
+            }
         } catch ( \InvalidArgumentException $e ) {
             return new \WP_REST_Response( [
                 'success' => false,

@@ -190,9 +190,13 @@ class CoreWebVitals {
 			return null;
 		}
 		$a = $audits[ $id ];
+		$display = $a['displayValue'] ?? null;
+		if ( is_string( $display ) ) {
+			$display = preg_replace( '/^(Root document took|Initial server response time was)\s+/i', '', trim( $display ) );
+		}
 		return [
 			'value'   => $a['numericValue'] ?? null,
-			'display' => $a['displayValue'] ?? null,
+			'display' => $display,
 			'score'   => $a['score']        ?? null,
 			'rating'  => self::rating( $a['score'] ?? null ),
 		];

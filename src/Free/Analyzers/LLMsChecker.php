@@ -51,6 +51,7 @@ class LLMsChecker extends BaseAnalyzer {
 
 		self::check_llms_files( $base_url, $checks, $details );
 		self::check_robots_txt( $base_url, $checks, $details );
+		self::check_citation_readiness( $html, $checks, $details );
 
 		return ScoringEngine::build_result( $checks, $details );
 	}
@@ -214,6 +215,60 @@ class LLMsChecker extends BaseAnalyzer {
 			return [ 'found' => false, 'body' => '' ];
 		}
 		return [ 'found' => ! empty( trim( $body ) ), 'body' => $body ];
+	}
+
+	private static function check_citation_readiness( string $html, array &$checks, array &$details ): void {
+		if ( empty( $html ) ) {
+			return;
+		}
+
+		$dom = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
+		$xpath = new \DOMXPath( $dom );
+
+		// 1. Structured data points (lists, tables, definitions)
+		$list_items = $xpath->query( '//ul/li | //ol/li' )->length;
+		$tables     = $xpath->query( '//table' )->length;
+		$quotes     = $xpath->query( '//blockquote' )->length;
+
+		// 2. Clear factual definitions ("es un/una", "consiste en", "significa", "is a/an")
+		$body_text  = strip_tags( preg_replace( '/<(script|style)\b[^>]*>(.*?)<\/\1>/is', '', $html ) );
+		$def_count  = preg_match_all( '/\b([A-Z][a-zA-Z0-9\s]{2,30})\s+(es\s+(un|una|el|la)|se\s+define\s+como|consiste\s+en|is\s+(a|an|the)|refers\s+to)\b/iu', $body_text, $def_matches );
+		$first_def  = ! empty( $def_matches[0] ) ? trim( $def_matches[0][0] ) : '';
+
+		// 3. Factual metrics & figures (numbers, percentages, dates, currencies)
+		$fact_count = preg_match_all( '/\b(\d+([.,]\d+)?\s*(%|€|\$|USD|EUR|km|kg|ms|s|días|horas|años|years))\b/iu', $body_text );
+
+		// Calculate Citation Score (0-100)
+		$score = 40; // Base baseline
+		if ( $list_items >= 3 ) $score += 20;
+		if ( $tables >= 1 ) $score += 15;
+		if ( $def_count >= 1 ) $score += 15;
+		if ( $fact_count >= 2 ) $score += 10;
+		$score = min( 100, $score );
+
+		$details['citation_score']   = $score;
+		$details['citation_lists']   = $list_items;
+		$details['citation_tables']  = $tables;
+		$details['citation_defs']    = $def_count;
+		$details['citation_facts']   = $fact_count;
+		$details['sample_definition'] = $first_def;
+
+		if ( $score >= 70 ) {
+			$checks[] = [
+				'id'       => 'geo_citation_readiness',
+				'severity' => 'pass',
+				'category' => 'geo',
+				'message'  => "Alta citabilidad para modelos de IA ({$score}%) — Contenido con estructura clara y datos concisos",
+			];
+		} else {
+			$checks[] = [
+				'id'             => 'geo_citation_readiness',
+				'severity'       => 'warning',
+				'category'       => 'geo',
+				'message'        => "Potencial de citabilidad IA moderado ({$score}%)",
+				'recommendation' => 'Para que ChatGPT, Perplexity y Gemini citen tu contenido, incluye definiciones directas (ej: "X es..."), listas con viñetas y datos numéricos o porcentajes concretos.',
+			];
+		}
 	}
 
 	private static function slug( string $text ): string {

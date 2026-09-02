@@ -20,15 +20,15 @@ class ImageModule extends BaseModule {
     }
 
     public function get_label(): string {
-        return esc_html__( 'Imágenes & CLS', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Imágenes', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Auditoría de atributos alt, dimensiones explícitas e impacto en Cumulative Layout Shift.', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Accesibilidad ALT, formatos modernos y estabilidad', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 80;
+        return 40;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

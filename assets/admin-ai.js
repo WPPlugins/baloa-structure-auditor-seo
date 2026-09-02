@@ -268,7 +268,7 @@ jQuery(function ($) {
       if (item.role === 'wp_architect') roleBorderColor = '#8b5cf6';
 
       listHtml += `
-        <div class="ai-rec-card" data-role="${item.role}" style="background:var(--bg-card); border:1px solid var(--border); border-left: 5px solid ${roleBorderColor}; border-radius:var(--radius); padding:20px; transition:all 0.3s ease; box-shadow:var(--shadow-sm); cursor:pointer; margin-bottom:16px;">
+        <div class="ai-rec-card" data-role="${item.role}" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; transition:all 0.3s ease; box-shadow:var(--shadow-sm); cursor:pointer; margin-bottom:16px;">
           <div class="ai-rec-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
             <div>
               <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">

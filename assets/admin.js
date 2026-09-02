@@ -1,8 +1,8 @@
 /* global BALOA, Alpine */
 
-// Define global namespace
 window.BALOA_Admin = window.BALOA_Admin || {};
 const admin = window.BALOA_Admin;
+admin.state = admin.state || {};
 
 const DONUT_R        = 45;
 const DONUT_CIRC     = 2 * Math.PI * DONUT_R;
@@ -14,27 +14,47 @@ const RADAR_AXES     = [
   { key: 'cwv',        x: 36,  y: 143 },
   { key: 'eeat',       x: 36,  y: 57 },
 ];
-const MODULE_KEYS    = [ 'html', 'keyword', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links', 'images', 'geo' ];
-const moduleNames = {
-  'html': 'SEO Estructural',
-  'keyword': 'Palabra Clave',
-  'eeat': 'EEAT',
-  'schema': 'Schema',
-  'readability': 'Legibilidad',
-  'metatags': 'Metatags',
-  'llms': 'GEO / LLMs',
-  'geo': 'GEO / LLMs',
-  'aeo': 'AEO / Contenido',
-  'cwv': 'Core Web Vitals',
+const CANONICAL_MODULE_KEYS = [ 'html', 'metatags', 'links', 'images', 'schema', 'readability', 'aeo', 'llms', 'eeat', 'cwv' ];
+const MODULE_KEYS = [ ...CANONICAL_MODULE_KEYS, 'keyword', 'geo' ];
+
+// Canonical fallback labels if BALOA.modules is not yet loaded in context
+const defaultModuleNames = {
+  'html': 'Estructura HTML',
+  'metatags': 'Meta Tags & Social',
   'links': 'Enlaces',
-  'images': 'Imágenes'
+  'images': 'Imágenes',
+  'schema': 'Schema & Entidades',
+  'readability': 'Legibilidad & UX',
+  'aeo': 'Citabilidad & AEO',
+  'llms': 'Visibilidad IA',
+  'eeat': 'Confianza & E-E-A-T',
+  'cwv': 'Rendimiento & CWV',
+  'keyword': 'Palabra Clave',
+  'geo': 'Visibilidad IA'
 };
+
+// Build moduleNames dynamically consuming BALOA.modules as primary source of truth
+const moduleNames = Object.assign({}, defaultModuleNames);
+if (typeof BALOA !== 'undefined' && BALOA.modules) {
+  Object.keys(BALOA.modules).forEach(function (key) {
+    if (BALOA.modules[key] && (BALOA.modules[key].label || BALOA.modules[key].name)) {
+      moduleNames[key] = BALOA.modules[key].label || BALOA.modules[key].name;
+    }
+  });
+}
 
 // Initialize shared constants
 admin.DONUT_CIRC = DONUT_CIRC;
 admin.RADAR_AXES = RADAR_AXES;
+admin.CANONICAL_MODULE_KEYS = CANONICAL_MODULE_KEYS;
 admin.MODULE_KEYS = MODULE_KEYS;
 admin.moduleNames = moduleNames;
+admin.getModuleName = function (key) {
+  if (typeof BALOA !== 'undefined' && BALOA.modules && BALOA.modules[key]) {
+    return BALOA.modules[key].label || BALOA.modules[key].name || key;
+  }
+  return admin.moduleNames[key] || key;
+};
 
 // Base Helper Utilities
 admin.escHtml = function (str) {
@@ -53,6 +73,17 @@ admin.escAttr = function (str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 };
+
+admin.getSeverityIcon = function (severity, size) {
+  size = size || 18;
+  if (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function') {
+    return (severity === 'critical' || severity === 'error')
+      ? window.baloa.icon('alert-circle', { size: size })
+      : window.baloa.icon('alert-triangle', { size: size });
+  }
+  return '';
+};
+window.getSeverityIcon = admin.getSeverityIcon;
 
 admin.hexToRgba = function (hex, alpha) {
   const h = hex.replace('#', '');
@@ -81,6 +112,85 @@ admin.badgeClass = function (score) {
   if ( s >= 80 ) return 'badge-green';
   if ( s >= 60 ) return 'badge-orange';
   return 'badge-red';
+};
+
+// ── Locality and State Machine Helpers ──
+admin.isLocalSite = function (url) {
+  if (typeof BALOA === 'undefined' || !BALOA.home_url) return true;
+  const target = (url || (document.getElementById('baloa-url-input') && document.getElementById('baloa-url-input').value) || (typeof BALOA !== 'undefined' ? BALOA.post_url : '') || '').replace(/\/$/, '');
+  const home = (BALOA.home_url || '').replace(/\/$/, '');
+  if (!target || !home) return true;
+  return target === home || target.indexOf(home + '/') === 0;
+};
+
+admin.getProblemResolutionState = function (c, url) {
+  const supportsAutofix = !!(c && c.supports_autofix === true);
+
+  if (!supportsAutofix) {
+    return {
+      state: 'D',
+      key: 'no_autofix',
+      canExecute: false,
+      badgeText: null,
+      badgeClass: '',
+      primaryCtaText: 'Ver cómo resolver →',
+      secondaryCtaText: '📖 Ver en Glosario',
+      message: 'Este elemento requiere intervención manual en el tema, contenido o servidor.'
+    };
+  }
+
+  const isLocal = admin.isLocalSite(url);
+  if (!isLocal) {
+    return {
+      state: 'C',
+      key: 'autofix_external_url',
+      canExecute: false,
+      badgeText: '🛡️ Solo lectura — URL externa',
+      badgeClass: 'baloa-prob-badge-readonly',
+      primaryCtaText: 'Ver cómo resolver →',
+      secondaryCtaText: '📖 Ver en Glosario',
+      message: 'AutoFix no puede modificar esta URL por seguridad. Baloa solo puede aplicar cambios en el WordPress donde está instalado.'
+    };
+  }
+
+  const isPremium = typeof BALOA !== 'undefined' && !!BALOA.is_premium;
+  if (!isPremium) {
+    return {
+      state: 'B',
+      key: 'autofix_pro_required',
+      canExecute: false,
+      badgeText: null,
+      badgeClass: '',
+      primaryCtaText: 'Solucionar automáticamente 🔒 PRO',
+      secondaryCtaText: 'Ver cómo resolver manualmente →',
+      message: 'Este problema cuenta con solución automática en Baloa PRO. También puedes resolverlo manualmente siguiendo la guía técnica.'
+    };
+  }
+
+  const hasPermission = (typeof BALOA === 'undefined' || typeof BALOA.user_can_autofix === 'undefined') ? true : !!BALOA.user_can_autofix;
+  if (!hasPermission) {
+    return {
+      state: 'E',
+      key: 'no_permissions',
+      canExecute: false,
+      badgeText: '🔒 Permisos de edición requeridos',
+      badgeClass: 'baloa-prob-badge-permission',
+      primaryCtaText: 'Ver guía técnica →',
+      secondaryCtaText: '📖 Ver en Glosario',
+      message: 'Tu usuario actual no dispone de permisos para guardar cambios en esta página.'
+    };
+  }
+
+  return {
+    state: 'A',
+    key: 'autofix_available',
+    canExecute: true,
+    badgeText: null,
+    badgeClass: '',
+    primaryCtaText: 'Solucionar ahora ✨',
+    secondaryCtaText: '💡 Guía técnica',
+    message: 'Baloa puede aplicar esta corrección automáticamente en tu WordPress.'
+  };
 };
 
 admin.moduleScore = function (mod) {
@@ -149,16 +259,99 @@ admin.pollTask = function (taskId, onSuccess, onError) {
   setTimeout(checkStatus, 3000);
 };
 
+admin.focusUrlInput = function() {
+  const input = document.getElementById('baloa-url-input');
+  if (!input) return;
+  try {
+    input.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    });
+    input.focus();
+    input.select();
+    input.classList.add('baloa-url-input-highlight');
+    setTimeout(() => {
+      input.classList.remove('baloa-url-input-highlight');
+    }, 1800);
+  } catch (e) {}
+};
+
+admin.setModule = function(mod) {
+  if (!admin.state) return;
+  if ( mod === 'sitemap' || mod === 'competitors' ) {
+    admin.state.activeModule = mod;
+    return;
+  }
+  if ( mod === 'resumen' ) {
+    admin.state.activeModule = mod;
+    return;
+  }
+  if ( mod === 'problemas' ) {
+    admin.state.activeModule = 'problemas';
+    admin.state.activeSeverity = 'all';
+    admin.state.activeSearch = '';
+    admin.state.showOnlyIgnored = false;
+    if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
+    return;
+  }
+  if ( mod === 'optimizar' ) {
+    admin.state.activeModule = 'optimizar';
+    return;
+  }
+  if ( mod === 'recommendations' ) {
+    admin.state.activeModule = mod;
+    if (typeof admin.loadAIRecommendations === 'function') admin.loadAIRecommendations();
+    return;
+  }
+  if ( mod === 'entities' ) {
+    admin.state.activeModule = 'schema';
+    return;
+  }
+  if ( ! admin.state.lastDashboardResult ) {
+    admin.state.activeModule = mod;
+    return;
+  }
+  admin.state._lastActiveModule = mod;
+  admin.state.activeModule = mod;
+  if (typeof admin.renderModuleView === 'function') admin.renderModuleView(mod);
+};
+
+admin.navigateToModule = function(modKey, problemId) {
+  if (!modKey) return;
+  if (admin.state) {
+    admin.state.selectedProblemId = problemId || null;
+  }
+  admin.setModule(modKey);
+  window.dispatchEvent(new CustomEvent('baloa:module-navigate', {
+    detail: {
+      module: modKey,
+      problemId: problemId || null
+    }
+  }));
+};
+
+admin.navigateToProblems = function(problemId) {
+  if (admin.state && problemId) {
+    admin.state.selectedProblemId = problemId;
+  }
+  admin.setModule('problemas');
+  if (problemId && typeof admin.selectProblem === 'function') {
+    admin.selectProblem(problemId);
+  }
+};
+
 // Listen for Alpine Initialization
 document.addEventListener('alpine:init', () => {
   // Bind state to Alpine.reactive for automatic UI updates
-  admin.state = Alpine.reactive({
+  admin.state = Alpine.reactive(Object.assign({
     lastDashboardResult: null,
     globalProblems: [],
     globalCorrectos: [],
     activeModule: 'resumen',
     activeSeverity: 'all',
     activeSearch: '',
+    selectedProblemId: null,
+    showOnlyIgnored: false,
     wpActiveTab: 'posts',
     wpPosts: [],
     wpPages: [],
@@ -169,7 +362,7 @@ document.addEventListener('alpine:init', () => {
     },
     lastAIRecommendations: null,
     wpIsLocal: false
-  });
+  }, admin.state || {}));
 
   // Main Dashboard Alpine Component
   Alpine.data('baloaDashboard', () => ({
@@ -184,27 +377,83 @@ document.addEventListener('alpine:init', () => {
     },
 
     setModule(mod) {
-      if ( mod === 'sitemap' || mod === 'competitors' ) {
-        this.state.activeModule = mod;
+      admin.setModule(mod);
+    },
+
+    heroCtaLabel() {
+      if (!this.state.lastDashboardResult) {
+        return 'Analizar URL';
+      }
+      const score = Number(this.state.lastDashboardResult.global_score ?? 0);
+      const problems = this.state.globalProblems || [];
+      const crits = problems.filter(p => p.severity === 'critical' || p.severity === 'error').length;
+      const warns = problems.filter(p => p.severity === 'warning').length;
+
+      if (score >= 90 && crits === 0 && warns === 0) {
+        return 'Ver optimizaciones';
+      }
+      return 'Ver problemas';
+    },
+
+    handleHeroCta() {
+      if (!this.state.lastDashboardResult) {
+        admin.focusUrlInput();
         return;
       }
-      if ( mod === 'resumen' ) {
-        this.state.activeModule = mod;
-        if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
-        return;
+      const score = Number(this.state.lastDashboardResult.global_score ?? 0);
+      const problems = this.state.globalProblems || [];
+      const crits = problems.filter(p => p.severity === 'critical' || p.severity === 'error').length;
+      const warns = problems.filter(p => p.severity === 'warning').length;
+
+      if (score >= 90 && crits === 0 && warns === 0) {
+        this.setModule('optimizar');
+      } else {
+        this.setModule('problemas');
       }
-      if ( mod === 'recommendations' ) {
-        this.state.activeModule = mod;
-        if (typeof admin.loadAIRecommendations === 'function') admin.loadAIRecommendations();
-        return;
+    },
+
+    showFilteredProblems(severity) {
+      if (this.state.activeSeverity === severity) {
+        this.state.activeSeverity = 'all';
+      } else {
+        this.state.activeSeverity = severity;
       }
-      if ( mod === 'entities' ) {
-        this.state.activeModule = mod;
-        return;
+      this.setModule('problemas');
+      
+      document.querySelectorAll('.baloa-prob-kpi').forEach(el => {
+        if (this.state.activeSeverity !== 'all' && el.getAttribute('data-severity') === this.state.activeSeverity) {
+          el.classList.add('active');
+        } else {
+          el.classList.remove('active');
+        }
+      });
+
+      const resetBtn = document.getElementById('baloa-prob-reset-filter');
+      if (resetBtn) {
+        resetBtn.style.display = this.state.activeSeverity !== 'all' ? 'inline-flex' : 'none';
       }
-      if ( ! this.state.lastDashboardResult ) return;
-      this.state.activeModule = mod;
-      if (typeof admin.renderModuleView === 'function') admin.renderModuleView(mod);
+
+      if (typeof admin.applyProblemsFilters === 'function') {
+        admin.applyProblemsFilters();
+      }
+    },
+
+    openModuleAnalysis(modKey) {
+      this.state._lastActiveModule = modKey;
+      this.setModule(modKey);
+    },
+
+    isModuleActive(modKey) {
+      if (modKey) return this.state.activeModule === modKey;
+      return CANONICAL_MODULE_KEYS.includes(this.state.activeModule);
+    },
+
+    scoreColor(score) {
+      const s = Number(score);
+      if (Number.isNaN(s) || score === null) return '#64748b';
+      if (s >= 80) return '#10b981';
+      if (s >= 60) return '#f59e0b';
+      return '#ef4444';
     },
 
     moduleScore(key) {
@@ -221,25 +470,16 @@ document.addEventListener('alpine:init', () => {
     },
 
     badgeClass(score) {
-      if (score === null) return 'badge-orange';
+      if (score === null || typeof score === 'undefined') return 'badge-orange';
       return admin.badgeClass(score);
     },
 
+    getSeverityIcon(severity, size) {
+      return admin.getSeverityIcon(severity, size);
+    },
+
     initThemeSystem() {
-      const currentTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || 'dark';
-      const root = document.querySelector('.seoi-dashboard-root');
-      if (root) {
-        root.setAttribute('data-theme', currentTheme);
-      }
-      const select = document.querySelector('select[name="baloa_structure_auditor_seo_options[ui_theme]"]');
-      if (select) {
-        select.value = currentTheme;
-        select.addEventListener('change', (e) => {
-          const theme = e.target.value;
-          if (root) root.setAttribute('data-theme', theme);
-          localStorage.setItem('baloa_structure_auditor_seo_theme', theme);
-        });
-      }
+      admin.initThemeSystem();
     },
 
     restoreLastAnalysis() {
@@ -416,10 +656,13 @@ document.addEventListener('alpine:init', () => {
       });
     },
 
-    triggerExport(format) {
+    triggerExport(format = 'print', moduleKey = 'all') {
       const input = document.getElementById('baloa-url-input');
-      const url = input ? input.value.trim() : '';
-      if (!url) return;
+      const url = (input ? input.value.trim() : '') || BALOA.post_url || '';
+      if (!url) {
+        alert('Por favor ingresa o analiza primero una URL.');
+        return;
+      }
 
       this.exportOpen = false;
 
@@ -428,33 +671,66 @@ document.addEventListener('alpine:init', () => {
       const originalText = btnSpan ? btnSpan.textContent : 'Exportar';
 
       if (expBtn) expBtn.disabled = true;
-      if (btnSpan) btnSpan.textContent = '⏳...';
+      if (btnSpan) btnSpan.textContent = '⏳ Generando...';
+
+      // Open blank window immediately to prevent popup blocker
+      let reportWin = null;
+      try {
+        reportWin = window.open('', '_blank');
+        if (reportWin) {
+          reportWin.document.write('<!DOCTYPE html><html><head><title>Generando Informe...</title><style>body{font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#0f172a;} .loader{text-align:center;} .spin{display:inline-block;width:32px;height:32px;border:3px solid #e2e8f0;border-top-color:#4f46e5;border-radius:50%;animation:spin 0.8s linear infinite;} @keyframes spin{to{transform:rotate(360deg);}}</style></head><body><div class="loader"><div class="spin"></div><h3 style="margin-top:16px;">Generando Informe de Auditoría...</h3><p style="color:#64748b;font-size:13px;">Preparando métricas y soluciones técnicas.</p></div></body></html>');
+          reportWin.document.close();
+        }
+      } catch (e) {
+        console.warn('[BALOA] No se pudo pre-abrir ventana emergente:', e);
+      }
+
+      const params = new URLSearchParams({
+        action: 'baloa_structure_auditor_seo_export_report',
+        nonce: BALOA.nonce,
+        url: url,
+        format: format,
+        module: moduleKey
+      });
+
+      if (this.state.lastDashboardResult) {
+        try {
+          params.append('results_payload', JSON.stringify(this.state.lastDashboardResult));
+        } catch (e) {}
+      }
 
       fetch(BALOA.ajax_url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          action: 'baloa_structure_auditor_seo_export_report',
-          nonce: BALOA.nonce,
-          url: url,
-          format: format
-        })
+        body: params
       })
       .then(res => res.json())
       .then(res => {
         if ( res.success && res.data?.html ) {
-          const w = window.open('', '_blank');
-          if ( w ) {
-            w.document.write(res.data.html);
-            w.document.close();
+          if ( reportWin && !reportWin.closed ) {
+            reportWin.document.open();
+            reportWin.document.write(res.data.html);
+            reportWin.document.close();
           } else {
-            alert('Por favor, permite las ventanas emergentes (popups) para poder ver e imprimir tu reporte.');
+            const w = window.open('', '_blank');
+            if ( w ) {
+              w.document.open();
+              w.document.write(res.data.html);
+              w.document.close();
+            } else {
+              alert('Por favor, permite las ventanas emergentes (popups) para poder ver e imprimir tu reporte.');
+            }
           }
         } else {
-          alert('Error al exportar reporte: ' + (res.data?.message || 'Desconocido'));
+          const errMsg = res.data?.message || 'No se pudo generar el reporte.';
+          if ( reportWin && !reportWin.closed ) {
+            reportWin.document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#dc2626;"><h3>Error al generar reporte</h3><p>' + admin.escHtml(errMsg) + '</p></div>';
+          }
+          alert('Error al exportar reporte: ' + errMsg);
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        if ( reportWin && !reportWin.closed ) reportWin.close();
         alert('Error de conexión al exportar el reporte.');
       })
       .finally(() => {
@@ -584,9 +860,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initialize solution modal structure if not present
   if (!document.getElementById('baloa-modal-overlay')) {
+    const root = document.querySelector('.seoi-dashboard-root');
+    let currentTheme = 'dark';
+    try {
+      currentTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+    } catch (e) {
+      currentTheme = (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+    }
     const overlay = document.createElement('div');
     overlay.id = 'baloa-modal-overlay';
     overlay.className = 'baloa-modal-overlay';
+    overlay.setAttribute('data-theme', currentTheme);
     overlay.style.display = 'none';
     overlay.innerHTML =
       '<div class="baloa-modal">' +
@@ -629,8 +913,18 @@ document.addEventListener('click', (e) => {
     const glossaryLink = document.getElementById('baloa-modal-glossary-link');
     if (glossaryLink) { glossaryLink.style.display = 'none'; glossaryLink.href = '#'; }
 
+    const root = document.querySelector('.seoi-dashboard-root');
+    let currentTheme = 'dark';
+    try {
+      currentTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+    } catch (err) {
+      currentTheme = (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+    }
     const overlay = document.getElementById('baloa-modal-overlay');
-    if (overlay) overlay.style.display = 'flex';
+    if (overlay) {
+      overlay.setAttribute('data-theme', currentTheme);
+      overlay.style.display = 'flex';
+    }
 
     fetch(BALOA.ajax_url, {
       method: 'POST',
@@ -681,7 +975,70 @@ document.addEventListener('click', (e) => {
       console.error('[BALOA] Solution fetch failed:', err);
     });
   }
+
+  // Bind PRO upsell modal click event
+  const btnPro = e.target.closest('.baloa-btn-pro-upsell');
+  if (btnPro) {
+    e.preventDefault();
+    const id = btnPro.getAttribute('data-id');
+    const module = btnPro.getAttribute('data-module');
+    admin.openProModal(id, module);
+  }
 });
+
+admin.openProModal = function (checkId, module) {
+  const title = document.getElementById('baloa-modal-title');
+  if (title) title.textContent = 'Solución Automática disponible en Baloa PRO 🔒';
+  const body = document.getElementById('baloa-modal-body');
+  if (body) {
+    body.innerHTML =
+      '<div class="baloa-pro-modal-content" style="padding: 10px 0; text-align: left;">' +
+        '<div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">' +
+          '<div style="width:44px; height:44px; border-radius:10px; background:rgba(99,102,241,0.12); color:#6366f1; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">✨</div>' +
+          '<div>' +
+            '<h4 style="margin:0 0 4px; font-size:15px; font-weight:700; color:var(--text-primary);">Resolución Inteligente en 1-Clic</h4>' +
+            '<p style="margin:0; font-size:13px; color:var(--text-secondary);">Este problema cuenta con solución automática en Baloa PRO.</p>' +
+          '</div>' +
+        '</div>' +
+        '<div style="background:var(--bg-secondary); border:1px solid var(--border-subtle); border-radius:8px; padding:14px; margin-bottom:18px; font-size:13px; color:var(--text-secondary); line-height:1.5;">' +
+          '<p style="margin:0 0 8px; color:var(--text-primary);"><strong>Ventajas de la optimización con Baloa PRO:</strong></p>' +
+          '<ul style="margin:0; padding-left:18px; list-style:disc;">' +
+            '<li>Inyección de metadatos y etiquetas de SEO sin alterar archivos del tema.</li>' +
+            '<li>Corrección no destructiva con control total y reversión en 1-clic.</li>' +
+            '<li>Historial completo de auditorías y cambios aplicados.</li>' +
+          '</ul>' +
+        '</div>' +
+        '<p style="font-size:13px; color:var(--text-secondary); margin-bottom:20px;">' +
+          'Este problema cuenta con solución automática en Baloa PRO. También puedes resolverlo manualmente siguiendo la guía técnica.' +
+        '</p>' +
+        '<div style="display:flex; gap:10px; align-items:center; justify-content:flex-end; flex-wrap:wrap;">' +
+          '<button type="button" class="btn-sol" data-id="' + admin.escHtml(checkId || '') + '" data-module="' + admin.escHtml(module || '') + '" data-desc="" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">' +
+            'Ver cómo resolver manualmente →' +
+          '</button>' +
+          '<a href="https://tecnicoelho.com" target="_blank" rel="noopener" class="baloa-btn-solucionar-now" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">' +
+            '<span>Actualizar a Baloa PRO 🔒</span>' +
+          '</a>' +
+        '</div>' +
+      '</div>';
+  }
+  const actionBtn = document.getElementById('baloa-modal-action-btn');
+  if (actionBtn) actionBtn.style.display = 'none';
+  const glossaryLink = document.getElementById('baloa-modal-glossary-link');
+  if (glossaryLink) glossaryLink.style.display = 'none';
+
+  const root = document.querySelector('.seoi-dashboard-root');
+  let currentTheme = 'dark';
+  try {
+    currentTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+  } catch (e) {
+    currentTheme = (root && root.getAttribute('data-theme')) || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+  }
+  const overlay = document.getElementById('baloa-modal-overlay');
+  if (overlay) {
+    overlay.setAttribute('data-theme', currentTheme);
+    overlay.style.display = 'flex';
+  }
+};
 
 admin.renderStructuralStepper = function(targetContainer, checkData) {
   let step = 1;
@@ -692,7 +1049,7 @@ admin.renderStructuralStepper = function(targetContainer, checkData) {
       <div class="baloa-stepper-header">
         <div style="display:flex; align-items:center; gap:10px;">
           <span class="stepper-badge-step" id="stepper-step-badge">Paso 1 de 3</span>
-          <strong style="color:#f8fafc; font-size:14px;" id="stepper-step-title">1. Diagnóstico Estructural & Contexto Narrativo</strong>
+          <strong style="color:var(--text-primary); font-size:14px;" id="stepper-step-title">1. Diagnóstico Estructural & Contexto Narrativo</strong>
         </div>
         <div class="baloa-stepper-nav">
           <button type="button" class="stepper-nav-btn" id="btn-stepper-prev" disabled>⬅️ Atrás</button>
@@ -724,7 +1081,7 @@ admin.renderStructuralStepper = function(targetContainer, checkData) {
       titleEl.textContent = '1. Diagnóstico Estructural & Ubicación en el Índice';
       contentArea.innerHTML = `
         <div class="narrative-tree-container">
-          <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">📖 Índice de Lectura Detectado en la Página:</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">📖 Índice de Lectura Detectado en la Página:</div>
           <div class="narrative-tree-node node-h1">📌 H1: Título Principal de la Página</div>
           <div class="narrative-tree-node ${isResolved ? 'node-success' : 'node-error'}">
             <span>${isResolved ? '✓ H2: Sección Principal Corregida' : '⚠️ [SALTO DETECTADO] Falta Subtítulo H2 antes de esta sección'}</span>
@@ -732,7 +1089,7 @@ admin.renderStructuralStepper = function(targetContainer, checkData) {
           </div>
           <div class="narrative-tree-node node-h3">📄 H3: Detalle o Subsección Secundaria</div>
         </div>
-        <div style="margin-top:12px; font-size:13px; color:#cbd5e1; background:rgba(255,255,255,0.03); padding:10px; border-radius:6px;">
+        <div style="margin-top:12px; font-size:13px; color:var(--text-secondary); background:var(--bg-secondary); border:1px solid var(--border); padding:10px; border-radius:6px;">
           💡 <strong>Diagnóstico:</strong> ${admin.escHtml(checkData.desc || 'El documento salta de jerarquía directa sin introducir la sección principal.')}
         </div>
       `;
@@ -750,7 +1107,7 @@ admin.renderStructuralStepper = function(targetContainer, checkData) {
             }
           </p>
         </div>
-        <div style="margin-top:14px; font-size:12px; color:#94a3b8;">
+        <div style="margin-top:14px; font-size:12px; color:var(--text-muted);">
           📌 Presiona <strong>Adelante ➡️</strong> para revisar la previsualización del cambio y aplicar la solución.
         </div>
       `;
@@ -759,12 +1116,12 @@ admin.renderStructuralStepper = function(targetContainer, checkData) {
       contentArea.innerHTML = `
         <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); padding:16px; border-radius:8px; margin-bottom:16px;">
           <div style="font-weight:700; color:#10b981; margin-bottom:6px;">🛠️ Solución Recomendada:</div>
-          <p style="font-size:13px; color:#e2e8f0; margin:0 0 12px 0;">Transformar la subsección en un encabezado <strong>H2</strong> o insertar un párrafo introductorio previo.</p>
+          <p style="font-size:13px; color:var(--text-secondary); margin:0 0 12px 0;">Transformar la subsección en un encabezado <strong>H2</strong> o insertar un párrafo introductorio previo.</p>
           <button type="button" class="btn-apply-fix-stepper" id="btn-trigger-stepper-fix">
             ${isResolved ? '✓ Corrección Aplicada (Reevaluado)' : '✨ Aplicar Corrección Sugerida & Reevaluar en Vivo'}
           </button>
         </div>
-        <div style="font-size:12px; color:#94a3b8;">
+        <div style="font-size:12px; color:var(--text-muted);">
           💡 Puedes usar la botonera <strong>⬅️ Atrás</strong> y <strong>Adelante ➡️</strong> libremente para verificar el estado de la estructura antes y después de aplicar el fix.
         </div>
       `;
@@ -791,4 +1148,65 @@ admin.renderStructuralStepper = function(targetContainer, checkData) {
 
   updateView();
 };
+
+// ── GLOBAL THEME MANAGEMENT ──
+admin.applyTheme = function(theme) {
+  const root = document.querySelector('.seoi-dashboard-root');
+  const validTheme = ['dark', 'light', 'auto'].includes(theme) ? theme : 'dark';
+
+  if (root) {
+    root.setAttribute('data-theme', validTheme);
+  }
+  if (document.body) {
+    document.body.setAttribute('data-theme', validTheme);
+  }
+
+  // Sync data-theme on any existing or future modal overlays
+  const overlays = document.querySelectorAll('.baloa-modal-overlay, .baloa-fix-overlay, #baloa-modal-overlay, #baloa-fix-overlay');
+  overlays.forEach(function(el) {
+    el.setAttribute('data-theme', validTheme);
+  });
+
+  try {
+    localStorage.setItem('baloa_structure_auditor_seo_theme', validTheme);
+  } catch (e) {
+    // localStorage might be unavailable/restricted in some environments
+  }
+};
+
+admin.initThemeSystem = function() {
+  const root = document.querySelector('.seoi-dashboard-root');
+  if (!root) return;
+
+  // Check client-side stored theme preference first, fallback to DOM attribute or localized data
+  let preferredTheme = 'dark';
+  try {
+    preferredTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || root.getAttribute('data-theme') || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+  } catch (e) {
+    preferredTheme = root.getAttribute('data-theme') || (window.BALOA && window.BALOA.ui_theme) || 'dark';
+  }
+
+  admin.applyTheme(preferredTheme);
+
+  // Bind settings page theme dropdown if present
+  const select = document.querySelector('select[name="baloa_structure_auditor_seo_options[ui_theme]"]');
+  if (select) {
+    select.value = preferredTheme;
+    if (!select._baloaThemeBound) {
+      select._baloaThemeBound = true;
+      select.addEventListener('change', function(e) {
+        admin.applyTheme(e.target.value);
+      });
+    }
+  }
+};
+
+// Auto-run theme initialization across all plugin pages
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function() {
+    admin.initThemeSystem();
+  });
+} else {
+  admin.initThemeSystem();
+}
 

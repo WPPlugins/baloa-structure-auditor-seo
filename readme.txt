@@ -3,9 +3,9 @@ Contributors:      bbaloa
 Donate link:       https://paypal.me/brianbaloa
 Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
-Tested up to:      7.0
+Tested up to:      6.7
 Requires PHP:      8.0
-Stable tag:        3.0.1
+Stable tag:        3.0.5
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,9 +111,25 @@ Yes, but only for specific, transparent operations:
 
 == Changelog ==
 
-= 3.0.1 =
-* Fix: Resolved JavaScript reference issue with module icon rendering (`window.baloa.icon`) that prevented detailed analysis results from displaying when selecting individual sidebar modules.
-* Enqueue: Added explicit `baloa-admin-icons` script dependency to ensure icon registry is loaded before module dashboard scripts.
+= 3.0.5 =
+* Overview Dashboard Redesign: Rediseño visual del Hero de estado con widget hexagonal compacto para la puntuación SEO, panel central de estado general y tarjetas métricas críticas/advertencias en columna lateral.
+* Component Refactoring & Modular Views: Refactorización y desacoplamiento de vistas y controladores JavaScript para los módulos de AEO, SEO Structure, MetaTags, Schema, Readability, Images y Links.
+* UI/UX Enhancements: Mejoras de diseño responsivo, estandarización de componentes de tarjetas y optimización de flujos interactivos.
+
+= 3.0.4 =
+* Evaluation & Test Release: Intermediate build consolidating modular asset splitting and deep AEO diagnostic capabilities.
+* Modular Architecture: Separated UI handlers into dedicated standalone modules (admin-aeo.js, admin-images.js, admin-links.js, admin-metatags.js, admin-readability.js, admin-schema.js, admin-seostructure.js).
+* AEO & Grounding Engine: Integrated advanced claim extraction, evidence verification, and source grounding services into the PRO suite.
+* Stepper Diagnostic Flow: Restructured admin dashboard template with enhanced responsive stepper controls, dynamic check catalogs, and icon rendering.
+* Hardening & Security: Refined input sanitization, nonces, and DOM utility parsers across all analysis endpoints.
+
+= 3.0.3 =
+* Stepper Diagnostic Workflow: Integrated the Single Dynamic Screen Stepper Workflow with dedicated module screens (Metatags, SEO Structure, DOM Analysis, Content Architecture).
+* Owl Mascot Reactive Animations: Added multi-frame animated owl reaction sets reflecting real-time audit health and status.
+* Narrative Context Engine: Enhanced HTMLInspector and Bookman architecture to analyze intro framing, domain context, and core answer AEO blocks.
+* Smart Sourcing & AI Recommendations: Added SmartSourcingService and multi-provider contextual prompts for OpenAI, Claude, and Gemini.
+* UI/UX Enhancements: Refined problem cards, auto-fix action buttons, responsive stepper navigation, and component styling.
+* Performance & Stability: Enhanced type safety and null handling across AnalysisContext, DOMUtils, and Pro analyzers.
 
 = 3.0.0 =
 * UI/UX Redesign: Introduced the Single Dynamic Screen Stepper Workflow for structural SEO audits with interactive forward/backward step controls.

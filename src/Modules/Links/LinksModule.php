@@ -24,11 +24,11 @@ class LinksModule extends BaseModule {
     }
 
     public function get_description(): string {
-        return esc_html__( 'Inspección de enlaces internos, externos, atributos nofollow/dofollow y texto ancla.', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Conectividad interna, enlaces salientes y rotos', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 70;
+        return 30;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

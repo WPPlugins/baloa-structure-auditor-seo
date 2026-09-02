@@ -20,15 +20,15 @@ class MetaTagsModule extends BaseModule {
     }
 
     public function get_label(): string {
-        return esc_html__( 'Meta Etiquetas', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Meta Tags & Social', 'baloa-structure-auditor-seo' );
     }
 
     public function get_description(): string {
-        return esc_html__( 'Auditoría de Meta Title, Meta Description y Previsualización Social (Open Graph / Twitter).', 'baloa-structure-auditor-seo' );
+        return esc_html__( 'Titles, descripciones y tarjetas de redes sociales', 'baloa-structure-auditor-seo' );
     }
 
     public function get_order(): int {
-        return 40;
+        return 20;
     }
 
     public function get_analyzer(): AnalyzerInterface|string|null {

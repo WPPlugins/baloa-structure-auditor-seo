@@ -106,8 +106,13 @@ class Plugin {
             return $tag;
         }, 10, 2 );
 
-        wp_enqueue_script( 'baloa-structure-auditor-seo-admin', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js', [ 'alpinejs' ], BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
-        wp_enqueue_script( 'baloa-admin-icons', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-icons.js', [ 'baloa-structure-auditor-seo-admin' ], BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
+        $admin_js_dir = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'assets/admin.js';
+        $icons_js_dir = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'assets/admin-icons.js';
+        $admin_ver    = file_exists( $admin_js_dir ) ? (string) filemtime( $admin_js_dir ) : BALOA_STRUCTURE_AUDITOR_SEO_VERSION;
+        $icons_ver    = file_exists( $icons_js_dir ) ? (string) filemtime( $icons_js_dir ) : BALOA_STRUCTURE_AUDITOR_SEO_VERSION;
+
+        wp_enqueue_script( 'baloa-structure-auditor-seo-admin', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js', [ 'alpinejs' ], $admin_ver, true );
+        wp_enqueue_script( 'baloa-admin-icons', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-icons.js', [ 'baloa-structure-auditor-seo-admin' ], $icons_ver, true );
     }
 
     private static function enqueue_context_scripts( array $ctx ): void {
@@ -126,7 +131,10 @@ class Plugin {
 
     private static function enqueue_dashboard_scripts( bool $is_premium ): void {
         $deps = [ 'baloa-structure-auditor-seo-admin', 'baloa-admin-icons' ];
-        foreach ( [ 'baloa-admin-dashboard', 'baloa-admin-problems', 'baloa-admin-module', 'baloa-admin-optimizer', 'baloa-admin-sitemap', 'baloa-admin-social' ] as $handle ) {
+        self::enqueue_script( 'baloa-admin-hero-visual', 'admin-hero-visual.js', $deps );
+        $deps[] = 'baloa-admin-hero-visual';
+
+        foreach ( [ 'baloa-admin-dashboard', 'baloa-admin-problems', 'baloa-admin-module', 'baloa-admin-optimizer', 'baloa-admin-sitemap', 'baloa-admin-social', 'baloa-admin-seostructure', 'baloa-admin-metatags', 'baloa-admin-schema', 'baloa-admin-readability', 'baloa-admin-links', 'baloa-admin-images', 'baloa-admin-aeo', 'baloa-admin-eeat', 'baloa-admin-llms', 'baloa-admin-cwv' ] as $handle ) {
             $file = str_replace( 'baloa-', '', $handle );
             self::enqueue_script( $handle, $file . '.js', $deps );
         }
@@ -152,20 +160,27 @@ class Plugin {
     }
 
     private static function enqueue_script( string $handle, string $file, array $deps ): void {
-        wp_enqueue_script( $handle, BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/' . $file, $deps, BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
+        $file_path = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'assets/' . $file;
+        $version   = file_exists( $file_path ) ? (string) filemtime( $file_path ) : BALOA_STRUCTURE_AUDITOR_SEO_VERSION;
+        wp_enqueue_script( $handle, BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/' . $file, $deps, $version, true );
     }
 
     private static function build_localized_data( array $ctx ): array {
         $post_id = get_the_ID();
 
         return [
-            'ajax_url'   => admin_url( 'admin-ajax.php' ),
-            'nonce'      => wp_create_nonce( 'baloa_structure_auditor_seo_nonce' ),
-            'post_url'   => $post_id ? get_permalink( $post_id ) : '',
-            'post_id'    => $post_id ?: 0,
-            'home_url'   => untrailingslashit( home_url() ),
-            'is_premium' => self::get_instance()->get_license()->is_premium(),
-            'reversion'  => $ctx['is_reversion'] ? self::get_reversion_strings() : [],
+            'ajax_url'             => admin_url( 'admin-ajax.php' ),
+            'nonce'                => wp_create_nonce( 'baloa_structure_auditor_seo_nonce' ),
+            'schema_builder_nonce' => wp_create_nonce( 'baloa_structure_auditor_seo_schema_builder_nonce' ),
+            'post_url'             => $post_id ? get_permalink( $post_id ) : '',
+            'post_id'              => $post_id ?: 0,
+            'home_url'             => untrailingslashit( home_url() ),
+            'is_premium'           => self::get_instance()->get_license()->is_premium(),
+            'user_can_autofix'     => current_user_can( Capabilities::manage_settings() ),
+            'ui_theme'             => \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'ui_theme', 'dark' ),
+            'reversion'            => $ctx['is_reversion'] ? self::get_reversion_strings() : [],
+            'modules'              => \BaloaStructureAuditorSEO\Admin\AdminPage::get_core_modules(),
+            'groups'               => \BaloaStructureAuditorSEO\Admin\AdminPage::get_group_titles(),
         ];
     }
 
@@ -189,12 +204,14 @@ class Plugin {
     }
 
     /**
-     * Load the plugin textdomain.
-     * Discouraged since WP 4.6, as WordPress.org loads translations automatically.
-     * Retained as a stub for compatibility.
+     * Load the plugin textdomain for custom and local translations.
      */
     public function load_textdomain(): void {
-        // WordPress.org automatically loads translations for this plugin.
+        load_plugin_textdomain(
+            'baloa-structure-auditor-seo',
+            false,
+            dirname( plugin_basename( BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'baloa-structure-auditor-seo.php' ) ) . '/languages'
+        );
     }
 
     public static function activate(): void {
