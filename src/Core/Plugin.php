@@ -73,6 +73,8 @@ class Plugin {
             );
         }
 
+        $admin_script_dependencies = [];
+
         if ( $is_dashboard || $is_glossary || $is_settings || $is_reversion ) {
             wp_enqueue_style(
                 'baloa-structure-auditor-seo-dashboard',
@@ -83,16 +85,18 @@ class Plugin {
             wp_enqueue_script(
                 'baloa-alpine',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/js/alpine.min.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
+                [],
                 '3.14.8',
                 true
             );
+
+            $admin_script_dependencies[] = 'baloa-alpine';
         }
 
         wp_enqueue_script(
             'baloa-structure-auditor-seo-admin',
             BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js',
-            [],
+            $admin_script_dependencies,
             BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
             true
         );

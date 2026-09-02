@@ -5,7 +5,7 @@ Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
 Tested up to:      7.0
 Requires PHP:      8.1
-Stable tag:        2.2.1
+Stable tag:        2.2.2
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,6 +96,11 @@ Yes, but only for specific, transparent operations:
 4. Target URL Fetching: The plugin fetches the HTML of target URLs (using standard WordPress HTTP APIs) to audit and evaluate their structures locally.
 
 == Changelog ==
+
+= 2.2.2 =
+* Feature: Migrated the dashboard and View Registry audit/diagnostics support into the core admin JS.
+* Fix: Preserved legacy `adminTarget` API compatibility while registering views in the new View Registry.
+* Fix: Replaced silent `catch(e){}` blocks with explicit error logging for dashboard and AI view scripts.
 
 = 2.2.1 =
 * Fix: Resolved Alpine.js runtime initialization and script race condition errors in the dashboard.

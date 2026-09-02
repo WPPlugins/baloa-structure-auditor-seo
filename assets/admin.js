@@ -55,7 +55,8 @@ window.BALOA_Admin = window.BALOA_Admin || {};
       job_id: null
     },
     lastAIRecommendations: null,
-    wpIsLocal: false
+    wpIsLocal: false,
+    analyzedUrl: ''
   };
 
   admin.state = new Proxy(stateBacking, {
@@ -74,14 +75,16 @@ window.BALOA_Admin = window.BALOA_Admin || {};
     }
   });
 
-  document.addEventListener('alpine:init', () => {
-    Alpine.data('baloaDashboard', () => ({
-      activeModule: 'resumen',
+  function initBaloaDashboard() {
+    if (window.Alpine) {
+      Alpine.data('baloaDashboard', () => ({
+        activeModule: 'resumen',
       activeSearch: '',
       activeSeverity: 'all',
       wpActiveTab: 'posts',
       currentScanScope: 'single',
       url: '',
+      analyzedUrl: '',
       lastAnalyzedText: '',
       isAnalyzing: false,
       lastDashboardResult: null,
@@ -445,7 +448,11 @@ window.BALOA_Admin = window.BALOA_Admin || {};
         return window.BALOA_Admin.scoreTier(avg !== null ? avg : NaN);
       }
     }));
-  });
+      return true;
+    }
+    return false;
+  }
+  window.initBaloaDashboard = initBaloaDashboard;
 
   // Base Helper Utilities
   admin.debounce = function (func, wait) {
@@ -560,6 +567,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (urlInput) {
           urlInput.value = lastUrl;
         }
+        admin.state.url = lastUrl;
+        admin.state.analyzedUrl = lastUrl;
       }
 
       if (lastResultStr && typeof admin.renderDashboardResults === 'function') {
@@ -679,9 +688,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (analyzeBtn) {
     document.addEventListener('baloa-module-changed', function (e) {
       const mod = e.detail;
-      // Si requiere análisis y no lo hay, abortamos
-      if ( mod !== 'sitemap' && ! admin.state.lastDashboardResult ) {
-          if ( mod !== 'recommendations' && mod !== 'entities' ) {
+      // Permitir que todos los módulos rendericen aunque no haya análisis previo
+      // (mostrarán placeholders vacíos en lugar de bloquear la UI)
+      const previewModules = ['aeo', 'llms', 'cwv', 'html', 'metatags', 'schema', 'readability', 'links', 'images', 'keyword'];
+      const requiresAnalysis = !admin.state.lastDashboardResult && mod !== 'sitemap' && mod !== 'resumen' && previewModules.indexOf(mod) === -1;
+      if (requiresAnalysis) {
+          if (mod !== 'recommendations' && mod !== 'entities') {
               return;
           }
       }
@@ -719,6 +731,17 @@ document.addEventListener('DOMContentLoaded', () => {
         sectionTitle.textContent = 'Problemas por Prioridad: ' + (admin.moduleNames[mod] || mod);
       }
       if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
+
+      // Llamar a las funciones de preview específicas de cada módulo
+      if (mod === 'aeo' && typeof admin.updateAeoPreview === 'function') {
+        admin.updateAeoPreview();
+      } else if (mod === 'llms' && typeof admin.updateLlmsPreview === 'function') {
+        admin.updateLlmsPreview();
+      } else if (mod === 'cwv' && typeof admin.updateCwvPreview === 'function') {
+        admin.updateCwvPreview();
+      } else if (mod === 'entities' && typeof admin.renderEntitiesMap === 'function') {
+        admin.renderEntitiesMap();
+      }
     });
 
     analyzeBtn.addEventListener('click', function (e) {
@@ -1069,4 +1092,157 @@ document.addEventListener('DOMContentLoaded', () => {
   restoreLastAnalysis();
   initGlobalThemeSystem();
   initScanScopeDropdown();
-});
+  }
+
+  if (!window.initBaloaDashboard || !window.initBaloaDashboard()) {
+    document.addEventListener('alpine:init', function() {
+      if (window.initBaloaDashboard) {
+        window.initBaloaDashboard();
+      }
+    });
+  }
+
+// Baloa View Registry core (safe append)
+(function () {
+  window.admin = window.admin || {};
+  var adminTarget = window.BALOA_Admin || window.admin;
+
+  adminTarget.viewRegistry = adminTarget.viewRegistry || {};
+
+  adminTarget.registerView = adminTarget.registerView || function(viewId, config) { adminTarget.viewRegistry[viewId] = config; };
+
+  adminTarget.logger = adminTarget.logger || {
+    info: function(view, msg) { console.log('[Baloa][View][' + view + '] ' + msg); },
+    warn: function(view, msg) { console.warn('[Baloa][View][' + view + '] ' + msg); },
+    error: function(view, msg) { console.error('[Baloa][View][' + view + '] ' + msg); },
+    debug: function(view, msg) { if (window.BALOA_DEBUG) console.debug('[Baloa][View][' + view + '] ' + msg); }
+  };
+
+  adminTarget.viewHealth = adminTarget.viewHealth || {};
+  adminTarget.errorStore = adminTarget.errorStore || [];
+
+  // Audit utility: produces a report about registered views
+  adminTarget.auditViews = adminTarget.auditViews || function() {
+    var report = { total: 0, healthy: 0, failed: 0, views: {} };
+    if (!adminTarget.viewRegistry) return report;
+    var keys = Object.keys(adminTarget.viewRegistry);
+    report.total = keys.length;
+    keys.forEach(function(key) {
+      var view = adminTarget.viewRegistry[key] || {};
+      report.views[key] = {
+        status: view.healthy ? 'OK' : 'FAILED',
+        initialized: !!view.initialized,
+        rendered: !!view.rendered,
+        error: view.error ? String(view.error) : null
+      };
+      if (view.healthy) report.healthy++; else report.failed++;
+    });
+    if (adminTarget.logger && typeof adminTarget.logger.info === 'function') {
+      try { adminTarget.logger.info('Core', 'Audit Report: ' + JSON.stringify(report, null, 2)); } catch (e) { /* ignore logging errors */ }
+    }
+    return report;
+  };
+
+  adminTarget.diagnostics = adminTarget.diagnostics || function() {
+    return {
+      registeredViews: Object.keys(adminTarget.viewRegistry),
+      viewHealth: adminTarget.viewHealth,
+      errors: adminTarget.errorStore
+    };
+  };
+
+  window.BALOA_ViewHealth = adminTarget.viewHealth;
+  window.BALOA_Diagnostics = function() {
+    return {
+      registry: adminTarget.viewRegistry ? Object.keys(adminTarget.viewRegistry) : [],
+      health: adminTarget.viewHealth || {},
+      errors: adminTarget.errorStore || [],
+      audit: adminTarget.auditViews()
+    };
+  };
+  window.BALOA_DEBUG = window.BALOA_DEBUG || false;
+})();
+
+// Baloa ActivateView Controller (integrates with View Registry)
+(function () {
+  window.admin = window.admin || {};
+  var adminTarget = window.BALOA_Admin || window.admin;
+
+  adminTarget.activateView = adminTarget.activateView || function(viewId) {
+    var view = adminTarget.viewRegistry ? adminTarget.viewRegistry[viewId] : null;
+    if (!view) {
+      if (adminTarget.logger && typeof adminTarget.logger.error === 'function') {
+        adminTarget.logger.error('Core', 'View not registered: ' + viewId);
+      } else {
+        console.error('[Baloa][View][Core] View not registered: ' + viewId);
+      }
+      return;
+    }
+
+    try {
+      if (typeof view.init === 'function' && !view.initialized) {
+        view.init();
+        view.initialized = true;
+        if (adminTarget.logger && typeof adminTarget.logger.info === 'function') adminTarget.logger.info(viewId, 'Initialized');
+      }
+
+      if (typeof view.validateDependencies === 'function' && !view.validateDependencies()) {
+        view.healthy = false;
+        if (adminTarget.logger && typeof adminTarget.logger.error === 'function') adminTarget.logger.error(viewId, 'Dependencies failed');
+        adminTarget.viewHealth = adminTarget.viewHealth || {};
+        adminTarget.viewHealth[viewId] = view.healthy;
+        return;
+      }
+
+      if (typeof view.load === 'function') {
+        view.load();
+        view.loaded = true;
+      }
+
+      if (typeof view.render === 'function') {
+        view.render();
+        view.rendered = true;
+        view.lastRender = Date.now();
+      }
+
+      view.healthy = true;
+      adminTarget.viewHealth = adminTarget.viewHealth || {};
+      adminTarget.viewHealth[viewId] = view.healthy;
+    } catch (err) {
+      view.healthy = false;
+      adminTarget.viewHealth = adminTarget.viewHealth || {};
+      adminTarget.viewHealth[viewId] = view.healthy;
+      adminTarget.errorStore = adminTarget.errorStore || [];
+      adminTarget.errorStore.push({ view: viewId, error: String(err) });
+      if (adminTarget.logger && typeof adminTarget.logger.error === 'function') {
+        adminTarget.logger.error(viewId, 'Activation error: ' + (err && err.message ? err.message : String(err)));
+      } else {
+        console.error('[Baloa][View][' + viewId + '] Activation error:', err);
+      }
+    }
+  };
+
+  document.addEventListener('baloa-module-changed', function(e) {
+    var vid = e && e.detail;
+    if (vid && vid !== 'html') {
+      var viewExists = adminTarget.viewRegistry && adminTarget.viewRegistry[vid];
+      if (viewExists) {
+        try { adminTarget.activateView(vid); } catch (ignored) {}
+      }
+    }
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+      var target = window.BALOA_Admin || window.admin;
+      if (target && target.activateView) {
+        var current = window.baloaDashboardState ? window.baloaDashboardState.activeModule : 'dashboard';
+        // Si la vista está registrada, actívala; si es una sub-vista, activa el contenedor 'dashboard'
+        if (target.viewRegistry && target.viewRegistry[current]) {
+          target.activateView(current);
+        } else {
+          target.activateView('dashboard');
+        }
+      }
+    }, 150);
+  });
+})();

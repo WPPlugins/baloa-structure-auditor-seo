@@ -134,7 +134,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           </div>
         </div>
       </div>
-      <input id="baloa-url-input" class="url-input" type="url" value="" placeholder="https://tudominio.com/slug/" />
+      <input id="baloa-url-input" class="url-input" type="url" x-model="url" placeholder="https://tudominio.com/slug/" />
     </div>
     <button id="baloa-analyze-btn-dash" class="btn btn-primary" type="button">Analizar</button>
     <span id="baloa-last-analyzed" class="topbar-meta"></span>
@@ -374,7 +374,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           </template>
           <template x-if="lastDashboardResult && filteredProblems.length > 0">
             <div>
-              <template x-for="c in filteredProblems" :key="c.id">
+              <template x-for="(c, index) in filteredProblems" :key="(c.id || 'problem') + '-' + index">
                 <div class="problem-card" :class="c.severity === 'critical' ? 'prob-card-crit' : 'prob-card-warn'">
                   <div class="prob-left-col">
                     <div class="prob-icon-box" :class="c.severity === 'critical' ? 'crit' : 'warn'" x-text="c.severity === 'critical' ? '</>' : '⚠'"></div>
@@ -655,6 +655,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
             </div>
           </div>
       </div>
+    </div> <!-- /baloa-links-preview-panel -->
 
       <!-- NUEVO: Panel de Imágenes Preview (Visible solo para Images) -->
       <div id="baloa-images-preview-panel" style="display:none; margin-bottom:24px; padding:20px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm);">
@@ -712,6 +713,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
             </div>
           </div>
       </div>
+    </div> <!-- /baloa-images-preview-panel -->
 
       <!-- NUEVO: Panel de Keyword/EEAT (Visible solo para Keyword) -->
       <div id="baloa-keyword-preview-panel" style="display:none; margin-bottom:24px; padding:20px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm);">
@@ -1006,39 +1008,39 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
             <label for="baloa-sitemap-url-input" class="sitemap-input-label" style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">URL del Sitemap o del Sitio</label>
             <input type="url" id="baloa-sitemap-url-input" class="url-input" placeholder="https://tudominio.com/wp-sitemap.xml" />
           </div>
-          <button type="button" id="baloa-sitemap-discover-btn" class="btn btn-primary" style="height: 38px;">🔍 Descubrir Páginas</button>
+          <button type="button" id="baloa-sitemap-discover-btn" class="btn btn-primary" style="height: 38px;" :disabled="isSitemapBatchRunning">🔍 Descubrir Páginas</button>
         </div>
         <div id="baloa-sitemap-scan-status" class="sitemap-scan-status-msg" style="display:none; margin-top:12px; font-size:13px; font-weight:600; color:var(--text-secondary);"></div>
       </div>
 
       <!-- Panel de Control y Progreso Lote (Oculto inicialmente) -->
-      <div id="baloa-sitemap-controls-panel" class="sitemap-controls-panel" style="display:none; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 20px;">
+      <div id="baloa-sitemap-controls-panel" class="sitemap-controls-panel" x-show="sitemapState.urls && sitemapState.urls.length > 0" style="display:none; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 20px;">
         <div class="sitemap-summary-info" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-          <span id="baloa-sitemap-summary-text" style="font-size: 14px; color: var(--text-primary);">Se encontraron <strong id="baloa-sitemap-count-badge" style="font-size: 16px; color: var(--accent-blue);">0</strong> páginas en el sitemap.</span>
+          <span id="baloa-sitemap-summary-text" style="font-size: 14px; color: var(--text-primary);">Se encontraron <strong id="baloa-sitemap-count-badge" style="font-size: 16px; color: var(--accent-blue);" x-text="sitemapState.urls ? sitemapState.urls.length : 0">0</strong> páginas en el sitemap.</span>
           <div class="sitemap-batch-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <div class="sitemap-keyword-batch-wrap" style="display:flex; align-items:center; gap:8px;">
               <input type="text" id="baloa-sitemap-batch-keyword" class="url-input" style="width:180px; padding:8px 12px; font-size:12px;" placeholder="Palabra clave opcional" />
             </div>
-            <button type="button" id="baloa-sitemap-batch-btn" class="btn btn-primary" style="background:var(--green)">⚡ Iniciar Análisis Masivo</button>
-            <button type="button" id="baloa-sitemap-clear-btn" class="btn btn-secondary">Limpiar lista</button>
-            <button type="button" id="baloa-sitemap-export-btn" class="btn btn-secondary" style="display: none; background: rgba(16, 185, 129, 0.1); color: var(--green); border-color: rgba(16, 185, 129, 0.2);">⬆ Exportar Lote (CSV)</button>
+            <button type="button" id="baloa-sitemap-batch-btn" class="btn btn-primary" style="background:var(--green)" :disabled="isSitemapBatchRunning" x-text="isSitemapBatchRunning ? '⚡ Analizando...' : '⚡ Iniciar Análisis Masivo'">⚡ Iniciar Análisis Masivo</button>
+            <button type="button" id="baloa-sitemap-clear-btn" class="btn btn-secondary" :disabled="isSitemapBatchRunning">Limpiar lista</button>
+            <button type="button" id="baloa-sitemap-export-btn" class="btn btn-secondary" x-show="sitemapState.job_id" style="display: none; background: rgba(16, 185, 129, 0.1); color: var(--green); border-color: rgba(16, 185, 129, 0.2);">⬆ Exportar Lote (CSV)</button>
           </div>
         </div>
 
         <!-- Barra de Progreso Lote -->
-        <div id="baloa-sitemap-progress-wrap" class="sitemap-progress-wrap" style="display:none; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
+        <div id="baloa-sitemap-progress-wrap" class="sitemap-progress-wrap" x-show="sitemapProgressVisible" style="display:none; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
           <div class="sitemap-progress-header" style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px;">
-            <span>Procesando páginas: <strong id="baloa-sitemap-progress-count" style="color: var(--text-primary);">0/0</strong></span>
-            <span id="baloa-sitemap-progress-percent" style="color: var(--accent-blue);">0%</span>
+            <span>Procesando páginas: <strong id="baloa-sitemap-progress-count" style="color: var(--text-primary);" x-text="sitemapProgressCount">0/0</strong></span>
+            <span id="baloa-sitemap-progress-percent" style="color: var(--accent-blue);" x-text="sitemapProgressPercent">0%</span>
           </div>
           <div class="sitemap-progress-bar-bg" style="width: 100%; height: 8px; background: var(--bg-secondary); border-radius: 4px; overflow: hidden;">
-            <div id="baloa-sitemap-progress-bar-fill" class="sitemap-progress-bar-fill" style="width:0%; height: 100%; background: linear-gradient(135deg, var(--green), var(--green-dim)); transition: width 0.3s ease; border-radius: 4px;"></div>
+            <div id="baloa-sitemap-progress-bar-fill" class="sitemap-progress-bar-fill" :style="'width: ' + sitemapProgressBarWidth" style="width:0%; height: 100%; background: linear-gradient(135deg, var(--green), var(--green-dim)); transition: width 0.3s ease; border-radius: 4px;"></div>
           </div>
         </div>
       </div>
 
       <!-- Tabla de Páginas Descubiertas -->
-      <div id="baloa-sitemap-table-container" class="sitemap-table-container" style="display:none; margin-top:16px;">
+      <div id="baloa-sitemap-table-container" class="sitemap-table-container" x-show="sitemapState.urls && sitemapState.urls.length > 0" style="display:none; margin-top:16px;">
         <div class="sitemap-table-wrap" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);">
           <table class="sitemap-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
             <thead>
@@ -1451,10 +1453,10 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; padding:16px; display:flex; flex-direction:column;">
             <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:12px;">Preguntas de Usuarios (Autocompletar)</div>
             <div style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:200px; font-size:12px; color:var(--text-secondary);">
-              <template x-if="trendsAutocomplete.length === 0">
+              <template x-if="typeof trendsAutocomplete === 'undefined' || trendsAutocomplete.length === 0">
                 <div style="font-style:italic; color:var(--text-muted);">Realiza un análisis para cargar preguntas frecuentes en Google.</div>
               </template>
-              <template x-for="item in trendsAutocomplete">
+              <template x-for="item in (typeof trendsAutocomplete !== 'undefined' ? trendsAutocomplete : [])">
                 <div style="padding:6px; background:var(--bg-primary); border:1px solid var(--border); border-radius:4px; display:flex; align-items:center; gap:6px;">
                   <span>🔍</span>
                   <span x-text="item"></span>
@@ -1467,10 +1469,10 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; padding:16px; display:flex; flex-direction:column;">
             <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:12px;">Interés Geográfico (Tendencias)</div>
             <div style="display:flex; flex-direction:column; gap:8px; font-size:12px; color:var(--text-secondary);">
-              <template x-if="trendsGeo.length === 0">
+              <template x-if="typeof trendsGeo === 'undefined' || trendsGeo.length === 0">
                 <div style="font-style:italic; color:var(--text-muted);">Cargando distribución por países...</div>
               </template>
-              <template x-for="item in trendsGeo">
+              <template x-for="item in (typeof trendsGeo !== 'undefined' ? trendsGeo : [])">
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
                   <span x-text="item.country"></span>
                   <span style="font-weight:bold; color:var(--accent-blue);" x-text="item.interest"></span>
@@ -1483,10 +1485,10 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; padding:16px; display:flex; flex-direction:column;">
             <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:12px;">Artículos en Tendencia del Nicho</div>
             <div style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:200px; font-size:12px; color:var(--text-secondary);">
-              <template x-if="trendsFeed.length === 0">
+              <template x-if="typeof trendsFeed === 'undefined' || trendsFeed.length === 0">
                 <div style="font-style:italic; color:var(--text-muted);">Cargando feeds RSS de Google...</div>
               </template>
-              <template x-for="item in trendsFeed">
+              <template x-for="item in (typeof trendsFeed !== 'undefined' ? trendsFeed : [])">
                 <div style="padding:6px; background:var(--bg-primary); border:1px solid var(--border); border-radius:4px; display:flex; justify-content:space-between; align-items:center;">
                   <div>
                     <strong style="color:var(--text-primary); display:block; font-size:11px;" x-text="item.title"></strong>
