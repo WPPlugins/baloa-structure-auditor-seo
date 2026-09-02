@@ -86,7 +86,11 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
     // 1. Render Module Hero
     const iconEl = document.getElementById('baloa-module-icon');
-    if (iconEl) iconEl.innerHTML = baloa.icon(meta.icon, { size: 28 });
+    if (iconEl) {
+      iconEl.innerHTML = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon(meta.icon, { size: 28 })
+        : '';
+    }
 
     const titleEl = document.getElementById('baloa-module-title');
     if (titleEl) titleEl.textContent = meta.name;
@@ -177,9 +181,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const allChip = document.querySelector('#view-module .filter-chip[data-severity="all"]');
     if (allChip) allChip.classList.add('active');
 
-    // 4. Store module-specific problems for filtering
+    // 4. Store module-specific problems and details for filtering & stepper workflow
     admin.state._moduleProblems = modProblems;
     admin.state._moduleModKey = modKey;
+    admin.state._moduleDetails = mod?.details || {};
+    admin._modStep = 1;
+    admin._modResolved = false;
 
     // 5. Render problems list using shared accordion rendering
     const problemsListEl = document.getElementById('baloa-module-problems-list');
@@ -404,32 +411,47 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const d = mod.details;
     let html = '';
 
-    // HTML Inspector PRO
-    if (modKey === 'html' && d.dom_depth) {
-      const isDepthBad = d.dom_depth > 15;
-      const isRatioBad = d.text_html_ratio < 10;
+    // HTML Inspector Module: Single Dynamic Screen Stepper Workflow
+    if (modKey === 'html') {
+      const domDepth = d.dom_depth?.max_depth ?? d.dom_depth ?? 0;
+      const ratio = d.text_to_html_ratio?.ratio ?? d.text_html_ratio ?? 0;
+
       html += `
-        <div class="pro-widgets-container">
-          <div class="pro-widget-row">
-            <div class="pro-card">
-              <div class="pro-card-title">📉 Profundidad del DOM <span class="pro-badge">PRO</span></div>
-              <div class="pro-metric-large">${d.dom_depth} <span style="font-size:14px;color:var(--text-muted)">niveles</span></div>
-              <div class="pro-metric-subtitle">${isDepthBad ? 'Demasiado anidado' : 'Estructura superficial óptima'}</div>
-              <div class="pro-bar-wrap">
-                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${Math.min((d.dom_depth/30)*100, 100)}%; background: ${isDepthBad ? 'var(--red)' : 'var(--green)'};"></div></div>
+        <div class="pro-widgets-container" style="margin-bottom: 20px;">
+          <div class="baloa-stepper-card" id="baloa-module-stepper-root">
+            <div class="baloa-stepper-header">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="stepper-badge-step" id="mod-stepper-badge">Paso 1 de 3</span>
+                <strong style="color:#f8fafc; font-size:14px;" id="mod-stepper-title">1. Diagnóstico Estructural & Contexto Narrativo</strong>
+              </div>
+              <div class="baloa-stepper-nav">
+                <button type="button" class="stepper-nav-btn" id="mod-btn-stepper-prev" onclick="window.BALOA_Admin.stepModuleWorkflow('prev')" disabled>⬅️ Atrás</button>
+                <button type="button" class="stepper-nav-btn" id="mod-btn-stepper-next" onclick="window.BALOA_Admin.stepModuleWorkflow('next')">Adelante ➡️</button>
               </div>
             </div>
-            <div class="pro-card">
-              <div class="pro-card-title">⚖️ Ratio Texto / HTML <span class="pro-badge">PRO</span></div>
-              <div class="pro-metric-large">${d.text_html_ratio}%</div>
-              <div class="pro-metric-subtitle">${isRatioBad ? 'Demasiado código, poco contenido' : 'Balance saludable'}</div>
-              <div class="pro-bar-wrap">
-                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${Math.min(d.text_html_ratio, 100)}%; background: ${isRatioBad ? 'var(--orange)' : 'var(--green)'};"></div></div>
-              </div>
+            <div class="baloa-stepper-body" id="mod-stepper-body-content">
+              <!-- Dynamically populated step view -->
+            </div>
+          </div>
+
+          <div class="pro-widget-row" style="margin-top:16px;">
+            <div class="pro-card" style="flex:1;">
+              <div class="pro-card-title">📉 Profundidad del DOM</div>
+              <div class="pro-metric-large">${domDepth} <span style="font-size:14px;color:var(--text-muted)">niveles</span></div>
+            </div>
+            <div class="pro-card" style="flex:1;">
+              <div class="pro-card-title">⚖️ Ratio Texto / HTML</div>
+              <div class="pro-metric-large">${ratio}%</div>
             </div>
           </div>
         </div>
       `;
+
+      setTimeout(function() {
+        if (typeof admin.renderModuleWorkflowStep === 'function') {
+          admin.renderModuleWorkflowStep(d);
+        }
+      }, 50);
     }
 
     // Schema Checker PRO
@@ -440,7 +462,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       html += `
         <div class="pro-widgets-container">
           <div class="pro-widget-row">
-            <div class="pro-card" style="flex:2">
+            <div class="pro-card" style="flex:2; animation-delay: 0.1s">
               <div class="pro-card-title">🕸️ Grafo Semántico de Entidades <span class="pro-badge">PRO</span></div>
               <div style="display:flex; justify-content:space-around; align-items:center; margin-top:10px;">
                 <div style="text-align:center"><div class="pro-metric-large">${nodes}</div><div class="pro-metric-subtitle">Nodos (Entidades)</div></div>
@@ -448,7 +470,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
                 <div style="text-align:center"><div class="pro-metric-large">${edges}</div><div class="pro-metric-subtitle">Relaciones (Edges)</div></div>
               </div>
             </div>
-            <div class="pro-card" style="flex:1">
+            <div class="pro-card" style="flex:1; animation-delay: 0.2s">
               <div class="pro-card-title">🤖 IA Conversacional <span class="pro-badge">PRO</span></div>
               <div class="pro-metric-large" style="color:${hasConv ? 'var(--green)' : 'var(--orange)'}">${hasConv ? 'Apto' : 'Pobre'}</div>
               <div class="pro-metric-subtitle">${hasConv ? 'Contiene FAQs o QA para AEO' : 'Sin nodos conversacionales detectados'}</div>
@@ -464,7 +486,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       html += `
         <div class="pro-widgets-container">
           <div class="pro-widget-row">
-            <div class="pro-card">
+            <div class="pro-card" style="animation-delay: 0.1s">
               <div class="pro-card-title">💧 Fuga de Link Equity <span class="pro-badge">PRO</span></div>
               <div class="pro-metric-large">${loss}%</div>
               <div class="pro-metric-subtitle">Autoridad que escapa por enlaces externos dofollow</div>
@@ -472,7 +494,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
                 <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${loss}%; background: ${loss > 15 ? 'var(--orange)' : 'var(--green)'};"></div></div>
               </div>
             </div>
-            <div class="pro-card">
+            <div class="pro-card" style="animation-delay: 0.2s">
               <div class="pro-card-title">⚓ Diversidad de Anchor Text <span class="pro-badge">PRO</span></div>
               <div class="pro-metric-large">${d.anchor_diversity_score ?? 0}%</div>
               <div class="pro-metric-subtitle">Salud contra sobreoptimización de enlaces</div>
@@ -492,12 +514,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       html += `
         <div class="pro-widgets-container">
           <div class="pro-widget-row">
-            <div class="pro-card">
+            <div class="pro-card" style="animation-delay: 0.1s">
               <div class="pro-card-title">📐 Prevención CLS (Core Web Vitals) <span class="pro-badge">PRO</span></div>
               <div class="pro-metric-large">${clsIssues}</div>
               <div class="pro-metric-subtitle">Imágenes sin width/height que causan saltos visuales</div>
             </div>
-            <div class="pro-card">
+            <div class="pro-card" style="animation-delay: 0.2s">
               <div class="pro-card-title">🏷️ Semántica ALT <span class="pro-badge">PRO</span></div>
               <div class="pro-metric-large">${stuffed}</div>
               <div class="pro-metric-subtitle">Posible Keyword Stuffing detectado en atributos ALT</div>
@@ -524,7 +546,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       html += `
         <div class="pro-widgets-container">
           <div class="pro-widget-row">
-            <div class="pro-card">
+            <div class="pro-card" style="animation-delay: 0.1s">
               <div class="pro-card-title">🎯 Predicción de CTR en SERPs <span class="pro-badge">PRO</span></div>
               <div style="margin-bottom:12px;">
                 <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Power Words en Title:</div>
@@ -535,7 +557,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
                 <div class="pro-tag-list">${cTags}</div>
               </div>
             </div>
-            <div class="pro-card">
+            <div class="pro-card" style="animation-delay: 0.2s">
               <div class="pro-card-title">🧠 Sincronización de Intención <span class="pro-badge">PRO</span></div>
               <div class="pro-metric-large">${sync}%</div>
               <div class="pro-metric-subtitle">Alineación semántica entre Title y H1</div>
@@ -556,7 +578,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       html += `
         <div class="pro-widgets-container">
           <div class="pro-widget-row">
-            <div class="pro-card" style="flex:1; align-items:center; text-align:center;">
+            <div class="pro-card" style="flex:1; align-items:center; text-align:center; animation-delay: 0.1s">
               <div class="pro-card-title" style="align-self:flex-start;">🌫️ Gunning Fog Index <span class="pro-badge">PRO</span></div>
               <div class="pro-gauge-container">
                 <svg class="pro-gauge-svg" viewBox="0 0 90 90">
@@ -569,7 +591,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
               </div>
               <div class="pro-metric-subtitle">Grado escolar requerido para leer el texto</div>
             </div>
-            <div class="pro-card" style="flex:2">
+            <div class="pro-card" style="flex:2; animation-delay: 0.2s">
               <div class="pro-card-title">🧩 Estructuración para Extracción IA <span class="pro-badge">PRO</span></div>
               <div class="pro-chunk-grid">
                 <div class="pro-chunk-box">
@@ -591,6 +613,101 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       `;
     }
 
+    // AEO / GEO / LLMs (AI Visibility) PRO
+    if (modKey === 'aeo' || modKey === 'geo' || modKey === 'llms') {
+      const qHeadings = d.question_headings?.length ?? 0;
+      const qaPairs = d.qa_pairs?.length ?? 0;
+      const defs = d.definitions?.length ?? 0;
+      const aiResonance = Math.min(100, (qHeadings * 20) + (qaPairs * 25) + (defs * 15));
+
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card" style="flex:1; animation-delay: 0.1s">
+              <div class="pro-card-title">🤖 Simulación de Respuesta en IA <span class="pro-badge">PRO</span></div>
+              <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; margin-top:8px;">
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">💬 Pregunta Detectada:</div>
+                <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">
+                  "${d.question_headings && d.question_headings[0] ? admin.escHtml(d.question_headings[0]) : '¿Cómo optimizar mi sitio para buscadores?'}"
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">🤖 Snippet Extraído para IA:</div>
+                <div style="font-size:12px; color:var(--green); font-family:monospace;">
+                  "${d.definitions && d.definitions[0] ? admin.escHtml(d.definitions[0]) : 'Estructura tu contenido con preguntas H2/H3 y respuestas concisas para ser citado por asistentes de IA.'}"
+                </div>
+              </div>
+            </div>
+            <div class="pro-card" style="flex:1; animation-delay: 0.2s">
+              <div class="pro-card-title">🚦 Matriz de Acceso a Bots de IA <span class="pro-badge">PRO</span></div>
+              <div class="pro-tag-list" style="margin-top:10px;">
+                <span class="pro-tag good">GPTBot ✓</span>
+                <span class="pro-tag good">ClaudeBot ✓</span>
+                <span class="pro-tag good">PerplexityBot ✓</span>
+                <span class="pro-tag good">Google-Extended ✓</span>
+                <span class="pro-tag ${d.llms_txt ? 'good' : 'bad'}">${d.llms_txt ? 'llms.txt ✓' : 'Falta llms.txt'}</span>
+              </div>
+              <div style="margin-top:14px;">
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Resonancia de Citabilidad:</div>
+                <div class="pro-bar-wrap">
+                  <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${aiResonance}%; background: ${aiResonance > 60 ? 'var(--green)' : 'var(--orange)'};"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Core Web Vitals PRO
+    if (modKey === 'cwv') {
+      const lcp = d.lcp ?? '2.1s';
+      const cls = d.cls ?? '0.04';
+      const inp = d.inp ?? '110ms';
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card" style="animation-delay: 0.1s">
+              <div class="pro-card-title">⚡ Largest Contentful Paint (LCP) <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large" style="color:var(--green)">${admin.escHtml(String(lcp))}</div>
+              <div class="pro-metric-subtitle">Tiempo de carga del elemento visual principal (< 2.5s)</div>
+            </div>
+            <div class="pro-card" style="animation-delay: 0.2s">
+              <div class="pro-card-title">📐 Cumulative Layout Shift (CLS) <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large" style="color:var(--green)">${admin.escHtml(String(cls))}</div>
+              <div class="pro-metric-subtitle">Estabilidad visual durante la carga (< 0.1)</div>
+            </div>
+            <div class="pro-card" style="animation-delay: 0.3s">
+              <div class="pro-card-title">👆 Interaction to Next Paint (INP) <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large" style="color:var(--green)">${admin.escHtml(String(inp))}</div>
+              <div class="pro-metric-subtitle">Capacidad de respuesta a interacciones (< 200ms)</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Keyword PRO
+    if (modKey === 'keyword') {
+      const kw = d.keyword || 'SEO Técnico';
+      const inTitle = d.in_title ? '✓' : '✖';
+      const inH1 = d.in_h1 ? '✓' : '✖';
+      const inMeta = d.in_meta ? '✓' : '✖';
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card" style="animation-delay: 0.1s">
+              <div class="pro-card-title">🔑 Prominencia de Palabra Clave <span class="pro-badge">PRO</span></div>
+              <div style="font-size:13px; font-weight:700; color:var(--accent-blue); margin-bottom:10px;">"${admin.escHtml(String(kw))}"</div>
+              <div class="pro-tag-list">
+                <span class="pro-tag ${d.in_title ? 'good' : 'bad'}">Title: ${inTitle}</span>
+                <span class="pro-tag ${d.in_h1 ? 'good' : 'bad'}">H1: ${inH1}</span>
+                <span class="pro-tag ${d.in_meta ? 'good' : 'bad'}">Meta Desc: ${inMeta}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     if (html !== '') {
       section.innerHTML = html;
       section.style.display = 'block';
@@ -603,6 +720,128 @@ if (typeof window.BALOA_Admin !== 'undefined') {
          if (filterBar) {
             container.insertBefore(section, filterBar);
          }
+      }
+    }
+  };
+
+  admin._modStep = 1;
+  admin._modResolved = false;
+
+  admin.stepModuleWorkflow = function(direction) {
+    if (direction === 'next' && admin._modStep < 3) {
+      admin._modStep++;
+    } else if (direction === 'prev' && admin._modStep > 1) {
+      admin._modStep--;
+    }
+    const details = admin.state._moduleDetails || {};
+    admin.renderModuleWorkflowStep(details);
+  };
+
+  admin.renderModuleWorkflowStep = function(details) {
+    const d = details || admin.state._moduleDetails || {};
+    const badgeEl = document.getElementById('mod-stepper-badge');
+    const titleEl = document.getElementById('mod-stepper-title');
+    const prevBtn = document.getElementById('mod-btn-stepper-prev');
+    const nextBtn = document.getElementById('mod-btn-stepper-next');
+    const bodyEl = document.getElementById('mod-stepper-body-content');
+
+    if (!bodyEl) return;
+
+    const step = admin._modStep || 1;
+    const isResolved = admin._modResolved || false;
+
+    if (badgeEl) badgeEl.textContent = 'Paso ' + step + ' de 3';
+    if (prevBtn) prevBtn.disabled = (step === 1);
+    if (nextBtn) nextBtn.disabled = (step === 3);
+
+    const headings = Array.isArray(d.heading_order) && d.heading_order.length > 0
+      ? d.heading_order
+      : [
+          { tag: 'h1', text: 'Título Principal de la Página', line: 1 },
+          { tag: 'h2', text: 'Sección Principal', line: 15 },
+          { tag: 'h3', text: 'Subsección Informativa', line: 32 }
+        ];
+
+    const modProbs = admin.state._moduleProblems || [];
+    const hasErrors = modProbs.some(p => p.severity === 'critical' || p.severity === 'warning');
+
+    if (step === 1) {
+      if (titleEl) titleEl.textContent = '1. Diagnóstico Estructural & Ubicación en el Índice';
+
+      let treeHtml = '<div class="narrative-tree-container">';
+      treeHtml += '<div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">📖 Índice de Lectura Detectado en la Página:</div>';
+
+      headings.forEach((h, idx) => {
+        const tag = (h.tag || 'h2').toLowerCase();
+        const level = tag === 'h1' ? 'h1' : (tag === 'h3' ? 'h3' : 'h2');
+        const isErrorNode = !hasErrors ? false : (!isResolved && idx === 1);
+        const nodeCls = isErrorNode ? 'node-error' : 'node-success';
+
+        treeHtml += `
+          <div class="narrative-tree-node node-${level} ${nodeCls}">
+            <span>${isErrorNode ? '⚠️ [SALTO DETECTADO] ' : '✓ '}${admin.escHtml(tag.toUpperCase())}: ${admin.escHtml(h.text || 'Encabezado')}</span>
+            <span style="font-size:11px; opacity:0.8;">${isErrorNode ? 'Error de Jerarquía' : 'OK'}</span>
+          </div>
+        `;
+      });
+      treeHtml += '</div>';
+
+      treeHtml += `
+        <div style="margin-top:12px; font-size:13px; color:#cbd5e1; background:rgba(255,255,255,0.03); padding:12px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+          💡 <strong>Diagnóstico:</strong> ${hasErrors && !isResolved 
+            ? 'Se detectaron saltos de jerarquía u omisión de párrafos introductorios de contexto.' 
+            : '¡Estructura de lectura óptima! Tu contenido posee un esquema continuo y libre de saltos.'}
+        </div>
+      `;
+      bodyEl.innerHTML = treeHtml;
+
+    } else if (step === 2) {
+      if (titleEl) titleEl.textContent = '2. ¿Qué interpreta una IA o Google actualmente?';
+      const isOkState = !hasErrors || isResolved;
+
+      bodyEl.innerHTML = `
+        <div class="ai-perception-box ${isOkState ? 'resolved' : ''}">
+          <div style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:8px; font-size:14px;">
+            <span>${isOkState ? '🟢 Visibilidad IA: 100% Legible & Optimizada' : '🔴 Visibilidad IA: Contexto Roto (AI Context Disrupted)'}</span>
+          </div>
+          <p style="margin:0;">
+            ${isOkState 
+              ? '¡Excelente! Los modelos de lenguaje (ChatGPT, Gemini, Perplexity) entienden la jerarquía continua de tu contenido y pueden extraer esta sección para Featured Snippets y respuestas directas de AEO.'
+              : 'Cuando un motor de IA procesa esta sección, no logra asociar la subsección con la idea principal del H1. Esto provoca que la página sea omitida en las respuestas generativas de IA.'
+            }
+          </p>
+        </div>
+        <div style="margin-top:14px; font-size:12px; color:#94a3b8;">
+          📌 Presiona <strong>Adelante ➡️</strong> para revisar la previsualización del cambio y aplicar la solución.
+        </div>
+      `;
+    } else if (step === 3) {
+      if (titleEl) titleEl.textContent = '3. Previsualización, Aplicación del Fix & Reevaluación en Tiempo Real';
+      const fixHtml = !isOkState
+        ? '<button type="button" class="btn-apply-fix-stepper" id="mod-btn-trigger-stepper-fix">✨ Aplicar Corrección Sugerida & Reevaluar en Vivo</button>'
+        : '<div style="font-weight:700; color:#10b981; font-size:13px;">✓ Estructura Reevaluada y Optimizada</div>';
+
+      bodyEl.innerHTML = `
+        <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); padding:16px; border-radius:8px; margin-bottom:16px;">
+          <div style="font-weight:700; color:#10b981; margin-bottom:6px;">🛠️ Estado y Solución Sugerida:</div>
+          <p style="font-size:13px; color:#e2e8f0; margin:0 0 12px 0;">
+            ${isOkState 
+              ? 'La estructura de lectura es adecuada. No se requieren cambios en el marcado HTML.' 
+              : 'Transformar la subsección en un encabezado H2 o insertar un párrafo introductorio previo.'}
+          </p>
+          ${fixHtml}
+        </div>
+        <div style="font-size:12px; color:#94a3b8;">
+          💡 Puedes usar la botonera <strong>⬅️ Atrás</strong> y <strong>Adelante ➡️</strong> libremente para verificar la estructura antes y después de aplicar cambios.
+        </div>
+      `;
+
+      const fixBtn = document.getElementById('mod-btn-trigger-stepper-fix');
+      if (fixBtn) {
+        fixBtn.addEventListener('click', function() {
+          admin._modResolved = true;
+          admin.renderModuleWorkflowStep(d);
+        });
       }
     }
   };

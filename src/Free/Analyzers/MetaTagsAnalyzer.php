@@ -31,8 +31,11 @@ class MetaTagsAnalyzer extends BaseAnalyzer {
      * @param array  $context Optional context.
      * @return array Standard module result via ScoringEngine::build_result().
      */
-    public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        $dom   = self::load_dom( $html );
+    public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+        $dom   = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
         $xpath = new \DOMXPath( $dom );
 
         $details = self::extract_all( $xpath );
@@ -188,4 +191,8 @@ class MetaTagsAnalyzer extends BaseAnalyzer {
         }
         return $result;
     }
+
+	public function id(): string {
+		return 'metatags';
+	}
 }

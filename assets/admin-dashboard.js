@@ -182,6 +182,9 @@ if (typeof window.BALOA_Admin !== 'undefined') {
   };
 
   admin.restoreKpiCardsHtml = function () {
+    const wrap = document.querySelector('.baloa-dashboard-main') || document.querySelector('.wrap');
+    if (wrap) wrap.classList.remove('is-analyzing');
+
     if (Object.keys(kpiCardsOriginalHtml).length === 0) return;
     
     document.querySelectorAll('.dash-kpis .kpi-card').forEach(function(card, index) {
@@ -193,6 +196,9 @@ if (typeof window.BALOA_Admin !== 'undefined') {
   };
 
   admin.showMainUIAnalysisLoading = function () {
+    const wrap = document.querySelector('.baloa-dashboard-main') || document.querySelector('.wrap');
+    if (wrap) wrap.classList.add('is-analyzing');
+
     admin.cacheKpiCardsHtml();
 
     document.querySelectorAll('.dash-kpis .kpi-card').forEach(function(card, index) {

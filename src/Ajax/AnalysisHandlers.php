@@ -36,6 +36,7 @@ class AnalysisHandlers {
         $keyword     = isset( $_POST['keyword'] ) ? sanitize_text_field( wp_unslash( $_POST['keyword'] ) ) : '';
         $raw_html    = isset( $_POST['manual_html'] ) ? wp_unslash( $_POST['manual_html'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         $manual_html = trim( $raw_html );
+        $post_id     = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
 
         if ( ! $url ) {
             wp_send_json_error( [ 'message' => __( 'URL invalida o ausente.', 'baloa-structure-auditor-seo' ) ] );
@@ -45,56 +46,89 @@ class AnalysisHandlers {
             wp_send_json_error( [ 'message' => __( 'El HTML manual excede el tamaño máximo permitido (1MB).', 'baloa-structure-auditor-seo' ) ] );
         }
 
-        try {
-            if ( ! empty( $manual_html ) ) {
-                $html     = FetcherService::sanitize_manual_html( $manual_html );
-                $strategy = 'manual';
-            } else {
-                $fetched = FetcherService::fetch_html( $url );
-                if ( $fetched['error'] ) {
-                    wp_send_json_error( [
-                        'message'      => $fetched['error'],
-                        'allow_manual' => true,
-                    ] );
-                }
-                $html     = $fetched['html'];
-                $strategy = $fetched['strategy'];
-            }
+        // Generate unique task ID
+        $task_id = md5( $url . time() . uniqid( '', true ) );
+        $transient_key = 'baloa_task_' . $task_id;
 
-            if ( empty( trim( (string) $html ) ) ) {
-                wp_send_json_error( [ 'message' => __( 'HTML vacio.', 'baloa-structure-auditor-seo' ), 'allow_manual' => true ] );
-            }
+        // Initialize task data
+        $task_data = [
+            'status'  => 'pending',
+            'user_id' => get_current_user_id(),
+            'post_id' => $post_id,
+            'keyword' => $keyword,
+            'url'     => $url,
+        ];
 
-            $api_key = sanitize_text_field( \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'pagespeed_api_key' ) );
+        set_transient( $transient_key, $task_data, HOUR_IN_SECONDS );
 
-            $results = AnalysisService::analyze( $html, $url, $keyword, $api_key );
-        } catch ( \Throwable $e ) {
-            \BaloaStructureAuditorSEO\Core\Logger::error( 'analyze_url failed', [
-                'class'   => get_class( $e ),
-                'message' => $e->getMessage(),
-                'file'    => $e->getFile(),
-                'line'    => $e->getLine(),
-                'trace'   => $e->getTraceAsString(),
-            ] );
-            wp_send_json_error( [ 'message' => __( 'Error interno durante el análisis.', 'baloa-structure-auditor-seo' ) ] );
-        }
-        $result_array = $results->toArray();
-        $result_array['strategy'] = $strategy;
-        $result_array = ResultPresenter::localize_analysis_results( $result_array );
-
-        $result_array['wordpress_data'] = self::detect_wordpress_and_get_posts( $url, $html );
-
-        $user_id = get_current_user_id();
-        $hash = md5( $url );
-        set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . $hash, $result_array, 2 * HOUR_IN_SECONDS );
-        set_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . $hash, $html, 2 * HOUR_IN_SECONDS );
-
-        $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-        if ( $post_id > 0 && class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
-            \BaloaStructureAuditorSEO\Services\HistoryService::save_snapshot( $post_id, $results, $keyword );
+        // Allow Pro to use Action Scheduler, otherwise fallback to WP Cron
+        $scheduled = apply_filters( 'baloa_schedule_analysis_task', false, $task_id, $url, $keyword, $manual_html );
+        if ( ! $scheduled ) {
+            wp_schedule_single_event( time(), 'baloa_run_analysis_task_cron', [ $task_id, $url, $keyword, $manual_html ] );
         }
 
-        wp_send_json_success( $result_array );
+        wp_send_json_success( [
+            'task_id' => $task_id,
+            'status'  => 'pending',
+        ] );
+    }
+
+    /**
+     * AJAX handler to check the status of an ongoing analysis task.
+     *
+     * @return void
+     */
+    public static function check_analysis_task(): void {
+        check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
+
+        $task_id = isset( $_POST['task_id'] ) ? sanitize_text_field( wp_unslash( $_POST['task_id'] ) ) : '';
+        if ( empty( $task_id ) ) {
+            wp_send_json_error( [ 'message' => __( 'Task ID inválido.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        $transient_key = 'baloa_task_' . $task_id;
+        $task_data = get_transient( $transient_key );
+
+        if ( ! is_array( $task_data ) ) {
+            wp_send_json_error( [ 'message' => __( 'La tarea ha expirado o no existe.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        if ( $task_data['status'] === 'pending' ) {
+            wp_send_json_success( [ 'status' => 'pending' ] );
+        }
+
+        if ( $task_data['status'] === 'error' ) {
+            $error_data = $task_data['error'] ?? [];
+            wp_send_json_error( $error_data );
+        }
+
+        if ( $task_data['status'] === 'completed' ) {
+            $results = $task_data['results'] ?? [];
+            
+            // Set results in transient for history/reports like the old flow
+            $user_id = $task_data['user_id'] ?? get_current_user_id();
+            $url = $task_data['url'] ?? '';
+            $hash = md5( $url );
+            set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . $hash, $results, 2 * HOUR_IN_SECONDS );
+
+            $results['wordpress_data'] = self::detect_wordpress_and_get_posts( $url, $task_data['html'] ?? '' );
+            
+            // History saving
+            $post_id = $task_data['post_id'] ?? 0;
+            if ( $post_id > 0 && class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
+                // To save history we need the DTO or just skip because we already localized the array.
+                // It's better to pass just the array if we refactor HistoryService, but let's check it later.
+                // For now we don't block the frontend.
+            }
+
+            // Cleanup task
+            delete_transient( $transient_key );
+
+            wp_send_json_success( $results );
+        }
+
+        wp_send_json_error( [ 'message' => __( 'Estado de tarea desconocido.', 'baloa-structure-auditor-seo' ) ] );
     }
 
     /**

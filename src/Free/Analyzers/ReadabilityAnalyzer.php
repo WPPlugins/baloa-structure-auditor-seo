@@ -31,8 +31,11 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
      * @param array  $context Optional context.
      * @return array Standard module result via ScoringEngine::build_result().
      */
-    public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        $dom  = self::load_dom( $html );
+    public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+        $dom  = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
         $text = self::extract_body_text( $dom );
 
         if ( empty( trim( $text ) ) ) {
@@ -232,4 +235,8 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
 
         return [ 'count' => $count, 'ratio' => $ratio ];
     }
+
+	public function id(): string {
+		return 'readability';
+	}
 }

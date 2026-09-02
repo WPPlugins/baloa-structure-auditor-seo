@@ -34,10 +34,13 @@ class LinksAnalyzer extends BaseAnalyzer {
      * @param array  $context Optional context.
      * @return array Standard module result via ScoringEngine::build_result().
      */
-    public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        $dom   = self::load_dom( $html );
+    public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+        $dom   = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
         $xpath = new \DOMXPath( $dom );
-        $base  = self::get_base_url( $url );
+        $base  = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::get_base_url( $url );
 
         $checks  = [];
         $details = [];
@@ -168,4 +171,8 @@ class LinksAnalyzer extends BaseAnalyzer {
 
         return compact( 'internal', 'external', 'notext', 'nofollow_internal' );
     }
+
+	public function id(): string {
+		return 'links';
+	}
 }

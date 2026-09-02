@@ -15,7 +15,7 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 
 use BaloaStructureAuditorSEO\Core\Http;
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
-use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,11 +25,11 @@ class CoreWebVitals {
 
 	const API_BASE = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
 
-	public static function analyze( string $page_url, string $api_key = '', string $strategy = 'mobile' ): array|ModuleResult {
+	public static function analyze( string $page_url, string $api_key = '', string $strategy = 'mobile' ): array|AnalyzerResult {
 		return self::analyze_basic( $page_url, $api_key, $strategy );
 	}
 
-	public static function analyze_basic( string $page_url, string $api_key = '', string $strategy = 'mobile' ): ModuleResult {
+	public static function analyze_basic( string $page_url, string $api_key = '', string $strategy = 'mobile' ): AnalyzerResult {
 		$trans_key = 'baloa_cwv_b_' . md5( $page_url . '_' . $strategy );
 		$cached = get_transient( $trans_key );
 		if ( is_array( $cached ) ) {
@@ -46,11 +46,11 @@ class CoreWebVitals {
 
 		$response = wp_remote_get( $api_url, Http::args( [ 'timeout' => 45 ] ) );
 		if ( is_wp_error( $response ) ) {
-			return ModuleResult::error( 'PageSpeed connection failed: ' . $response->get_error_message() );
+			return AnalyzerResult::error( 'PageSpeed connection failed: ' . $response->get_error_message() );
 		}
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( wp_remote_retrieve_response_code( $response ) !== 200 || ! $data ) {
-			return ModuleResult::error( 'PageSpeed error: ' . ( $data['error']['message'] ?? 'Invalid response' ) );
+			return AnalyzerResult::error( 'PageSpeed error: ' . ( $data['error']['message'] ?? 'Invalid response' ) );
 		}
 
 		set_transient( $trans_key, $data, DAY_IN_SECONDS );
@@ -61,11 +61,11 @@ class CoreWebVitals {
 		$mobile = self::analyze_basic( $page_url, $api_key, 'mobile' );
 		return [
 			'mobile'  => $mobile,
-			'desktop' => ModuleResult::skipped(),
+			'desktop' => AnalyzerResult::skipped(),
 		];
 	}
 
-	protected static function parse_results( array $data, string $strategy ): ModuleResult {
+	protected static function parse_results( array $data, string $strategy ): AnalyzerResult {
 		$audits     = $data['lighthouseResult']['audits']     ?? [];
 		$cat_scores = self::extract_category_scores( $data['lighthouseResult']['categories'] ?? [] );
 		$metrics    = self::extract_lab_metrics( $audits );

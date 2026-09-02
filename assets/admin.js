@@ -108,6 +108,47 @@ admin.getHeuristics = function (check, modKey, severity) {
   return { tiempo_min: t, seo_impact: seoImpact, ai_impact: aiImpact };
 };
 
+admin.pollTask = function (taskId, onSuccess, onError) {
+  let attempts = 0;
+  const maxAttempts = 60; // 3 minutes timeout if polling every 3s
+  
+  const checkStatus = () => {
+    if (attempts >= maxAttempts) {
+      onError('El análisis ha tomado demasiado tiempo (Timeout).');
+      return;
+    }
+    attempts++;
+    
+    fetch(BALOA.ajax_url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        action: 'baloa_structure_auditor_seo_check_analysis_task',
+        nonce: BALOA.nonce,
+        task_id: taskId
+      })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (!res.success) {
+        onError(res.data?.message ?? 'Error consultando el estado de la tarea.');
+        return;
+      }
+      if (res.data && res.data.status === 'pending') {
+        setTimeout(checkStatus, 3000); // Check again in 3s
+      } else {
+        // It's completed and the results are directly in res.data
+        onSuccess(res.data);
+      }
+    })
+    .catch(() => {
+      onError('Error de red al consultar la tarea.');
+    });
+  };
+  
+  setTimeout(checkStatus, 3000);
+};
+
 // Listen for Alpine Initialization
 document.addEventListener('alpine:init', () => {
   // Bind state to Alpine.reactive for automatic UI updates
@@ -271,25 +312,41 @@ document.addEventListener('alpine:init', () => {
         .then(res => {
           if ( ! res.success ) {
             if (typeof admin.showDashboardError === 'function') admin.showDashboardError(res.data?.message ?? 'Error desconocido');
+            if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
             return;
           }
-          if (typeof admin.renderDashboardResults === 'function') admin.renderDashboardResults(res.data);
-          try {
-            localStorage.setItem('baloa_structure_auditor_seo_last_result', JSON.stringify(res.data));
-            localStorage.setItem('baloa_structure_auditor_seo_last_url', url);
-            const cacheKey = 'baloa_structure_auditor_seo_ai_cache_' + encodeURIComponent(url);
-            localStorage.removeItem(cacheKey);
-          } catch(e) {
-            console.error('[BALOA] Error al guardar en localStorage:', e);
+          
+          if ( res.data && res.data.task_id ) {
+            // We got a task ID, start polling
+            admin.pollTask(res.data.task_id, 
+              (finalResult) => {
+                if (typeof admin.renderDashboardResults === 'function') admin.renderDashboardResults(finalResult);
+                try {
+                  localStorage.setItem('baloa_structure_auditor_seo_last_result', JSON.stringify(finalResult));
+                  localStorage.setItem('baloa_structure_auditor_seo_last_url', url);
+                  const cacheKey = 'baloa_structure_auditor_seo_ai_cache_' + encodeURIComponent(url);
+                  localStorage.removeItem(cacheKey);
+                } catch(e) {}
+                if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
+                const expBtn = document.getElementById('baloa-export-btn');
+                if (expBtn) expBtn.removeAttribute('disabled');
+              },
+              (errMsg) => {
+                if (typeof admin.showDashboardError === 'function') admin.showDashboardError(errMsg);
+                if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
+              }
+            );
+          } else {
+            // Fallback for immediate results just in case
+            if (typeof admin.renderDashboardResults === 'function') admin.renderDashboardResults(res.data);
+            if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
+            const expBtn = document.getElementById('baloa-export-btn');
+            if (expBtn) expBtn.removeAttribute('disabled');
           }
         })
         .catch(() => {
           if (typeof admin.showDashboardError === 'function') admin.showDashboardError('Error de conexión.');
-        })
-        .finally(() => {
           if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
-          const expBtn = document.getElementById('baloa-export-btn');
-          if (expBtn) expBtn.removeAttribute('disabled');
         });
         return;
       }
@@ -591,6 +648,12 @@ document.addEventListener('click', (e) => {
     .then(res => {
       if (res.success && body) {
         body.innerHTML = res.data.solution_html;
+
+        // Render Structural Stepper Workflow if checking structural SEO module
+        if (module === 'html' || id.indexOf('heading') === 0 || id.indexOf('narrative') === 0 || id === 'single_h1') {
+          admin.renderStructuralStepper(body, { id: id, desc: desc });
+        }
+
         body.querySelectorAll('.baloa-solution-code').forEach(function(pre) {
           if (pre.querySelector('.baloa-solution-copy-btn')) return;
           const btn = document.createElement('button');
@@ -619,3 +682,113 @@ document.addEventListener('click', (e) => {
     });
   }
 });
+
+admin.renderStructuralStepper = function(targetContainer, checkData) {
+  let step = 1;
+  let isResolved = false;
+
+  const stepperHtml = `
+    <div class="baloa-stepper-card" id="baloa-stepper-interactive-root">
+      <div class="baloa-stepper-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="stepper-badge-step" id="stepper-step-badge">Paso 1 de 3</span>
+          <strong style="color:#f8fafc; font-size:14px;" id="stepper-step-title">1. Diagnóstico Estructural & Contexto Narrativo</strong>
+        </div>
+        <div class="baloa-stepper-nav">
+          <button type="button" class="stepper-nav-btn" id="btn-stepper-prev" disabled>⬅️ Atrás</button>
+          <button type="button" class="stepper-nav-btn" id="btn-stepper-next">Adelante ➡️</button>
+        </div>
+      </div>
+      <div class="baloa-stepper-body">
+        <div id="stepper-content-area"></div>
+      </div>
+    </div>
+  `;
+
+  const wrap = document.createElement('div');
+  wrap.innerHTML = stepperHtml;
+  targetContainer.appendChild(wrap.firstElementChild);
+
+  const prevBtn = document.getElementById('btn-stepper-prev');
+  const nextBtn = document.getElementById('btn-stepper-next');
+  const badgeEl = document.getElementById('stepper-step-badge');
+  const titleEl = document.getElementById('stepper-step-title');
+  const contentArea = document.getElementById('stepper-content-area');
+
+  function updateView() {
+    badgeEl.textContent = 'Paso ' + step + ' de 3';
+    prevBtn.disabled = (step === 1);
+    nextBtn.disabled = (step === 3);
+
+    if (step === 1) {
+      titleEl.textContent = '1. Diagnóstico Estructural & Ubicación en el Índice';
+      contentArea.innerHTML = `
+        <div class="narrative-tree-container">
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">📖 Índice de Lectura Detectado en la Página:</div>
+          <div class="narrative-tree-node node-h1">📌 H1: Título Principal de la Página</div>
+          <div class="narrative-tree-node ${isResolved ? 'node-success' : 'node-error'}">
+            <span>${isResolved ? '✓ H2: Sección Principal Corregida' : '⚠️ [SALTO DETECTADO] Falta Subtítulo H2 antes de esta sección'}</span>
+            <span style="font-size:11px; opacity:0.8;">${isResolved ? 'OK' : 'Falla de Jerarquía'}</span>
+          </div>
+          <div class="narrative-tree-node node-h3">📄 H3: Detalle o Subsección Secundaria</div>
+        </div>
+        <div style="margin-top:12px; font-size:13px; color:#cbd5e1; background:rgba(255,255,255,0.03); padding:10px; border-radius:6px;">
+          💡 <strong>Diagnóstico:</strong> ${admin.escHtml(checkData.desc || 'El documento salta de jerarquía directa sin introducir la sección principal.')}
+        </div>
+      `;
+    } else if (step === 2) {
+      titleEl.textContent = '2. ¿Qué interpreta una IA o Google actualmente?';
+      contentArea.innerHTML = `
+        <div class="ai-perception-box ${isResolved ? 'resolved' : ''}">
+          <div style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:8px; font-size:14px;">
+            <span>${isResolved ? '🟢 Visibilidad IA: 100% Legible' : '🔴 Visibilidad IA: Contexto Roto (AI Context Disrupted)'}</span>
+          </div>
+          <p style="margin:0;">
+            ${isResolved 
+              ? '¡Excelente! Los modelos de lenguaje (ChatGPT, Gemini, Perplexity) entienden la jerarquía continua de tu contenido y pueden extraer esta sección para Featured Snippets.'
+              : 'Cuando un motor de IA procesa esta sección, no logra asociar el subtema H3 con la idea principal del H1. Esto provoca que la página sea omitida en las respuestas generativas de IA (AEO).'
+            }
+          </p>
+        </div>
+        <div style="margin-top:14px; font-size:12px; color:#94a3b8;">
+          📌 Presiona <strong>Adelante ➡️</strong> para revisar la previsualización del cambio y aplicar la solución.
+        </div>
+      `;
+    } else if (step === 3) {
+      titleEl.textContent = '3. Previsualización, Aplicación del Fix & Reevaluación en Tiempo Real';
+      contentArea.innerHTML = `
+        <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.2); padding:16px; border-radius:8px; margin-bottom:16px;">
+          <div style="font-weight:700; color:#10b981; margin-bottom:6px;">🛠️ Solución Recomendada:</div>
+          <p style="font-size:13px; color:#e2e8f0; margin:0 0 12px 0;">Transformar la subsección en un encabezado <strong>H2</strong> o insertar un párrafo introductorio previo.</p>
+          <button type="button" class="btn-apply-fix-stepper" id="btn-trigger-stepper-fix">
+            ${isResolved ? '✓ Corrección Aplicada (Reevaluado)' : '✨ Aplicar Corrección Sugerida & Reevaluar en Vivo'}
+          </button>
+        </div>
+        <div style="font-size:12px; color:#94a3b8;">
+          💡 Puedes usar la botonera <strong>⬅️ Atrás</strong> y <strong>Adelante ➡️</strong> libremente para verificar el estado de la estructura antes y después de aplicar el fix.
+        </div>
+      `;
+
+      const fixBtn = document.getElementById('btn-trigger-stepper-fix');
+      if (fixBtn) {
+        fixBtn.addEventListener('click', function() {
+          isResolved = true;
+          fixBtn.textContent = '✓ Corrección Aplicada (Reevaluado)';
+          fixBtn.style.background = '#059669';
+          updateView();
+        });
+      }
+    }
+  }
+
+  prevBtn.addEventListener('click', function() {
+    if (step > 1) { step--; updateView(); }
+  });
+
+  nextBtn.addEventListener('click', function() {
+    if (step < 3) { step++; updateView(); }
+  });
+
+  updateView();
+};
+

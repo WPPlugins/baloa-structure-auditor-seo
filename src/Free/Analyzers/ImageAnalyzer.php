@@ -15,7 +15,7 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
-use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -29,10 +29,13 @@ class ImageAnalyzer extends BaseAnalyzer {
      * @param string $html Raw HTML content.
      * @param string $url  Optional URL.
      * @param array  $context Optional context.
-     * @return array|ModuleResult
+     * @return array|AnalyzerResult
      */
-    public static function analyze( string $html, string $url = '', array $context = [] ): array|ModuleResult {
-        $dom  = self::load_dom( $html );
+    public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+        $dom  = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
         $data = self::collect_image_data( $dom );
 
         $checks  = self::run_all_checks( $data );
@@ -166,4 +169,8 @@ class ImageAnalyzer extends BaseAnalyzer {
         $name = pathinfo( $filename, PATHINFO_FILENAME );
         return (bool) preg_match( '/^(image|img|pic|photo|dsc|screenshot|capture|pantalla)[-_]?\d+$/i', $name );
     }
+
+	public function id(): string {
+		return 'images';
+	}
 }

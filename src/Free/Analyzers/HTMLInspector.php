@@ -26,13 +26,14 @@ class HTMLInspector extends BaseAnalyzer {
     /**
      * Main entry point.
      *
-     * @param string $html Raw HTML string.
-     * @param string $url  Optional URL.
-     * @param array  $context Optional context.
-     * @return array Standard module result via ScoringEngine::build_result().
+     * @param \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context
+     * @return \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult
      */
-    public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        $dom     = self::load_dom( $html );
+    public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        $html = $context->html;
+        $url = $context->url;
+        $context_array = $context->extra;
+        $dom     = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
         $xpath   = new \DOMXPath( $dom );
         $details = self::build_details( $dom, $xpath );
         $checks  = CheckPresenter::apply_en( self::run_checks( $details ) );
@@ -40,49 +41,24 @@ class HTMLInspector extends BaseAnalyzer {
         return ScoringEngine::build_result( $checks, $details );
     }
 
-    private static function count_tag( \DOMDocument $dom, string $tag ): int {
-        return $dom->getElementsByTagName( $tag )->length;
-    }
-
-    private static function get_texts( \DOMDocument $dom, string $tag ): array {
-        $nodes = $dom->getElementsByTagName( $tag );
-        $texts = [];
-        foreach ( $nodes as $node ) {
-            $texts[] = trim( $node->textContent );
-        }
-        return array_filter( $texts );
-    }
-
     private static function build_details( \DOMDocument $dom, \DOMXPath $xpath ): array {
         $tags    = [ 'body', 'header', 'main', 'footer', 'section', 'article', 'h1', 'h2', 'h3', 'p' ];
         $details = [];
 
         foreach ( $tags as $tag ) {
-            $count = self::count_tag( $dom, $tag );
+            $count = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::count_tag( $dom, $tag );
             $details[ $tag ] = [
                 'count' => $count,
                 'texts' => in_array( $tag, [ 'h1', 'h2', 'h3' ], true )
-                    ? array_values( self::get_texts( $dom, $tag ) )
+                    ? array_values( \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::get_texts( $dom, $tag ) )
                     : [],
             ];
         }
 
-        $details['heading_order'] = self::get_heading_order( $dom );
+        $details['heading_order'] = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::get_headings( $dom );
+        $details['narrative_context'] = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::get_narrative_context( $dom );
 
         return $details;
-    }
-
-    private static function get_heading_order( \DOMDocument $dom ): array {
-        $xpath    = new \DOMXPath( $dom );
-        $nodes    = $xpath->query( '//*[self::h1 or self::h2 or self::h3]' );
-        $headings = [];
-        foreach ( $nodes as $node ) {
-            $headings[] = [
-                'tag'  => $node->nodeName,
-                'text' => trim( $node->textContent ),
-            ];
-        }
-        return $headings;
     }
 
     /**
@@ -98,12 +74,28 @@ class HTMLInspector extends BaseAnalyzer {
             self::check_h1( $d ),
             self::check_heading_hierarchy( $d ),
             self::check_heading_order( $d ),
+            self::check_narrative_context( $d ),
             self::check_footer( $d ),
             self::check_main( $d ),
             self::check_semantic_tags( $d ),
             self::check_paragraphs( $d ),
             self::check_article_in_section( $d )
         );
+    }
+
+    private static function check_narrative_context( array $d ): array {
+        $nc = $d['narrative_context'] ?? [];
+        $checks = [];
+        if ( ! empty( $nc ) && ! ( $nc['has_intro'] ?? false ) ) {
+            $checks[] = [
+                'id' => 'narrative_intro_missing',
+                'severity' => 'warning',
+                'category' => 'seo',
+                'message' => 'Falta introducción y encuadre inicial antes de las subsecciones',
+                'recommendation' => 'Añade 1 o 2 párrafos introductorios al inicio para dar contexto a los motores de IA.',
+            ];
+        }
+        return $checks;
     }
 
     private static function check_body( array $d ): array {
@@ -212,5 +204,9 @@ class HTMLInspector extends BaseAnalyzer {
         }
 
         return $errors;
+    }
+
+    public function id(): string {
+        return 'html';
     }
 }

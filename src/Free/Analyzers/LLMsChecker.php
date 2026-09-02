@@ -15,7 +15,7 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 use BaloaStructureAuditorSEO\Core\Http;
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
-use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -36,13 +36,16 @@ class LLMsChecker extends BaseAnalyzer {
 		'cohere-ai'       => 'Cohere AI',
 	];
 
-	public static function analyze( string $html, string $url = '', array $context = [] ): array|ModuleResult {
-		return self::analyze_basic( $html, $url, $context );
+	public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+		return self::analyze_basic( $html, $url, $context_array );
 	}
 
-	public static function analyze_basic( string $html, string $url = '', array $context = [] ): ModuleResult {
+	public static function analyze_basic( string $html, string $url = '', array $context = [] ): AnalyzerResult {
 		$page_url = ! empty( $url ) ? $url : $html;
-		$base_url = self::get_base_url( $page_url );
+		$base_url = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::get_base_url( $page_url );
 		$checks  = [];
 		$details = [];
 
@@ -215,5 +218,9 @@ class LLMsChecker extends BaseAnalyzer {
 
 	private static function slug( string $text ): string {
 		return strtolower( preg_replace( '/[^a-z0-9]+/i', '_', $text ) );
+	}
+
+	public function id(): string {
+		return 'llms';
 	}
 }

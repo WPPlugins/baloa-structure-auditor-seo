@@ -4,8 +4,8 @@ Donate link:       https://paypal.me/brianbaloa
 Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
 Tested up to:      7.0
-Requires PHP:      8.1
-Stable tag:        2.8.0
+Requires PHP:      8.0
+Stable tag:        3.0.1
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -106,10 +106,26 @@ The plugin stores analysis results in WordPress transients (temporary cache) and
 Yes, but only for specific, transparent operations:
 1. Google PageSpeed API: When Core Web Vitals analysis is enabled, the target URL is sent to Google's public API to retrieve performance scores.
 2. Local AI Recommendations (TIP IA): By default, all recommendations from our three virtual experts (UI/UX, SEO-GEO-AEO, and WordPress Architect) are computed 100% LOCALLY on your server.
-3. Optional Cloud AI Services: If configured by the administrator, the plugin connects to OpenAI, Anthropic Claude, or Google Gemini to fetch dynamic recommendations, transmitting only the plain text of the post/page being analyzed.
+3. Optional Cloud AI Services: Baloa acts as an advanced orchestrator. It extracts, parses, and structures your site's DOM context. If configured by the administrator with a custom API key (BYOK - Bring Your Own Key), Baloa sends this highly contextualized prompt directly to OpenAI, Anthropic Claude, or Google Gemini. This ensures highest-quality semantic analysis while guaranteeing 100% privacy, as your data and keys never pass through our servers.
 4. Target URL Fetching: The plugin fetches the HTML of target URLs (using standard WordPress HTTP APIs) to audit and evaluate their structures locally.
 
 == Changelog ==
+
+= 3.0.1 =
+* Fix: Resolved JavaScript reference issue with module icon rendering (`window.baloa.icon`) that prevented detailed analysis results from displaying when selecting individual sidebar modules.
+* Enqueue: Added explicit `baloa-admin-icons` script dependency to ensure icon registry is loaded before module dashboard scripts.
+
+= 3.0.0 =
+* UI/UX Redesign: Introduced the Single Dynamic Screen Stepper Workflow for structural SEO audits with interactive forward/backward step controls.
+* Book Architecture Analysis: Upgraded HTMLInspector with the Semantic Narrative Structure engine (checking Intro Framing, Domain Context, and Core Answer AEO Blocks).
+* Interactive Re-evaluation: Live simulation of AI Perception and structure status upon applying fixes.
+
+= 2.9.0 =
+* Major Refactoring: Redesigned underlying architecture to be fully object-oriented and non-static (`AnalyzerInterface`).
+* Performance: Replaced synchronous analysis with full async background processing (`Action Scheduler` ready) using a rapid polling system.
+* Fetcher Optimization: Deprecated file_get_contents and curl fallbacks; all requests now exclusively use native, secure `wp_remote_get`.
+* Smart Caching: Added Transients-based caching layer for Auto-Fix checking, reducing DB footprint for optimized sites to zero.
+* Privacy & BYOK: Enhanced PRO settings UI to transparently highlight Bring-Your-Own-Key benefits and data safety during semantic audits.
 
 = 2.8.0 =
 * Completed the PRO analyzers suite: 100% of all analysis modules now have a Premium version.

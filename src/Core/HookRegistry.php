@@ -14,6 +14,7 @@ use BaloaStructureAuditorSEO\Admin\MetaBox;
 use BaloaStructureAuditorSEO\Admin\AdminPage;
 use BaloaStructureAuditorSEO\Ajax\Handlers;
 use BaloaStructureAuditorSEO\Api\RestController;
+use BaloaStructureAuditorSEO\Modules\ModuleRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -37,32 +38,19 @@ class HookRegistry {
         self::register_i18n();
     }
 
-    /**
-     * Delayed initialization of license, analyzers, and premium hooks
-     * to avoid race conditions with the Pro add-on load priority.
-     */
     public static function init_premium_and_analyzers(): void {
         self::initialize_licensing_and_analyzers();
 
+        // Boot self-contained vertical slice modules
+        if ( class_exists( ModuleRegistry::class ) ) {
+            ModuleRegistry::boot();
+        }
+
         // Register shared services (available in both Free and PRO)
         self::register_shared_services();
-
-        // Conditionally register premium features
-        $is_premium = Plugin::get_instance()->get_license()->is_premium();
-        if ( $is_premium ) {
-            self::register_cron();
-            self::register_autofix();
-            self::register_structural_fixer();
-            self::register_faq_schema();
-            
-            // Core Web Vitals RUM, AI crawler, and semantic schema hooks
-            self::register_pro_services();
-
-            // Premium AJAX Handlers
-            self::register_pro_ajax_handlers();
-
-            // Register dynamic menu filters for PRO
-            add_filter( 'baloa_structure_auditor_seo_dashboard_navigation', [ __CLASS__, 'add_pro_dashboard_navigation' ] );
+        
+        if ( class_exists( '\BaloaStructureAuditorSEO\Core\BackgroundProcess' ) ) {
+            \BaloaStructureAuditorSEO\Core\BackgroundProcess::boot();
         }
     }
 
@@ -81,9 +69,9 @@ class HookRegistry {
 
         // Register Free Analyzers
         if ( class_exists( \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::class ) ) {
-			\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'html', \BaloaStructureAuditorSEO\Free\Analyzers\HTMLInspector::class );
-			\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'keyword', \BaloaStructureAuditorSEO\Free\Analyzers\KeywordAnalyzer::class );
-			\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'metatags', \BaloaStructureAuditorSEO\Free\Analyzers\MetaTagsAnalyzer::class );
+            \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'html', \BaloaStructureAuditorSEO\Free\Analyzers\HTMLInspector::class );
+            \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'keyword', \BaloaStructureAuditorSEO\Free\Analyzers\KeywordAnalyzer::class );
+            \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'metatags', \BaloaStructureAuditorSEO\Free\Analyzers\MetaTagsAnalyzer::class );
             \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'schema', \BaloaStructureAuditorSEO\Free\Analyzers\SchemaChecker::class );
             \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'readability', \BaloaStructureAuditorSEO\Free\Analyzers\ReadabilityAnalyzer::class );
             \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'links', \BaloaStructureAuditorSEO\Free\Analyzers\LinksAnalyzer::class );
@@ -92,24 +80,9 @@ class HookRegistry {
             \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'geo', \BaloaStructureAuditorSEO\Free\Analyzers\GEOAnalyzer::class );
             \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'llms', \BaloaStructureAuditorSEO\Free\Analyzers\LLMsChecker::class );
             \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'eeat', \BaloaStructureAuditorSEO\Free\Analyzers\EEATAnalyzer::class );
-
-            // If Premium, register Pro Analyzers
-            $is_premium = Plugin::get_instance()->get_license()->is_premium();
-			if ( $is_premium ) {
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'html', \BaloaStructureAuditorSEO\Pro\Analyzers\HTMLInspector::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'metatags', \BaloaStructureAuditorSEO\Pro\Analyzers\MetaTagsAnalyzer::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'keyword', \BaloaStructureAuditorSEO\Pro\Analyzers\KeywordAnalyzer::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'schema', \BaloaStructureAuditorSEO\Pro\Analyzers\SchemaChecker::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'readability', \BaloaStructureAuditorSEO\Pro\Analyzers\ReadabilityAnalyzer::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'links', \BaloaStructureAuditorSEO\Pro\Analyzers\LinksAnalyzer::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'images', \BaloaStructureAuditorSEO\Pro\Analyzers\ImageAnalyzer::class );
-				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'aeo', \BaloaStructureAuditorSEO\Pro\Analyzers\AEOAnalyzer::class );
-                \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'llms', \BaloaStructureAuditorSEO\Pro\Analyzers\LLMsChecker::class );
-                \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'geo', \BaloaStructureAuditorSEO\Pro\Analyzers\GEOAnalyzer::class );
-                \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'entities', \BaloaStructureAuditorSEO\Pro\Analyzers\EntityAnalyzer::class );
-                \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'naturalness', \BaloaStructureAuditorSEO\Pro\Analyzers\NaturalnessAnalyzer::class );
-                \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'content_quality', \BaloaStructureAuditorSEO\Pro\Analyzers\ContentQualityAnalyzer::class );
-            }
+            
+            // Allow add-ons (like Pro version) to register their own analyzers
+            do_action( 'baloa_register_analyzers' );
         }
     }
 
@@ -160,32 +133,15 @@ class HookRegistry {
         } );
     }
 
-    /**
-     * Register services shared between Free and PRO.
-     */
-    private static function register_shared_services(): void {
-        add_action( 'plugins_loaded', function () {
-            if ( class_exists( \BaloaStructureAuditorSEO\Services\SchemaGeneratorService::class ) ) {
-                \BaloaStructureAuditorSEO\Services\SchemaGeneratorService::register_hooks();
-            }
-        }, 20 );
-    }
-
-    private static function register_cron(): void {
-        add_action( \BALOA_STRUCTURE_AUDITOR_SEO_CRON_HOOK, function () {
-            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\SchedulerService' ) ) {
-                return;
-            }
-            \BaloaStructureAuditorSEO\Pro\Services\SchedulerService::process_scheduled_posts();
-        } );
-    }
-
     private static function register_assets(): void {
         add_action( 'admin_enqueue_scripts', function ( string $hook ) {
             if ( ! class_exists( Plugin::class ) ) {
                 return;
             }
             Plugin::get_instance()->enqueue_admin_assets( $hook );
+            if ( class_exists( ModuleRegistry::class ) ) {
+                ModuleRegistry::enqueue_all_assets();
+            }
         } );
     }
 
@@ -198,104 +154,16 @@ class HookRegistry {
         } );
     }
 
-    private static function register_autofix(): void {
-        add_action( 'plugins_loaded', function () {
-            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\AutoFixService' ) ) {
-                return;
-            }
-            \BaloaStructureAuditorSEO\Pro\Services\AutoFixService::register_hooks();
-        }, 20 );
-    }
-
-    private static function register_structural_fixer(): void {
-        add_action( 'plugins_loaded', function () {
-            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\StructuralFixerService' ) ) {
-                return;
-            }
-            \BaloaStructureAuditorSEO\Pro\Services\StructuralFixerService::register_hooks();
-        }, 20 );
-    }
-
-    private static function register_faq_schema(): void {
-        add_action( 'plugins_loaded', function () {
-            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\FAQSchemaService' ) ) {
-                return;
-            }
-            \BaloaStructureAuditorSEO\Pro\Services\FAQSchemaService::register_hooks();
-        }, 20 );
-    }
-
-    private static function register_pro_services(): void {
-        add_action( 'plugins_loaded', function () {
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Services\AIControlService::class ) ) {
-                \BaloaStructureAuditorSEO\Pro\Services\AIControlService::register_hooks();
-            }
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Services\TelemetryService::class ) ) {
-                \BaloaStructureAuditorSEO\Pro\Services\TelemetryService::register_hooks();
-            }
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Services\CompetitorGapService::class ) ) {
-                \BaloaStructureAuditorSEO\Pro\Services\CompetitorGapService::register_hooks();
-            }
-        }, 20 );
-    }
-
     /**
-     * Dynamically inject PRO dashboard navigation items in the proper order.
+     * Register services shared between Free and PRO.
      */
-    public static function add_pro_dashboard_navigation( array $nav_items ): array {
-        $new_nav = [];
-        foreach ( $nav_items as $key => $item ) {
-            $new_nav[ $key ] = $item;
-            if ( 'resumen' === $key ) {
-                $new_nav['sitemap'] = [
-                    'label' => __( 'Explorar Sitio', 'baloa-structure-auditor-seo' ),
-                    'icon'  => 'map',
-                ];
-            }
-            if ( 'eeat' === $key ) {
-                $new_nav['entities'] = [
-                    'label'     => __( 'Autoridad Temática', 'baloa-structure-auditor-seo' ),
-                    'icon'      => 'git-fork',
-                    'has_score' => true,
-                ];
-                $new_nav['competitors'] = [
-                    'label' => __( 'Comparar Sitios', 'baloa-structure-auditor-seo' ),
-                    'icon'  => 'users',
-                ];
-            }
-        }
-
-        return $new_nav;
-    }
-
-    private static function register_pro_ajax_handlers(): void {
+    private static function register_shared_services(): void {
         add_action( 'plugins_loaded', function () {
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class ) ) {
-                $priority = 10;
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_history', [ \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class, 'get_history' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_ai_recommendations', [ \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class, 'get_ai_recommendations' ], $priority );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_save_ai_provider', [ \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class, 'save_ai_provider' ] );
-            }
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class ) ) {
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_autofix_info', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'autofix_info' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_execute_autofix', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'execute_autofix' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_applied_fixes', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'get_applied_fixes' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_revert_single_fix', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'revert_single_fix' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_revert_all_fixes', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'revert_all_fixes' ] );
-            }
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class ) ) {
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_batch_create', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'batch_create' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_batch_analyze_url', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'batch_analyze_url' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_batch_status', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'batch_status' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_export_batch_csv', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'export_batch_csv' ] );
-            }
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\CompetitorHandlers::class ) ) {
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_competitor_gap', [ \BaloaStructureAuditorSEO\Pro\Ajax\CompetitorHandlers::class, 'analyze_competitors' ] );
-            }
-            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class ) ) {
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_export_report', [ \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class, 'export_report' ] );
-                add_action( 'wp_ajax_baloa_structure_auditor_seo_generate_action_plan', [ \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class, 'generate_action_plan' ] );
+            if ( class_exists( \BaloaStructureAuditorSEO\Services\SchemaGeneratorService::class ) ) {
+                \BaloaStructureAuditorSEO\Services\SchemaGeneratorService::register_hooks();
             }
         }, 20 );
     }
+
+
 }

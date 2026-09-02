@@ -21,6 +21,7 @@ class Handlers {
     public static function register_hooks(): void {
         // Single URL Analysis
         add_action( 'wp_ajax_baloa_structure_auditor_seo_analyze', [ AnalysisHandlers::class, 'analyze_url' ] );
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_check_analysis_task', [ AnalysisHandlers::class, 'check_analysis_task' ] );
         add_action( 'wp_ajax_baloa_structure_auditor_seo_fetch_sitemap', [ AnalysisHandlers::class, 'fetch_sitemap' ] );
         add_action( 'wp_ajax_baloa_structure_auditor_seo_discover_resources', [ AnalysisHandlers::class, 'discover_resources' ] );
 

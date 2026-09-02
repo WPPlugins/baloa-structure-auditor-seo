@@ -31,8 +31,11 @@ class SchemaChecker extends BaseAnalyzer {
      * @param array  $context Optional context.
      * @return array Standard module result via ScoringEngine::build_result().
      */
-    public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        $dom = self::load_dom( $html );
+    public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+        $dom = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
 
         $json_ld   = self::extract_json_ld( $dom );
         $microdata = self::detect_microdata( $dom );
@@ -189,4 +192,8 @@ class SchemaChecker extends BaseAnalyzer {
 
         return $map[ $type ] ?? [ 'name' ];
     }
+
+	public function id(): string {
+		return 'schema';
+	}
 }

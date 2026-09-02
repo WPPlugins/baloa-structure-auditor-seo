@@ -125,7 +125,7 @@ class Plugin {
     }
 
     private static function enqueue_dashboard_scripts( bool $is_premium ): void {
-        $deps = [ 'baloa-structure-auditor-seo-admin' ];
+        $deps = [ 'baloa-structure-auditor-seo-admin', 'baloa-admin-icons' ];
         foreach ( [ 'baloa-admin-dashboard', 'baloa-admin-problems', 'baloa-admin-module', 'baloa-admin-optimizer', 'baloa-admin-sitemap', 'baloa-admin-social' ] as $handle ) {
             $file = str_replace( 'baloa-', '', $handle );
             self::enqueue_script( $handle, $file . '.js', $deps );

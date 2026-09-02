@@ -15,6 +15,8 @@ use BaloaStructureAuditorSEO\Core\AnalyzerRegistry;
 use BaloaStructureAuditorSEO\Core\Plugin;
 use BaloaStructureAuditorSEO\Core\Hooks;
 use BaloaStructureAuditorSEO\Core\DTO\AnalysisResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalysisContext;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -54,10 +56,14 @@ class AnalysisService {
 
 	private static function run_all_analyzers( string $html, string $url, string $keyword, string $api_key ): array {
 		$raw_results = self::run_core_web_vitals( $url, $api_key );
+        $context = new AnalysisContext( $html, $url, [ 'keyword' => $keyword ] );
 
 		foreach ( AnalyzerRegistry::get_all() as $key => $class_name ) {
 			try {
-				$raw_results[ $key ] = $class_name::analyze( $html, $url, [ 'keyword' => $keyword ] );
+                $analyzer = AnalyzerRegistry::get( $key );
+                if ( $analyzer ) {
+				    $raw_results[ $key ] = $analyzer->analyze( $context );
+                }
 			} catch ( \Throwable $e ) {
 				\BaloaStructureAuditorSEO\Core\Logger::error( sprintf( 'Failed running analyzer %s: %s', $key, $e->getMessage() ) );
 				$raw_results[ $key ] = [ 'error' => $e->getMessage(), 'skipped' => true ];
@@ -76,12 +82,13 @@ class AnalysisService {
             return [ 'cwv' => $default, 'cwv_mobile' => $default, 'cwv_desktop' => $default ];
         }
 
-        $is_premium = Plugin::get_instance()->get_license()->is_premium();
-        if ( $is_premium && class_exists( '\BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals' ) ) {
-            $cwv_both = \BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals::analyze_both( $url, $api_key );
-        } elseif ( class_exists( '\BaloaStructureAuditorSEO\Free\Analyzers\CoreWebVitals' ) ) {
+        // Default to Free analyzer if present
+        if ( class_exists( '\BaloaStructureAuditorSEO\Free\Analyzers\CoreWebVitals' ) ) {
             $cwv_both = \BaloaStructureAuditorSEO\Free\Analyzers\CoreWebVitals::analyze_both( $url, $api_key );
         }
+
+        // Allow Pro or other add-ons to override CWV analysis
+        $cwv_both = apply_filters( 'baloa_core_web_vitals', $cwv_both, $url, $api_key );
 
         return [ 'cwv' => $cwv_both['mobile'], 'cwv_mobile' => $cwv_both['mobile'], 'cwv_desktop' => $cwv_both['desktop'] ];
     }
@@ -94,7 +101,7 @@ class AnalysisService {
             $val = $raw_results[ $mod_key ] ?? null;
             if ( null === $val ) {
                 $results[ $mod_key ] = null;
-            } elseif ( $val instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult ) {
+            } elseif ( $val instanceof \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult ) {
                 $results[ $mod_key ] = self::apply_resolved_checks( $val, $url );
             } elseif ( is_array( $val ) ) {
                 $results[ $mod_key ] = self::apply_resolved_checks( self::array_to_module_result( $val ), $url );
@@ -137,21 +144,21 @@ class AnalysisService {
     }
 
     /**
-     * Convert array result from analyzer to ModuleResult DTO.
+     * Convert array result from analyzer to AnalyzerResult DTO.
      *
-     * @param array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult $array Result array from analyzer.
-     * @return \BaloaStructureAuditorSEO\Core\DTO\ModuleResult
+     * @param array|\BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult $data Result array from analyzer.
+     * @return \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult
      */
-    private static function array_to_module_result( mixed $data ): \BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        if ( $data instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult ) {
+    private static function array_to_module_result( mixed $data ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        if ( $data instanceof \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult ) {
             return $data;
         }
 
         if ( ! is_array( $data ) ) {
-            return \BaloaStructureAuditorSEO\Core\DTO\ModuleResult::error( 'Invalid result data: expected array or ModuleResult' );
+            return \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult::error( 'Invalid result data: expected array or AnalyzerResult' );
         }
 
-        return new \BaloaStructureAuditorSEO\Core\DTO\ModuleResult(
+        return new \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult(
             score: (int) ( $data['score'] ?? 0 ),
             checks: (array) ( $data['checks'] ?? [] ),
             issues: (array) ( $data['issues'] ?? [] ),
@@ -166,11 +173,11 @@ class AnalysisService {
     /**
      * Apply resolved check overrides dynamically.
      *
-     * @param \BaloaStructureAuditorSEO\Core\DTO\ModuleResult $module_result Original module result.
+     * @param \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult $module_result Original module result.
      * @param string                       $url           The analyzed URL.
-     * @return \BaloaStructureAuditorSEO\Core\DTO\ModuleResult Modified module result.
+     * @return \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult Modified module result.
      */
-    private static function apply_resolved_checks( \BaloaStructureAuditorSEO\Core\DTO\ModuleResult $module_result, string $url ): \BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
+    private static function apply_resolved_checks( \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult $module_result, string $url ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
         if ( $module_result->skipped || $module_result->error !== null ) {
             return $module_result;
         }
@@ -178,10 +185,9 @@ class AnalysisService {
         $checks = $module_result->checks;
         $modified = false;
 
-        if ( class_exists( '\BaloaStructureAuditorSEO\Pro\Services\AutoFixService' ) ) {
-            foreach ( $checks as &$check ) {
-                $check_id = $check['id'] ?? '';
-                if ( ! empty( $check_id ) && \BaloaStructureAuditorSEO\Pro\Services\AutoFixService::is_check_resolved( $url, $check_id ) ) {
+        foreach ( $checks as &$check ) {
+            $check_id = $check['id'] ?? '';
+            if ( ! empty( $check_id ) && apply_filters( 'baloa_is_check_resolved', false, $url, $check_id ) ) {
                     if ( isset( $check['severity'] ) && $check['severity'] !== 'pass' ) {
                         $check['severity'] = 'pass';
                         if ( isset( $check['message'] ) ) {
@@ -192,7 +198,6 @@ class AnalysisService {
                 }
             }
             unset( $check );
-        }
 
         if ( $modified ) {
             return \BaloaStructureAuditorSEO\Core\ScoringEngine::build_result( $checks, $module_result->details );
@@ -213,7 +218,7 @@ class AnalysisService {
         }
         $src = self::array_to_module_result( $raw_results[ $source_key ] );
         $dst = self::array_to_module_result( $raw_results[ $dest_key ] ?? [] );
-        $raw_results[ $dest_key ] = new \BaloaStructureAuditorSEO\Core\DTO\ModuleResult(
+        $raw_results[ $dest_key ] = new \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult(
             score: $score_fn( $dst->score, $src->score ),
             checks: array_merge( $dst->checks, $src->checks ),
             issues: array_merge( $dst->issues, $src->issues ),

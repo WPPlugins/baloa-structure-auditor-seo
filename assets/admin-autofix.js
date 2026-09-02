@@ -265,7 +265,15 @@ if (typeof window.BALOA_Admin !== 'undefined') {
             autogenBtn.style.display = 'none';
           }
         } else if (body) {
-          body.innerHTML = '<p style="color:red;">' + (res.data.message || 'Error desconocido') + '</p>';
+          let msg = 'Error desconocido';
+          if (res && res.data && res.data.message) {
+            msg = res.data.message;
+          }
+          body.innerHTML = '<p style="color:red;">' + msg + '</p>';
+        }
+      }).catch(err => {
+        if (body) {
+          body.innerHTML = '<p style="color:red;">Error de conexión o respuesta inválida del servidor.</p>';
         }
       });
     }

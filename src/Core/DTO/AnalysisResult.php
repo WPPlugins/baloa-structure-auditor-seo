@@ -10,48 +10,48 @@ declare(strict_types=1);
 
 namespace BaloaStructureAuditorSEO\Core\DTO;
 
-use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-readonly class AnalysisResult {
+class AnalysisResult {
 
 	public string $url;
 	public int $globalScore;
-	public ?ModuleResult $html;
-	public ?ModuleResult $keyword;
-	public ?ModuleResult $eeat;
-	public ?ModuleResult $schema;
-	public ?ModuleResult $readability;
-	public ?ModuleResult $metatags;
-	public ?ModuleResult $llms;
-	public ?ModuleResult $aeo;
-	public ?ModuleResult $geo;
-	public ?ModuleResult $cwv;
-	public ?ModuleResult $cwvMobile;
-	public ?ModuleResult $cwvDesktop;
-	public ?ModuleResult $links;
-	public ?ModuleResult $images;
+	public ?AnalyzerResult $html;
+	public ?AnalyzerResult $keyword;
+	public ?AnalyzerResult $eeat;
+	public ?AnalyzerResult $schema;
+	public ?AnalyzerResult $readability;
+	public ?AnalyzerResult $metatags;
+	public ?AnalyzerResult $llms;
+	public ?AnalyzerResult $aeo;
+	public ?AnalyzerResult $geo;
+	public ?AnalyzerResult $cwv;
+	public ?AnalyzerResult $cwvMobile;
+	public ?AnalyzerResult $cwvDesktop;
+	public ?AnalyzerResult $links;
+	public ?AnalyzerResult $images;
 	public string $strategy;
 	public int $analyzedAt;
 
 	public function __construct(
 		string $url,
 		int $globalScore,
-		?ModuleResult $html,
-		?ModuleResult $keyword,
-		?ModuleResult $eeat,
-		?ModuleResult $schema,
-		?ModuleResult $readability,
-		?ModuleResult $metatags,
-		?ModuleResult $llms,
-		?ModuleResult $aeo,
-		?ModuleResult $geo,
-		?ModuleResult $cwv,
-		?ModuleResult $cwvMobile,
-		?ModuleResult $cwvDesktop,
-		?ModuleResult $links,
-		?ModuleResult $images,
+		?AnalyzerResult $html,
+		?AnalyzerResult $keyword,
+		?AnalyzerResult $eeat,
+		?AnalyzerResult $schema,
+		?AnalyzerResult $readability,
+		?AnalyzerResult $metatags,
+		?AnalyzerResult $llms,
+		?AnalyzerResult $aeo,
+		?AnalyzerResult $geo,
+		?AnalyzerResult $cwv,
+		?AnalyzerResult $cwvMobile,
+		?AnalyzerResult $cwvDesktop,
+		?AnalyzerResult $links,
+		?AnalyzerResult $images,
 		string $strategy,
 		int $analyzedAt
 	) {
@@ -145,20 +145,20 @@ readonly class AnalysisResult {
 		return new self(
 			url:         $data['url'] ?? '',
 			globalScore: $data['global_score'] ?? 0,
-			html:        isset( $data['html'] ) ? ModuleResult::fromArray( $data['html'] ) : null,
-			keyword:     isset( $data['keyword'] ) ? ModuleResult::fromArray( $data['keyword'] ) : null,
-			eeat:        isset( $data['eeat'] ) ? ModuleResult::fromArray( $data['eeat'] ) : null,
-            schema:      isset( $data['schema'] ) ? ModuleResult::fromArray( $data['schema'] ) : null,
-            readability: isset( $data['readability'] ) ? ModuleResult::fromArray( $data['readability'] ) : null,
-            metatags:    isset( $data['metatags'] ) ? ModuleResult::fromArray( $data['metatags'] ) : null,
-            llms:        isset( $data['llms'] ) ? ModuleResult::fromArray( $data['llms'] ) : null,
-            aeo:         isset( $data['aeo'] ) ? ModuleResult::fromArray( $data['aeo'] ) : null,
-            geo:         isset( $data['geo'] ) ? ModuleResult::fromArray( $data['geo'] ) : null,
-            cwv:         isset( $data['cwv'] ) ? ModuleResult::fromArray( $data['cwv'] ) : null,
-            cwvMobile:   isset( $data['cwv_mobile'] ) ? ModuleResult::fromArray( $data['cwv_mobile'] ) : null,
-            cwvDesktop:  isset( $data['cwv_desktop'] ) ? ModuleResult::fromArray( $data['cwv_desktop'] ) : null,
-            links:       isset( $data['links'] ) ? ModuleResult::fromArray( $data['links'] ) : null,
-            images:      isset( $data['images'] ) ? ModuleResult::fromArray( $data['images'] ) : null,
+			html:        isset( $data['html'] ) ? AnalyzerResult::fromArray( $data['html'] ) : null,
+			keyword:     isset( $data['keyword'] ) ? AnalyzerResult::fromArray( $data['keyword'] ) : null,
+			eeat:        isset( $data['eeat'] ) ? AnalyzerResult::fromArray( $data['eeat'] ) : null,
+            schema:      isset( $data['schema'] ) ? AnalyzerResult::fromArray( $data['schema'] ) : null,
+            readability: isset( $data['readability'] ) ? AnalyzerResult::fromArray( $data['readability'] ) : null,
+            metatags:    isset( $data['metatags'] ) ? AnalyzerResult::fromArray( $data['metatags'] ) : null,
+            llms:        isset( $data['llms'] ) ? AnalyzerResult::fromArray( $data['llms'] ) : null,
+            aeo:         isset( $data['aeo'] ) ? AnalyzerResult::fromArray( $data['aeo'] ) : null,
+            geo:         isset( $data['geo'] ) ? AnalyzerResult::fromArray( $data['geo'] ) : null,
+            cwv:         isset( $data['cwv'] ) ? AnalyzerResult::fromArray( $data['cwv'] ) : null,
+            cwvMobile:   isset( $data['cwv_mobile'] ) ? AnalyzerResult::fromArray( $data['cwv_mobile'] ) : null,
+            cwvDesktop:  isset( $data['cwv_desktop'] ) ? AnalyzerResult::fromArray( $data['cwv_desktop'] ) : null,
+            links:       isset( $data['links'] ) ? AnalyzerResult::fromArray( $data['links'] ) : null,
+            images:      isset( $data['images'] ) ? AnalyzerResult::fromArray( $data['images'] ) : null,
             strategy:    $data['strategy'] ?? 'direct',
             analyzedAt:  $data['analyzed_at'] ?? time(),
         );

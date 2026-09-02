@@ -28,10 +28,22 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
   <?php
   // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
   $bsa_nav_items = \BaloaStructureAuditorSEO\Admin\AdminPage::get_dashboard_navigation();
-  // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+  $bsa_pillars = [
+      'resumen' => __( '1. Resumen & Plan', 'baloa-structure-auditor-seo' ),
+      'html'    => __( '2. SEO On-Page', 'baloa-structure-auditor-seo' ),
+      'aeo'     => __( '3. Visibilidad IA', 'baloa-structure-auditor-seo' ),
+      'cwv'     => __( '4. Rendimiento & UX', 'baloa-structure-auditor-seo' ),
+  ];
+
   foreach ( $bsa_nav_items as $key => $item ) :
+      if ( isset( $bsa_pillars[ $key ] ) ) :
+          ?>
+          <div class="nav-pillar-header"><?php echo esc_html( $bsa_pillars[ $key ] ); ?></div>
+          <?php
+      endif;
       ?>
-      <a class="nav-item" :class="{ active: state.activeModule === '<?php echo esc_attr( $key ); ?>' }" href="#"        @click.prevent="setModule('<?php echo esc_attr( $key ); ?>')" data-module="<?php echo esc_attr( $key ); ?>"<?php if ( ! empty( $item['style'] ) ) : ?> style="<?php echo esc_attr( $item['style'] ); ?>"<?php endif; ?>>
+      <a class="nav-item" :class="{ active: state.activeModule === '<?php echo esc_attr( $key ); ?>' }" href="#" @click.prevent="setModule('<?php echo esc_attr( $key ); ?>')" data-module="<?php echo esc_attr( $key ); ?>"<?php if ( ! empty( $item['style'] ) ) : ?> style="<?php echo esc_attr( $item['style'] ); ?>"<?php endif; ?>>
           <span class="nav-left">
                <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( $item['icon'], [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> 
               <?php echo esc_html( $item['label'] ); ?>
@@ -57,36 +69,38 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
     <div class="url-input-wrap">
       <div class="baloa-scope-dropdown" @click.away="scopeOpen = false">
         <button type="button" id="baloa-scope-btn" class="scope-dropdown-trigger" aria-haspopup="true" :aria-expanded="scopeOpen ? 'true' : 'false'" @click="scopeOpen = !scopeOpen">
-          <span class="scope-icon" x-text="state.currentScanScope === 'single' ? '📄' : (state.currentScanScope === 'sitemap' ? '🌐' : (state.currentScanScope === 'posts' ? '📝' : '📑'))">📄</span>
+          <span class="scope-icon-wrap">
+            <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-text', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+          </span>
           <span class="scope-text" x-text="state.currentScanScope === 'single' ? '<?php echo esc_js( __( 'Esta página', 'baloa-structure-auditor-seo' ) ); ?>' : (state.currentScanScope === 'sitemap' ? '<?php echo esc_js( __( 'Sitio completo', 'baloa-structure-auditor-seo' ) ); ?>' : (state.currentScanScope === 'posts' ? '<?php echo esc_js( __( 'Últimos posts', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Últimas páginas', 'baloa-structure-auditor-seo' ) ); ?>'))"><?php echo esc_html__( 'Esta página', 'baloa-structure-auditor-seo' ); ?></span>
-          <span class="scope-arrow">▼</span>
+          <span class="scope-arrow"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'chevron-down', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
         </button>
-        <div id="baloa-scope-menu" class="scope-dropdown-menu" x-show="scopeOpen" style="display: none;">
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'single' }" @click="setScope('single', '📄', '<?php echo esc_js( __( 'Esta página', 'baloa-structure-auditor-seo' ) ); ?>')">
-            <span class="item-icon">📄</span>
+        <div id="baloa-scope-menu" class="scope-dropdown-menu" x-show="scopeOpen" style="display: none;" role="menu">
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'single' }" @click="setScope('single', '', '<?php echo esc_js( __( 'Esta página', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
+            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-text', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <div class="item-details">
               <strong><?php echo esc_html__( 'Esta página', 'baloa-structure-auditor-seo' ); ?></strong>
               <span><?php echo esc_html__( 'Analiza solo la URL especificada', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
           </div>
           <?php if ( $bsa_is_premium ) : ?>
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'sitemap' }" @click="setScope('sitemap', '🌐', '<?php echo esc_js( __( 'Sitio completo', 'baloa-structure-auditor-seo' ) ); ?>')">
-            <span class="item-icon">🌐</span>
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'sitemap' }" @click="setScope('sitemap', '', '<?php echo esc_js( __( 'Sitio completo', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
+            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'globe', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <div class="item-details">
               <strong><?php echo esc_html__( 'Sitio completo', 'baloa-structure-auditor-seo' ); ?></strong>
-              <span><?php echo esc_html__( 'Escanea todas las páginas del sitemap.xml ⏳', 'baloa-structure-auditor-seo' ); ?></span>
+              <span><?php echo esc_html__( 'Escanea todas las páginas del sitemap.xml', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
           </div>
           <?php endif; ?>
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'posts' }" @click="setScope('posts', '📝', '<?php echo esc_js( __( 'Últimos posts', 'baloa-structure-auditor-seo' ) ); ?>')">
-            <span class="item-icon">📝</span>
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'posts' }" @click="setScope('posts', '', '<?php echo esc_js( __( 'Últimos posts', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
+            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'clipboard-list', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <div class="item-details">
               <strong><?php echo esc_html__( 'Últimos posts', 'baloa-structure-auditor-seo' ); ?></strong>
               <span><?php echo esc_html__( 'Analiza las últimas 20 entradas locales', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
           </div>
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'pages' }" @click="setScope('pages', '📑', '<?php echo esc_js( __( 'Últimas páginas', 'baloa-structure-auditor-seo' ) ); ?>')">
-            <span class="item-icon">📑</span>
+          <div class="scope-item" :class="{ active: state.currentScanScope === 'pages' }" @click="setScope('pages', '', '<?php echo esc_js( __( 'Últimas páginas', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
+            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layers', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <div class="item-details">
               <strong><?php echo esc_html__( 'Últimas páginas', 'baloa-structure-auditor-seo' ); ?></strong>
               <span><?php echo esc_html__( 'Analiza las últimas 20 páginas estáticas', 'baloa-structure-auditor-seo' ); ?></span>
@@ -94,35 +108,35 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           </div>
         </div>
       </div>
-      <input id="baloa-url-input" class="url-input" type="url" value="" placeholder="<?php echo esc_attr__( 'https://tudominio.com/slug/', 'baloa-structure-auditor-seo' ); ?>" />
+      <input id="baloa-url-input" class="url-input" type="url" value="" placeholder="<?php echo esc_attr__( 'https://tudominio.com/slug/', 'baloa-structure-auditor-seo' ); ?>" aria-label="<?php echo esc_attr__( 'URL a analizar', 'baloa-structure-auditor-seo' ); ?>" />
     </div>
     <button id="baloa-analyze-btn-dash" class="btn btn-primary" type="button" @click="triggerAnalysis"><?php echo esc_html__( 'Analizar', 'baloa-structure-auditor-seo' ); ?></button>
     <span id="baloa-last-analyzed" class="topbar-meta"></span>
     
     <?php if ( $bsa_is_premium ) : ?>
     <!-- Premium Export Dropdown -->
-    <div class="baloa-export-dropdown-container" style="position: relative; display: inline-block;">
-      <button type="button" class="btn btn-secondary" id="baloa-export-btn" disabled style="display: inline-flex; align-items: center; gap: 6px;">
-        <span>⬆ <?php echo esc_html__( 'Exportar', 'baloa-structure-auditor-seo' ); ?></span>
-        <span class="dropdown-caret" style="font-size: 9px; opacity: 0.7;">▼</span>
+    <div class="baloa-export-dropdown-container">
+      <button type="button" class="btn btn-secondary baloa-export-btn" id="baloa-export-btn" disabled>
+        <span><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'download', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'Exportar', 'baloa-structure-auditor-seo' ); ?></span>
+        <span class="dropdown-caret"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'chevron-down', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
       </button>
-      <div class="baloa-dropdown-menu" id="baloa-export-menu" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 1000; min-width: 220px;">
-        <div class="baloa-dropdown-item" data-format="print">
-          <span class="item-icon">📄</span>
+      <div class="baloa-dropdown-menu baloa-dropdown-menu-styled" id="baloa-export-menu" style="display: none;" role="menu">
+        <div class="baloa-dropdown-item" data-format="print" role="menuitem">
+          <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'printer', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
           <div class="item-desc">
             <strong><?php echo esc_html__( 'Imprimir / Guardar PDF', 'baloa-structure-auditor-seo' ); ?></strong>
             <span><?php echo esc_html__( 'Genera vista y abre impresión', 'baloa-structure-auditor-seo' ); ?></span>
           </div>
         </div>
-        <div class="baloa-dropdown-item" data-format="html">
-          <span class="item-icon">🌐</span>
+        <div class="baloa-dropdown-item" data-format="html" role="menuitem">
+          <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-code', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
           <div class="item-desc">
             <strong><?php echo esc_html__( 'HTML Interactivo', 'baloa-structure-auditor-seo' ); ?></strong>
             <span><?php echo esc_html__( 'Descarga el reporte completo', 'baloa-structure-auditor-seo' ); ?></span>
           </div>
         </div>
-        <div class="baloa-dropdown-item" data-format="action_plan">
-          <span class="item-icon">⚡</span>
+        <div class="baloa-dropdown-item" data-format="action_plan" role="menuitem">
+          <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'zap', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
           <div class="item-desc">
             <strong><?php echo esc_html__( 'Plan de Acción (PDF)', 'baloa-structure-auditor-seo' ); ?></strong>
             <span><?php echo esc_html__( 'Soluciones paso a paso', 'baloa-structure-auditor-seo' ); ?></span>
@@ -606,12 +620,22 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
         ?>
         <div class="ai-provider-selector-wrap" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px; display:flex; align-items:center; gap:8px;">
           <span style="font-size: 12px; font-weight:700; color:var(--text-secondary);"><?php echo esc_html__( 'Motor Activo:', 'baloa-structure-auditor-seo' ); ?></span>
-          <select id="baloa-ai-provider-select" style="background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border); border-radius:4px; padding:4px 8px; font-size:12px; cursor:pointer; font-weight:600;">
-            <option value="default" <?php selected( $active_prov, 'default' ); ?>>🤖 <?php echo esc_html__( 'BSA Expert Engine (Local)', 'baloa-structure-auditor-seo' ); ?></option>
-            <option value="openai" <?php selected( $active_prov, 'openai' ); ?> <?php disabled( $openai_key, false ); ?>>🔮 OpenAI GPT-4o <?php if ( ! $openai_key ) : ?>(<?php echo esc_html__( 'API Key Requerida', 'baloa-structure-auditor-seo' ); ?>)<?php endif; ?></option>
-            <option value="gemini" <?php selected( $active_prov, 'gemini' ); ?> <?php disabled( $gemini_key, false ); ?>>♊ Google Gemini 1.5 Pro <?php if ( ! $gemini_key ) : ?>(<?php echo esc_html__( 'API Key Requerida', 'baloa-structure-auditor-seo' ); ?>)<?php endif; ?></option>
-            <option value="claude" <?php selected( $active_prov, 'claude' ); ?> <?php disabled( $claude_key, false ); ?>>🦉 Anthropic Claude 3.5 Sonnet <?php if ( ! $claude_key ) : ?>(<?php echo esc_html__( 'API Key Requerida', 'baloa-structure-auditor-seo' ); ?>)<?php endif; ?></option>
-          </select>
+                   <select name="baloa_structure_auditor_seo_options[ai_provider]" class="baloa-input" id="baloa-ai-provider-select">
+                    <option value="default" <?php selected( $active_prov, 'default' ); ?>><?php echo esc_html__( 'Ninguno (Análisis Heurístico Local)', 'baloa-structure-auditor-seo' ); ?></option>
+                    <option value="openai" <?php selected( $active_prov, 'openai' ); ?> <?php disabled( $openai_key, false ); ?>>🧠 OpenAI GPT-4o <?php if ( ! $openai_key ) : ?>(<?php echo esc_html__( 'API Key Requerida', 'baloa-structure-auditor-seo' ); ?>)<?php endif; ?></option>
+                    <option value="claude" <?php selected( $active_prov, 'claude' ); ?> <?php disabled( $claude_key, false ); ?>>🧠 Anthropic Claude 3.5 <?php if ( ! $claude_key ) : ?>(<?php echo esc_html__( 'API Key Requerida', 'baloa-structure-auditor-seo' ); ?>)<?php endif; ?></option>
+                    <option value="gemini" <?php selected( $active_prov, 'gemini' ); ?> <?php disabled( $gemini_key, false ); ?>>♊ Google Gemini 1.5 Pro <?php if ( ! $gemini_key ) : ?>(<?php echo esc_html__( 'API Key Requerida', 'baloa-structure-auditor-seo' ); ?>)<?php endif; ?></option>
+                </select>
+                <div style="margin-top: 15px; padding: 12px; background: rgba(59, 130, 246, 0.05); border-left: 3px solid #3b82f6; border-radius: 4px;">
+                    <p style="margin:0 0 8px; font-weight: 500; font-size: 13px;">🔒 Privacidad Total y Modelo BYOK (Trae tu propia Key)</p>
+                    <p style="margin:0; font-size: 12px; color: var(--text-muted);">
+                        Baloa hace el trabajo duro: lee tu código, entiende la estructura y construye un contexto avanzado. Al usar tu propia API Key, <strong>Baloa envía la información directamente al proveedor de IA</strong> sin pasar por servidores intermedios. Tus claves y los datos de tu sitio están 100% seguros y privados.<br><br>
+                        <em>¿No tienes tu clave?</em> Aprende cómo obtenerlas en nuestra documentación oficial:<br>
+                        <a href="https://baloa.site/docs/seo/openai-key" target="_blank" rel="noopener">Obtener clave OpenAI</a> | 
+                        <a href="https://baloa.site/docs/seo/claude-key" target="_blank" rel="noopener">Obtener clave Claude</a> | 
+                        <a href="https://baloa.site/docs/seo/gemini-key" target="_blank" rel="noopener">Obtener clave Gemini</a>
+                    </p>
+                </div>
         </div>
         <?php endif; ?>
       </div>

@@ -16,7 +16,7 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
-use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,18 +24,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class KeywordAnalyzer extends BaseAnalyzer {
 
-	public static function analyze( string $html, string $url = '', array $context = [] ): array|ModuleResult {
-		return self::analyze_basic( $html, $url, $context );
+	public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+		return self::analyze_basic( $html, $url, $context_array );
 	}
 
-	public static function analyze_basic( string $html, string $url = '', array $context = [] ): ModuleResult {
+	public static function analyze_basic( string $html, string $url = '', array $context = [] ): AnalyzerResult {
 		$keyword = isset( $context['keyword'] ) ? trim( (string) $context['keyword'] ) : '';
 
 		if ( $keyword === '' ) {
-			return ModuleResult::skipped();
+			return AnalyzerResult::skipped();
 		}
 
-		$dom      = self::load_dom( $html );
+		$dom      = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
 		$checks   = [];
 		$details  = [ 'keyword' => $keyword ];
 
@@ -337,5 +340,9 @@ class KeywordAnalyzer extends BaseAnalyzer {
 		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$text = str_replace( [ '-', '_' ], ' ', $text );
 		return mb_strtolower( $text, 'UTF-8' );
+	}
+
+	public function id(): string {
+		return 'keyword';
 	}
 }

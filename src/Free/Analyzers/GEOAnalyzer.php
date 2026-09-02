@@ -14,7 +14,7 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
-use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -22,12 +22,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class GEOAnalyzer extends BaseAnalyzer {
 
-	public static function analyze( string $html, string $url = '', array $context = [] ): array|ModuleResult {
-		return self::analyze_basic( $html, $url, $context );
+	public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+		$html = $context->html;
+		$url = $context->url;
+		$context_array = $context->extra;
+		return self::analyze_basic( $html, $url, $context_array );
 	}
 
-	public static function analyze_basic( string $html, string $url = '', array $context = [] ): ModuleResult {
-		$dom   = self::load_dom( $html );
+	public static function analyze_basic( string $html, string $url = '', array $context = [] ): AnalyzerResult {
+		$dom   = \BaloaStructureAuditorSEO\Core\Utils\DOMUtils::load_dom( $html );
 		$xpath = new \DOMXPath( $dom );
 		$checks  = [];
 		$details = [];
@@ -127,5 +130,9 @@ class GEOAnalyzer extends BaseAnalyzer {
 	private static function is_local_business_subclass( string $type ): bool {
 		$subclasses = [ 'Restaurant', 'Dentist', 'AutomotiveBusiness', 'FinancialService', 'GeneralContractor', 'HealthAndBeautyBusiness', 'HomeAndConstructionBusiness', 'LegalService', 'MedicalBusiness', 'ProfessionalService' ];
 		return in_array( $type, $subclasses, true );
+	}
+
+	public function id(): string {
+		return 'geo';
 	}
 }

@@ -114,6 +114,50 @@ jQuery(function ($) {
 
       const q = pending[currentIdx];
       
+        const handleSuccess = function(finalResult) {
+        const problems = [];
+        const adaptedData = admin.adaptApiResponse(finalResult);
+        admin.MODULE_KEYS.forEach(k => {
+          if (adaptedData[k] && adaptedData[k].checks) {
+            adaptedData[k].checks.forEach(c => {
+              if (c.severity !== 'pass') {
+                problems.push(Object.assign({}, c, { module: k }));
+              }
+            });
+          }
+        });
+
+        q.item.score = finalResult.global_score ?? 0;
+        q.item.problems = problems;
+        q.item.results = finalResult;
+
+        const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(q.item.url);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({
+            timestamp: Date.now(),
+            score: q.item.score,
+            problems: problems,
+            results: finalResult
+          }));
+        } catch(e) {}
+
+        admin.renderWpPostsList(isLocal);
+        admin.updateWpSummaryKpi();
+        
+        currentIdx++;
+        setTimeout(processNextPending, 800);
+      };
+
+      const handleError = function(msg) {
+        console.warn('Batch analyze error:', msg);
+        q.item.score = 0;
+        q.item.problems = [];
+        admin.renderWpPostsList(isLocal);
+        
+        currentIdx++;
+        setTimeout(processNextPending, 800);
+      };
+
       $.ajax({
         url: BALOA.ajax_url,
         method: 'POST',
@@ -125,44 +169,17 @@ jQuery(function ($) {
         },
         success: function(res) {
           if (res.success && res.data) {
-            const problems = [];
-            const adaptedData = admin.adaptApiResponse(res.data);
-            admin.MODULE_KEYS.forEach(k => {
-              if (adaptedData[k] && adaptedData[k].checks) {
-                adaptedData[k].checks.forEach(c => {
-                  if (c.severity !== 'pass') {
-                    problems.push(Object.assign({}, c, { module: k }));
-                  }
-                });
-              }
-            });
-
-            q.item.score = res.data.global_score ?? 0;
-            q.item.problems = problems;
-            q.item.results = res.data;
-
-            const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(q.item.url);
-            try {
-              localStorage.setItem(cacheKey, JSON.stringify({
-                timestamp: Date.now(),
-                score: q.item.score,
-                problems: problems,
-                results: res.data
-              }));
-            } catch(e) {}
-
-            admin.renderWpPostsList(isLocal);
-            admin.updateWpSummaryKpi();
+            if (res.data.task_id) {
+              admin.pollTask(res.data.task_id, handleSuccess, handleError);
+            } else {
+              handleSuccess(res.data);
+            }
+          } else {
+            handleError(res.data?.message || 'Error desconocido');
           }
         },
         error: function() {
-          q.item.score = 0;
-          q.item.problems = [];
-          admin.renderWpPostsList(isLocal);
-        },
-        complete: function() {
-          currentIdx++;
-          setTimeout(processNextPending, 800);
+          handleError('Connection error');
         }
       });
     }
@@ -204,6 +221,44 @@ jQuery(function ($) {
     admin.renderWpPostsList(admin.state.wpIsLocal);
     admin.updateWpSummaryKpi();
 
+    const handleSuccess = function(finalResult) {
+      const problems = [];
+      const adaptedData = admin.adaptApiResponse(finalResult);
+      admin.MODULE_KEYS.forEach(k => {
+        if (adaptedData[k] && adaptedData[k].checks) {
+          adaptedData[k].checks.forEach(c => {
+            if (c.severity !== 'pass') {
+              problems.push(Object.assign({}, c, { module: k }));
+            }
+          });
+        }
+      });
+
+      item.score = finalResult.global_score ?? 0;
+      item.problems = problems;
+      item.results = finalResult;
+
+      const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(url);
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({
+          timestamp: Date.now(),
+          score: item.score,
+          problems: problems,
+          results: finalResult
+        }));
+      } catch(e) {}
+
+      admin.renderWpPostsList(admin.state.wpIsLocal);
+      admin.updateWpSummaryKpi();
+    };
+
+    const handleError = function(msg) {
+      console.warn('Refresh analyze error:', msg);
+      item.score = 0;
+      item.problems = [];
+      admin.renderWpPostsList(admin.state.wpIsLocal);
+    };
+
     $.ajax({
       url: BALOA.ajax_url,
       method: 'POST',
@@ -215,35 +270,17 @@ jQuery(function ($) {
       },
       success: function(res) {
         if (res.success && res.data) {
-          const problems = [];
-          const adaptedData = admin.adaptApiResponse(res.data);
-          admin.MODULE_KEYS.forEach(k => {
-            if (adaptedData[k] && adaptedData[k].checks) {
-              adaptedData[k].checks.forEach(c => {
-                if (c.severity !== 'pass') {
-                  problems.push(Object.assign({}, c, { module: k }));
-                }
-              });
-            }
-          });
-
-          item.score = res.data.global_score ?? 0;
-          item.problems = problems;
-          item.results = res.data;
-
-          const cacheKey = 'baloa_structure_auditor_seo_wp_cache_' + encodeURIComponent(url);
-          try {
-            localStorage.setItem(cacheKey, JSON.stringify({
-              timestamp: Date.now(),
-              score: item.score,
-              problems: problems,
-              results: res.data
-            }));
-          } catch(e) {}
-
-          admin.renderWpPostsList(admin.state.wpIsLocal);
-          admin.updateWpSummaryKpi();
+          if (res.data.task_id) {
+            admin.pollTask(res.data.task_id, handleSuccess, handleError);
+          } else {
+            handleSuccess(res.data);
+          }
+        } else {
+          handleError(res.data?.message || 'Error desconocido');
         }
+      },
+      error: function() {
+        handleError('Connection error');
       }
     });
   };
