@@ -270,4 +270,57 @@ class ScoringEngine {
         if ( $total_weight === 0.0 ) return 0;
         return (int) round( $weighted_sum / $total_weight );
     }
+
+    /**
+     * Calculate 4 multidimensional scores (seo, geo, ux, revenue) from all modules.
+     *
+     * @param AnalysisResult $result Complete analysis result.
+     * @return array{seo: int, geo: int, ux: int, revenue: int}
+     */
+    public static function calculate_multidimensional_scores( AnalysisResult $result ): array {
+        $dimensions = [ 'seo' => [ 'earned' => 0.0, 'total' => 0.0 ], 'geo' => [ 'earned' => 0.0, 'total' => 0.0 ], 'ux' => [ 'earned' => 0.0, 'total' => 0.0 ], 'revenue' => [ 'earned' => 0.0, 'total' => 0.0 ] ];
+        $modules = [ $result->html, $result->keyword, $result->schema, $result->readability, $result->metatags, $result->llms, $result->aeo, $result->geo, $result->cwv, $result->cwvMobile, $result->cwvDesktop, $result->links, $result->images ];
+        foreach ( $modules as $module ) {
+            if ( $module !== null && ! $module->skipped && $module->error === null ) {
+                self::accumulate_module_scores( $module->checks, $dimensions );
+            }
+        }
+        return self::finalize_multidimensional_scores( $dimensions );
+    }
+
+    private static function accumulate_module_scores( array $checks, array &$dimensions ): void {
+        foreach ( $checks as $check ) {
+            $severity = $check['severity'] ?? 'warning';
+            if ( $severity === 'info' ) {
+                continue;
+            }
+            $base_weight = match ( $severity ) {
+                'pass'    => self::WEIGHT_PASS,
+                'warning' => self::WEIGHT_WARNING,
+                'error'   => self::WEIGHT_ERROR,
+                default   => self::WEIGHT_WARNING,
+            };
+            $weights = \BaloaStructureAuditorSEO\Core\CheckCatalog::get_impact_weights( $check['id'] ?? '' );
+            foreach ( [ 'seo', 'geo', 'ux', 'revenue' ] as $dim ) {
+                $dim_weight = (float) ( $weights[ $dim ] ?? 0.0 );
+                if ( $dim_weight > 0.0 ) {
+                    $weight = (float) $base_weight * $dim_weight;
+                    $dimensions[ $dim ]['total'] += $weight;
+                    if ( $severity === 'pass' ) {
+                        $dimensions[ $dim ]['earned'] += $weight;
+                    }
+                }
+            }
+        }
+    }
+
+    private static function finalize_multidimensional_scores( array $dimensions ): array {
+        $scores = [];
+        foreach ( $dimensions as $dim => $data ) {
+            $scores[ $dim ] = $data['total'] > 0.0
+                ? (int) round( ( $data['earned'] / $data['total'] ) * 100 )
+                : 100;
+        }
+        return $scores;
+    }
 }

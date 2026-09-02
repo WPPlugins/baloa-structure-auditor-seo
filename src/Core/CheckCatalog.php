@@ -5,6 +5,53 @@ namespace BaloaStructureAuditorSEO\Core;
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 class CheckCatalog {
+
+    private static array $impact_weights_map = [
+        'single_body'                  => [ 'seo' => 1.0, 'geo' => 0.5, 'ux' => 0.5, 'revenue' => 0.0 ],
+        'single_h1'                    => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 0.5 ],
+        'heading_hierarchy'            => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 0.0 ],
+        'heading_order'                => [ 'seo' => 0.8, 'geo' => 0.6, 'ux' => 1.0, 'revenue' => 0.0 ],
+        'has_footer'                   => [ 'seo' => 0.3, 'geo' => 0.3, 'ux' => 0.8, 'revenue' => 0.2 ],
+        'has_main'                     => [ 'seo' => 0.5, 'geo' => 0.8, 'ux' => 1.0, 'revenue' => 0.0 ],
+        'semantic_tags'                => [ 'seo' => 0.6, 'geo' => 1.0, 'ux' => 0.6, 'revenue' => 0.0 ],
+        'has_paragraphs'               => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 0.0 ],
+        'article_in_section'           => [ 'seo' => 0.4, 'geo' => 1.0, 'ux' => 0.5, 'revenue' => 0.0 ],
+        'meta_title'                   => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 1.0 ],
+        'meta_description'             => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 1.0 ],
+        'meta_canonical'               => [ 'seo' => 1.0, 'geo' => 0.5, 'ux' => 0.0, 'revenue' => 0.5 ],
+        'meta_robots'                  => [ 'seo' => 1.0, 'geo' => 1.0, 'ux' => 0.0, 'revenue' => 1.0 ],
+        'meta_viewport'                => [ 'seo' => 0.8, 'geo' => 0.5, 'ux' => 1.0, 'revenue' => 0.8 ],
+        'og_incomplete'                => [ 'seo' => 0.5, 'geo' => 0.6, 'ux' => 0.8, 'revenue' => 0.8 ],
+        'twitter_card'                 => [ 'seo' => 0.3, 'geo' => 0.4, 'ux' => 0.5, 'revenue' => 0.6 ],
+        'twitter_incomplete'           => [ 'seo' => 0.3, 'geo' => 0.4, 'ux' => 0.5, 'revenue' => 0.6 ],
+        'schema_present'               => [ 'seo' => 0.8, 'geo' => 1.0, 'ux' => 0.2, 'revenue' => 1.0 ],
+        'schema_json_ld_valid'         => [ 'seo' => 0.8, 'geo' => 1.0, 'ux' => 0.2, 'revenue' => 1.0 ],
+        'schema_microdata'             => [ 'seo' => 0.5, 'geo' => 0.6, 'ux' => 0.0, 'revenue' => 0.4 ],
+        'ai_crawlers_wildcard_blocked' => [ 'seo' => 0.0, 'geo' => 1.0, 'ux' => 0.0, 'revenue' => 0.8 ],
+        'images_present'               => [ 'seo' => 0.5, 'geo' => 0.5, 'ux' => 0.8, 'revenue' => 0.5 ],
+        'images_missing_alt'           => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 0.4 ],
+        'images_empty_alt'             => [ 'seo' => 0.8, 'geo' => 0.6, 'ux' => 0.6, 'revenue' => 0.2 ],
+        'images_generic_filename'      => [ 'seo' => 0.6, 'geo' => 0.5, 'ux' => 0.3, 'revenue' => 0.0 ],
+        'images_missing_lazy_loading'  => [ 'seo' => 0.5, 'geo' => 0.3, 'ux' => 1.0, 'revenue' => 0.6 ],
+        'images_webp_format'           => [ 'seo' => 0.6, 'geo' => 0.3, 'ux' => 1.0, 'revenue' => 0.6 ],
+        'images_with_alt'              => [ 'seo' => 1.0, 'geo' => 0.8, 'ux' => 0.8, 'revenue' => 0.0 ],
+        'readability_flesch'           => [ 'seo' => 0.5, 'geo' => 0.8, 'ux' => 1.0, 'revenue' => 0.5 ],
+    ];
+
+    public static function get_impact_weights( string $check_id ): array {
+        $id = strtolower( $check_id );
+        if ( isset( self::$impact_weights_map[ $id ] ) ) {
+            return self::$impact_weights_map[ $id ];
+        }
+        if ( str_starts_with( $id, 'schema_field_' ) || str_starts_with( $id, 'schema_complete_' ) ) {
+            return [ 'seo' => 0.8, 'geo' => 1.0, 'ux' => 0.2, 'revenue' => 0.8 ];
+        }
+        if ( str_starts_with( $id, 'heading_order_' ) ) {
+            return [ 'seo' => 0.8, 'geo' => 0.6, 'ux' => 1.0, 'revenue' => 0.0 ];
+        }
+        return [ 'seo' => 1.0, 'geo' => 0.5, 'ux' => 0.5, 'revenue' => 0.2 ];
+    }
+
     public static function present( array $check ): ?array {
         $id       = (string) ( $check['id'] ?? '' );
         $severity = (string) ( $check['severity'] ?? '' );

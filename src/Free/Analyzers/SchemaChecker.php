@@ -164,6 +164,7 @@ class SchemaChecker extends BaseAnalyzer {
             'type'    => $type,
             'fields'  => array_keys( $data ),
             'missing' => $missing,
+            'raw'     => $data,
         ];
     }
 

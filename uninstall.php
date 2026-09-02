@@ -16,8 +16,9 @@ delete_option( 'baloa_structure_auditor_seo_resolved_checks' );
 delete_option( 'baloa_structure_auditor_seo_llms_txt_content' );
 delete_option( 'baloa_structure_auditor_seo_llms_full_txt_content' );
 
-// ── Delete post meta ────────────────────────────────────────────────────────
+// Drop custom table
 global $wpdb;
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}baloa_revisions" );
 $baloa_structure_auditor_seo_meta_keys = [
     '_baloa_meta_desc',
     '_baloa_schema',
