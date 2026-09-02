@@ -229,6 +229,11 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     // 10. Handle autofix button
     const btnAutofixAll = document.getElementById('btn-autofix-all-problems');
     if (btnAutofixAll) btnAutofixAll.style.display = 'none';
+
+    // 11. Render PRO Widgets
+    if (typeof admin.renderProWidgets === 'function') {
+      admin.renderProWidgets(modKey, mod);
+    }
   };
 
   admin.renderProblemsAccordionTo = function (problemsList, targetEl, modMeta) {
@@ -383,6 +388,222 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const panel = document.getElementById('baloa-social-preview-panel');
     if (panel) {
       panel.style.display = (modKey === 'metatags') ? 'block' : 'none';
+    }
+  };
+
+  admin.renderProWidgets = function(modKey, mod) {
+    const section = document.getElementById('baloa-module-details-section');
+    if (!section) return;
+
+    // Reset section
+    section.innerHTML = '';
+    section.style.display = 'none';
+
+    if (!mod || !mod.details || admin.state.activeModule === 'resumen') return;
+
+    const d = mod.details;
+    let html = '';
+
+    // HTML Inspector PRO
+    if (modKey === 'html' && d.dom_depth) {
+      const isDepthBad = d.dom_depth > 15;
+      const isRatioBad = d.text_html_ratio < 10;
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card">
+              <div class="pro-card-title">📉 Profundidad del DOM <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${d.dom_depth} <span style="font-size:14px;color:var(--text-muted)">niveles</span></div>
+              <div class="pro-metric-subtitle">${isDepthBad ? 'Demasiado anidado' : 'Estructura superficial óptima'}</div>
+              <div class="pro-bar-wrap">
+                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${Math.min((d.dom_depth/30)*100, 100)}%; background: ${isDepthBad ? 'var(--red)' : 'var(--green)'};"></div></div>
+              </div>
+            </div>
+            <div class="pro-card">
+              <div class="pro-card-title">⚖️ Ratio Texto / HTML <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${d.text_html_ratio}%</div>
+              <div class="pro-metric-subtitle">${isRatioBad ? 'Demasiado código, poco contenido' : 'Balance saludable'}</div>
+              <div class="pro-bar-wrap">
+                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${Math.min(d.text_html_ratio, 100)}%; background: ${isRatioBad ? 'var(--orange)' : 'var(--green)'};"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Schema Checker PRO
+    if (modKey === 'schema' && d.schema_network_graph) {
+      const nodes = d.schema_network_graph.nodes || 0;
+      const edges = d.schema_network_graph.edges || 0;
+      const hasConv = d.conversational_nodes > 0;
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card" style="flex:2">
+              <div class="pro-card-title">🕸️ Grafo Semántico de Entidades <span class="pro-badge">PRO</span></div>
+              <div style="display:flex; justify-content:space-around; align-items:center; margin-top:10px;">
+                <div style="text-align:center"><div class="pro-metric-large">${nodes}</div><div class="pro-metric-subtitle">Nodos (Entidades)</div></div>
+                <div style="color:var(--text-muted); font-size:24px;">⇄</div>
+                <div style="text-align:center"><div class="pro-metric-large">${edges}</div><div class="pro-metric-subtitle">Relaciones (Edges)</div></div>
+              </div>
+            </div>
+            <div class="pro-card" style="flex:1">
+              <div class="pro-card-title">🤖 IA Conversacional <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large" style="color:${hasConv ? 'var(--green)' : 'var(--orange)'}">${hasConv ? 'Apto' : 'Pobre'}</div>
+              <div class="pro-metric-subtitle">${hasConv ? 'Contiene FAQs o QA para AEO' : 'Sin nodos conversacionales detectados'}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Links Analyzer PRO
+    if (modKey === 'links' && typeof d.link_equity_loss !== 'undefined') {
+      const loss = parseFloat(d.link_equity_loss) || 0;
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card">
+              <div class="pro-card-title">💧 Fuga de Link Equity <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${loss}%</div>
+              <div class="pro-metric-subtitle">Autoridad que escapa por enlaces externos dofollow</div>
+              <div class="pro-bar-wrap">
+                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${loss}%; background: ${loss > 15 ? 'var(--orange)' : 'var(--green)'};"></div></div>
+              </div>
+            </div>
+            <div class="pro-card">
+              <div class="pro-card-title">⚓ Diversidad de Anchor Text <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${d.anchor_diversity_score ?? 0}%</div>
+              <div class="pro-metric-subtitle">Salud contra sobreoptimización de enlaces</div>
+              <div class="pro-bar-wrap">
+                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${d.anchor_diversity_score ?? 0}%; background: ${(d.anchor_diversity_score ?? 0) > 40 ? 'var(--green)' : 'var(--orange)'};"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Images Analyzer PRO
+    if (modKey === 'images' && typeof d.images_without_dimensions !== 'undefined') {
+      const clsIssues = d.images_without_dimensions || 0;
+      const stuffed = d.images_stuffed_alt || 0;
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card">
+              <div class="pro-card-title">📐 Prevención CLS (Core Web Vitals) <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${clsIssues}</div>
+              <div class="pro-metric-subtitle">Imágenes sin width/height que causan saltos visuales</div>
+            </div>
+            <div class="pro-card">
+              <div class="pro-card-title">🏷️ Semántica ALT <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${stuffed}</div>
+              <div class="pro-metric-subtitle">Posible Keyword Stuffing detectado en atributos ALT</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Meta Tags PRO
+    if (modKey === 'metatags' && d.ctr_analysis) {
+      const pWords = d.ctr_analysis.power_words || [];
+      const ctas = d.ctr_analysis.ctas || [];
+      const hasPW = pWords.length > 0 || d.ctr_analysis.has_brackets;
+      const sync = d.intent_sync ? d.intent_sync.similarity : 0;
+      
+      let pTags = pWords.map(w => `<span class="pro-tag good">${w}</span>`).join('');
+      if (!pWords.length && d.ctr_analysis.has_brackets) pTags = `<span class="pro-tag good">[ Corchetes detectados ]</span>`;
+      else if (!hasPW) pTags = `<span class="pro-tag bad">Ninguna</span>`;
+
+      let cTags = ctas.map(w => `<span class="pro-tag good">${w}</span>`).join('');
+      if (!ctas.length) cTags = `<span class="pro-tag bad">Ninguno</span>`;
+
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card">
+              <div class="pro-card-title">🎯 Predicción de CTR en SERPs <span class="pro-badge">PRO</span></div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Power Words en Title:</div>
+                <div class="pro-tag-list">${pTags}</div>
+              </div>
+              <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Call to Action en Description:</div>
+                <div class="pro-tag-list">${cTags}</div>
+              </div>
+            </div>
+            <div class="pro-card">
+              <div class="pro-card-title">🧠 Sincronización de Intención <span class="pro-badge">PRO</span></div>
+              <div class="pro-metric-large">${sync}%</div>
+              <div class="pro-metric-subtitle">Alineación semántica entre Title y H1</div>
+              <div class="pro-bar-wrap">
+                <div class="pro-bar-bg"><div class="pro-bar-fill" style="width: ${sync}%; background: ${sync > 40 && sync < 95 ? 'var(--green)' : 'var(--orange)'};"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Readability PRO
+    if (modKey === 'readability' && d.ai_chunking) {
+      const fog = d.gunning_fog ? d.gunning_fog.score : 0;
+      const fogColor = fog <= 12 ? '#10b981' : (fog <= 16 ? '#f59e0b' : '#ef4444');
+      const offset = 251.2 - (Math.min(fog / 20, 1) * 251.2);
+      html += `
+        <div class="pro-widgets-container">
+          <div class="pro-widget-row">
+            <div class="pro-card" style="flex:1; align-items:center; text-align:center;">
+              <div class="pro-card-title" style="align-self:flex-start;">🌫️ Gunning Fog Index <span class="pro-badge">PRO</span></div>
+              <div class="pro-gauge-container">
+                <svg class="pro-gauge-svg" viewBox="0 0 90 90">
+                  <circle class="pro-gauge-bg" cx="45" cy="45" r="40"></circle>
+                  <circle class="pro-gauge-val" cx="45" cy="45" r="40" style="stroke:${fogColor}; stroke-dasharray:251.2; stroke-dashoffset:${offset};"></circle>
+                </svg>
+                <div class="pro-gauge-text">
+                  <div class="pro-gauge-num">${fog}</div>
+                </div>
+              </div>
+              <div class="pro-metric-subtitle">Grado escolar requerido para leer el texto</div>
+            </div>
+            <div class="pro-card" style="flex:2">
+              <div class="pro-card-title">🧩 Estructuración para Extracción IA <span class="pro-badge">PRO</span></div>
+              <div class="pro-chunk-grid">
+                <div class="pro-chunk-box">
+                  <div class="pro-chunk-num">${d.ai_chunking.lists || 0}</div>
+                  <div class="pro-chunk-lbl">Listas detectadas</div>
+                </div>
+                <div class="pro-chunk-box">
+                  <div class="pro-chunk-num">${d.ai_chunking.tables || 0}</div>
+                  <div class="pro-chunk-lbl">Tablas de datos</div>
+                </div>
+                <div class="pro-chunk-box">
+                  <div class="pro-chunk-num">${d.ai_chunking.bold_text || 0}</div>
+                  <div class="pro-chunk-lbl">Textos en negrita</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (html !== '') {
+      section.innerHTML = html;
+      section.style.display = 'block';
+      // Mover la sección por encima de los problemas
+      const probList = document.getElementById('baloa-module-problems-list');
+      if (probList && probList.parentNode && probList.parentNode.parentNode) {
+         const container = probList.parentNode.parentNode;
+         // Insert before the filter bar so it's directly below stats
+         const filterBar = container.querySelector('.baloa-problems-filter-bar');
+         if (filterBar) {
+            container.insertBefore(section, filterBar);
+         }
+      }
     }
   };
 }

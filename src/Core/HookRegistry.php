@@ -96,7 +96,13 @@ class HookRegistry {
             // If Premium, register Pro Analyzers
             $is_premium = Plugin::get_instance()->get_license()->is_premium();
 			if ( $is_premium ) {
+				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'html', \BaloaStructureAuditorSEO\Pro\Analyzers\HTMLInspector::class );
+				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'metatags', \BaloaStructureAuditorSEO\Pro\Analyzers\MetaTagsAnalyzer::class );
 				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'keyword', \BaloaStructureAuditorSEO\Pro\Analyzers\KeywordAnalyzer::class );
+				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'schema', \BaloaStructureAuditorSEO\Pro\Analyzers\SchemaChecker::class );
+				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'readability', \BaloaStructureAuditorSEO\Pro\Analyzers\ReadabilityAnalyzer::class );
+				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'links', \BaloaStructureAuditorSEO\Pro\Analyzers\LinksAnalyzer::class );
+				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'images', \BaloaStructureAuditorSEO\Pro\Analyzers\ImageAnalyzer::class );
 				\BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'aeo', \BaloaStructureAuditorSEO\Pro\Analyzers\AEOAnalyzer::class );
                 \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'llms', \BaloaStructureAuditorSEO\Pro\Analyzers\LLMsChecker::class );
                 \BaloaStructureAuditorSEO\Core\AnalyzerRegistry::register( 'geo', \BaloaStructureAuditorSEO\Pro\Analyzers\GEOAnalyzer::class );

@@ -98,6 +98,20 @@ class CheckCatalog {
             'schema_json_ld_valid' => self::present_schema_json_ld_valid( $severity, $context ),
             'schema_microdata' => self::present_schema_microdata( $severity, $context ),
             'ai_crawlers_wildcard_blocked' => self::present_ai_crawlers_wildcard( $severity, $context ),
+            'html_dom_depth' => self::present_html_dom_depth( $severity, $context ),
+            'html_text_ratio' => self::present_html_text_ratio( $severity, $context ),
+            'html_render_blocking' => self::present_html_render_blocking( $severity, $context ),
+            'schema_entity_graph' => self::present_schema_entity_graph( $severity, $context ),
+            'schema_aeo_presence' => self::present_schema_aeo_presence( $severity, $context ),
+            'links_equity_loss' => self::present_links_equity_loss( $severity, $context ),
+            'links_anchor_diversity' => self::present_links_anchor_diversity( $severity, $context ),
+            'image_cls_prevention' => self::present_image_cls_prevention( $severity, $context ),
+            'image_semantic_alt' => self::present_image_semantic_alt( $severity, $context ),
+            'meta_ctr_power_words' => self::present_meta_ctr_power_words( $severity, $context ),
+            'meta_ctr_cta' => self::present_meta_ctr_cta( $severity, $context ),
+            'meta_intent_sync' => self::present_meta_intent_sync( $severity, $context ),
+            'readability_ai_chunking' => self::present_readability_ai_chunking( $severity, $context ),
+            'readability_gunning_fog' => self::present_readability_gunning_fog( $severity, $context ),
             default => self::present_unknown( $id, $severity, $context, $check ),
         };
     }
@@ -634,5 +648,195 @@ class CheckCatalog {
         }
 
         return null;
+    }
+
+    private static function present_html_dom_depth( string $severity, array $context ): array {
+        $depth = $context['depth'] ?? 0;
+        return [
+            'title'   => __('Profundidad del DOM', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass' 
+                ? sprintf( __('Profundidad del DOM óptima (%d niveles).', 'baloa-structure-auditor-seo'), $depth )
+                : sprintf( __('La profundidad del DOM es excesiva (%d niveles).', 'baloa-structure-auditor-seo'), $depth ),
+            'why'     => __('Un DOM muy profundo retrasa el renderizado inicial y penaliza Core Web Vitals.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Reduce contenedores anidados innecesarios en tu constructor de páginas.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_html_text_ratio( string $severity, array $context ): array {
+        $ratio = $context['ratio'] ?? 0;
+        return [
+            'title'   => __('Ratio Texto-HTML', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Ratio de texto adecuado (%.2f%%).', 'baloa-structure-auditor-seo'), $ratio )
+                : sprintf( __('Ratio de texto muy bajo (%.2f%%).', 'baloa-structure-auditor-seo'), $ratio ),
+            'why'     => __('Páginas con mucho código y poco texto son consideradas de bajo valor ("Thin content") por los buscadores.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Añade más contenido semántico o reduce el HTML innecesario de maquetación.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_html_render_blocking( string $severity, array $context ): array {
+        $count = $context['count'] ?? 0;
+        return [
+            'title'   => __('Bloqueo de Renderizado', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('No se encontraron recursos que bloqueen el renderizado.', 'baloa-structure-auditor-seo')
+                : sprintf( __('Se encontraron %d recursos (CSS/JS) bloqueando el renderizado inicial.', 'baloa-structure-auditor-seo'), $count ),
+            'why'     => __('Los recursos bloqueantes impiden que la página se muestre rápidamente al usuario, afectando el First Contentful Paint (FCP).', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Aplica atributos "defer" o "async" a tus scripts, y posterga o divide tus hojas de estilo CSS.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_schema_entity_graph( string $severity, array $context ): array {
+        $entities = $context['entities'] ?? 0;
+        return [
+            'title'   => __('Grafo de Entidades Schema', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('El Schema está conectado correctamente formando un grafo (%d entidades conectadas).', 'baloa-structure-auditor-seo'), $entities )
+                : __('Las entidades Schema están fragmentadas o no están conectadas vía @id.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Un grafo estructurado permite a los buscadores y la IA comprender exactamente cómo se relacionan el autor, el sitio web y el contenido.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Utiliza @id para vincular la WebPage con el Article, y el Article con su Author.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_schema_aeo_presence( string $severity, array $context ): array {
+        $types = $context['types'] ?? '';
+        return [
+            'title'   => __('Optimización para Motores de Respuesta (AEO)', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Se detectaron Schemas conversacionales: %s.', 'baloa-structure-auditor-seo'), $types )
+                : __('No se encontraron Schemas conversacionales recomendados para IA (FAQPage, QAPage, HowTo).', 'baloa-structure-auditor-seo'),
+            'why'     => __('Estos Schemas aumentan masivamente las probabilidades de que tu contenido sea citado como fuente por ChatGPT, Perplexity o Google AI.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Implementa Schema FAQPage para preguntas y respuestas clave de tu artículo.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_links_equity_loss( string $severity, array $context ): array {
+        $ext = $context['external'] ?? 0;
+        $int = $context['internal'] ?? 0;
+        return [
+            'title'   => __('Fuga de Link Equity', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Flujo de autoridad interno estable.', 'baloa-structure-auditor-seo')
+                : sprintf( __('Fuga de autoridad masiva: Tienes %d enlaces dofollow salientes vs %d internos.', 'baloa-structure-auditor-seo'), $ext, $int ),
+            'why'     => __('Abusar de enlaces externos "dofollow" diluye la autoridad de tu página. Debes priorizar el enlazado interno.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Añade rel="nofollow" a enlaces salientes no esenciales, o compensa con más enlazado interno estratégico.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_links_anchor_diversity( string $severity, array $context ): array {
+        $terms = $context['terms'] ?? '';
+        return [
+            'title'   => __('Sobre-optimización de Anchor Text', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Buena diversidad semántica en textos ancla.', 'baloa-structure-auditor-seo')
+                : sprintf( __('Se detectó sobre-optimización abusiva en anchors (ej. %s).', 'baloa-structure-auditor-seo'), $terms ),
+            'why'     => __('Repetir el mismo Anchor Text exacto más de 10 veces parece artificial y puede disparar filtros anti-spam de Google (Penguin).', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Usa sinónimos, LSI keywords y variaciones naturales al enlazar internamente.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_image_cls_prevention( string $severity, array $context ): array {
+        $missing = $context['missing'] ?? 0;
+        return [
+            'title'   => __('Prevención de CLS en Imágenes', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Las imágenes tienen declaradas sus dimensiones para prevenir el CLS.', 'baloa-structure-auditor-seo')
+                : sprintf( __('Hay %d imágenes sin atributos explícitos de "width" y "height".', 'baloa-structure-auditor-seo'), $missing ),
+            'why'     => __('No reservar espacio para la imagen causa "salto de diseño" (Cumulative Layout Shift) cuando termina de cargar, arruinando Core Web Vitals.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Añade width="..." height="..." a todas las etiquetas <img> en tu HTML o editor.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_image_semantic_alt( string $severity, array $context ): array {
+        $stuffed = $context['stuffed'] ?? 0;
+        return [
+            'title'   => __('Semántica del Atributo ALT', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Contexto de atributos ALT limpio.', 'baloa-structure-auditor-seo')
+                : sprintf( __('Se detectaron %d imágenes con posible "Keyword Stuffing" excesivo en el ALT.', 'baloa-structure-auditor-seo'), $stuffed ),
+            'why'     => __('Los motores de IA penalizan los atributos ALT muy largos y repetitivos que solo buscan posicionar palabras clave en lugar de describir la imagen.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Escribe descripciones naturales y concisas (menos de 12 palabras) que sirvan de verdad a usuarios con lectores de pantalla.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_meta_ctr_power_words( string $severity, array $context ): array {
+        $words = $context['words'] ?? [];
+        $brackets = $context['brackets'] ?? false;
+        
+        if ( $severity === 'pass' ) {
+            $msg = __('El Title incluye elementos persuasivos de alto CTR (Power Words o corchetes).', 'baloa-structure-auditor-seo');
+        } else {
+            $msg = __('El Title carece de "Power Words" (palabras emocionales) o corchetes.', 'baloa-structure-auditor-seo');
+        }
+        
+        return [
+            'title'   => __('Análisis Predictivo de CTR (Title)', 'baloa-structure-auditor-seo'),
+            'problem' => $msg,
+            'why'     => __('Incluir palabras que generen curiosidad, urgencia o autoridad, así como usar paréntesis o corchetes [ ], incrementa estadísticamente el Click-Through Rate (CTR) en las SERPs.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Prueba a añadir palabras como "Guía", "Definitivo", "Fácil" o encierra el año actual en corchetes [2024].', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_meta_ctr_cta( string $severity, array $context ): array {
+        $ctas = $context['ctas'] ?? [];
+        return [
+            'title'   => __('Llamada a la Acción (Description)', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('La Meta Description incluye un claro CTA.', 'baloa-structure-auditor-seo')
+                : __('No se detectaron verbos de acción (CTAs) en la Meta Description.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Una descripción pasiva no invita al usuario a hacer clic. Añadir un verbo imperativo mejora la tasa de conversión desde los resultados de búsqueda.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Termina tu descripción con algo como "Descubre cómo...", "Aprende a..." o "Consigue tu plantilla aquí".', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_meta_intent_sync( string $severity, array $context ): array {
+        $sim = $context['similarity'] ?? 0;
+        $identical = $context['identical'] ?? false;
+        
+        if ( $identical ) {
+            $msg = __('El H1 y el Title son exactamente idénticos (Desperdicio de Oportunidad).', 'baloa-structure-auditor-seo');
+        } elseif ( $severity === 'pass' ) {
+            $msg = sprintf( __('Sincronización de intención correcta (Similitud: %d%%).', 'baloa-structure-auditor-seo'), $sim );
+        } else {
+            $msg = sprintf( __('El H1 y el Title tienen muy baja sincronización semántica (Similitud: %d%%).', 'baloa-structure-auditor-seo'), $sim );
+        }
+        
+        return [
+            'title'   => __('Sincronización de Intención (Title vs H1)', 'baloa-structure-auditor-seo'),
+            'problem' => $msg,
+            'why'     => __('El Title atrae el clic (CTR), mientras que el H1 confirma que el usuario llegó al lugar correcto (Bounce Rate). No deben ser 100% idénticos para abarcar más variaciones long-tail, pero deben estar fuertemente alineados.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Usa tu palabra clave principal en ambos, pero varía los modificadores (ej. Title: "Cómo Hacer Pizza Casera Fácil"; H1: "Receta Auténtica de Pizza Casera Paso a Paso").', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_readability_ai_chunking( string $severity, array $context ): array {
+        $chunks = $context['chunks'] ?? 0;
+        return [
+            'title'   => __('Estructuración para Extracción por IA (Chunking)', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Excelente estructuración (%d elementos extraíbles).', 'baloa-structure-auditor-seo'), $chunks )
+                : sprintf( __('Falta estructura visual de extracción (Solo %d elementos detectados).', 'baloa-structure-auditor-seo'), $chunks ),
+            'why'     => __('Los Modelos de Lenguaje (LLMs) y los Fragmentos Destacados de Google prefieren extraer respuestas de listas con viñetas, tablas estructuradas o textos resaltados en negrita.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Convierte los párrafos largos y enumeraciones separadas por comas en listas (<ul> o <ol>), e inserta tablas de datos reales donde aplique.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_readability_gunning_fog( string $severity, array $context ): array {
+        $score = $context['score'] ?? 0;
+        
+        if ( $severity === 'pass' ) {
+            $msg = sprintf( __('Índice Gunning Fog óptimo (Nivel ~%d). Fácil de leer.', 'baloa-structure-auditor-seo'), $score );
+        } elseif ( $severity === 'warning' ) {
+            $msg = sprintf( __('Índice Gunning Fog alto (Nivel ~%d). Nivel universitario requerido.', 'baloa-structure-auditor-seo'), $score );
+        } else {
+            $msg = sprintf( __('Índice Gunning Fog severo (Nivel ~%d). Texto de posgrado técnico.', 'baloa-structure-auditor-seo'), $score );
+        }
+        
+        return [
+            'title'   => __('Índice de Nebulosidad (Gunning Fog)', 'baloa-structure-auditor-seo'),
+            'problem' => $msg,
+            'why'     => __('Esta métrica calcula el nivel educativo requerido para entender tu texto. Un número muy alto indica demasiadas palabras complejas (3+ sílabas) y frases largas que espantarán al lector común y dificultarán el procesamiento por IA.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Simplifica tu vocabulario evitando jerga innecesaria. Cambia palabras de más de 3 sílabas por sinónimos más comunes.', 'baloa-structure-auditor-seo') ],
+        ];
     }
 }
