@@ -1,7 +1,6 @@
 /* global BALOA, jQuery */
+window.BALOA_Admin = window.BALOA_Admin || {};
 jQuery(function ($) {
-  if (typeof window.BALOA_Admin === 'undefined') return;
-
   const admin = window.BALOA_Admin;
 
   admin.initAIRecommendations = function () {
@@ -200,6 +199,7 @@ jQuery(function ($) {
           } catch(e) {}
           
           admin.processAIRecommendationsResults(admin.state.lastAIRecommendations);
+          admin.loadContentTrends(res.data);
         } else {
           $list.html(
             '<div style="text-align:center; color:var(--red); padding:48px; background:var(--bg-card); border-radius:var(--radius); border:1px solid var(--border);">' +
@@ -214,6 +214,86 @@ jQuery(function ($) {
             '✗ Error de conexión con el motor de IA.' +
           '</div>'
         );
+      }
+    });
+  };
+
+  admin.loadContentTrends = function (aiData) {
+    const res = admin.state.lastDashboardResult;
+    if (!res) return;
+
+    // Detect active niche
+    const entities = res.entities || {};
+    const details = entities.details || {};
+    const niche = details.niche || 'marketing';
+
+    // Grab target keyword from analysis if present
+    const keyword = res.keyword && res.keyword.details ? res.keyword.details.keyword : '';
+
+    const $autocomplete = $('#baloa-trends-autocomplete-list');
+    const $geo = $('#baloa-trends-geo-list');
+    const $feed = $('#baloa-trends-feed-list');
+
+    $autocomplete.html('<div style="font-style:italic; color:var(--text-muted);">Consultando Google Suggest...</div>');
+    $geo.html('<div style="font-style:italic; color:var(--text-muted);">Cargando distribución...</div>');
+    $feed.html('<div style="font-style:italic; color:var(--text-muted);">Cargando tendencias...</div>');
+
+    $.ajax({
+      url: BALOA.ajax_url,
+      method: 'POST',
+      data: {
+        action: 'baloa_structure_auditor_seo_get_content_trends',
+        nonce: BALOA.nonce,
+        niche: niche,
+        keyword: keyword || niche
+      },
+      success: function (trendsRes) {
+        if (trendsRes.success && trendsRes.data) {
+          const data = trendsRes.data;
+
+          // 1. Render Autocomplete
+          $autocomplete.empty();
+          const suggestions = data.suggestions || [];
+          if (suggestions.length === 0) {
+            $autocomplete.append('<div style="color:var(--text-muted); font-style:italic;">Sin sugerencias encontradas para "' + admin.escHtml(keyword || niche) + '".</div>');
+          } else {
+            suggestions.forEach(item => {
+              $autocomplete.append(
+                '<div style="padding:6px; background:var(--bg-primary); border:1px solid var(--border); border-radius:4px; display:flex; align-items:center; gap:6px;">' +
+                  '<span>🔍</span>' +
+                  '<span>' + admin.escHtml(item) + '</span>' +
+                '</div>'
+              );
+            });
+          }
+
+          // 2. Render Geo
+          $geo.empty();
+          const countries = data.countries || [];
+          countries.forEach(item => {
+            $geo.append(
+              '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">' +
+                '<span>' + admin.escHtml(item.country) + '</span>' +
+                '<span style="font-weight:bold; color:var(--accent-blue);">' + admin.escHtml(item.interest) + '</span>' +
+              '</div>'
+            );
+          });
+
+          // 3. Render Feeds
+          $feed.empty();
+          const feedItems = data.trends || [];
+          feedItems.forEach(item => {
+            $feed.append(
+              '<div style="padding:6px; background:var(--bg-primary); border:1px solid var(--border); border-radius:4px; display:flex; justify-content:space-between; align-items:center;">' +
+                '<div>' +
+                  '<strong style="color:var(--text-primary); display:block; font-size:11px;">' + admin.escHtml(item.title) + '</strong>' +
+                  '<span style="font-size:10px; color:var(--text-muted);">' + admin.escHtml(item.description) + '</span>' +
+                '</div>' +
+                '<span style="font-size:9px; font-weight:bold; color:var(--green); background:rgba(16,185,129,0.08); padding:2px 6px; border-radius:4px; white-space:nowrap;">' + admin.escHtml(item.traffic) + '</span>' +
+              '</div>'
+            );
+          });
+        }
       }
     });
   };

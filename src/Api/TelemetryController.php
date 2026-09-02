@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace BaloaStructureAuditorSEO\Api;
 
 use BaloaStructureAuditorSEO\Domain\Performance\MetricSample;
+use BaloaStructureAuditorSEO\Pro\Services\TelemetryService;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -61,7 +62,7 @@ class TelemetryController {
         try {
             // Instantiate Value Object to validate data
             $sample = new MetricSample( $name, $value, $url );
-            \BaloaStructureAuditorSEO\Pro\Services\TelemetryService::store_sample( $sample );
+            TelemetryService::store_sample( $sample );
         } catch ( \InvalidArgumentException $e ) {
             return new \WP_REST_Response( [
                 'success' => false,

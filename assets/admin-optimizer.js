@@ -1,6 +1,7 @@
+window.BALOA_Admin = window.BALOA_Admin || {};
 /* global BALOA, jQuery */
 jQuery(function ($) {
-  if (typeof window.BALOA_Admin === 'undefined') return;
+  
 
   const admin = window.BALOA_Admin;
 

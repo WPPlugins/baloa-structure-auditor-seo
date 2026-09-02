@@ -460,9 +460,46 @@ class Bookman {
             // ==========================================
             // 7. ENLACES E IMÁGENES (links)
             // ==========================================
+            'links_internal_count' => [
+                'name' => __( 'Cantidad de enlaces internos', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Verifica que la página cuente con suficientes enlaces a otros contenidos de tu dominio.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Los enlaces internos interconectan diferentes páginas de un mismo sitio web. Permiten a los rastreadores rastrear todo el sitio, distribuyen la autoridad de enlace (PageRank interno) y crean una arquitectura de información lógica.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Enlaces Internos',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/how-search-works#discovery',
+                'why_it_matters' => __( 'Un post sin enlaces internos (post huérfano) es muy difícil de descubrir para los buscadores. Incluir al menos 3 enlaces internos ayuda a guiar el rastreo y a mejorar la indexación del sitio.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "<a href=\"/blog/seo-tecnico\">Guía de SEO Técnico</a>",
+                'example_bad' => "Texto plano sin ningún tipo de enlace a otras secciones de la web.",
+                'recommendation' => __( 'Agrega al menos 3 enlaces internos a otras páginas o artículos relevantes de tu propio sitio web.', 'baloa-structure-auditor-seo' )
+            ],
+            'links_external_count' => [
+                'name' => __( 'Presencia de enlaces externos', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Asegura que tu contenido enlace a fuentes de información externas relevantes.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Los enlaces externos apuntan a dominios diferentes al tuyo. Conectar tu contenido con fuentes externas de autoridad actúa como una citación en el ámbito académico.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'E-E-A-T and Link Quality (Google Search)',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Enlazar a fuentes externas relevantes, estadísticas o estudios demuestra honestidad intelectual, mejora la experiencia del usuario y da credibilidad y señales contextuales claras a buscadores e inteligencias artificiales.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "<a href=\"https://w3.org\" target=\"_blank\" rel=\"noopener\">Especificaciones W3C</a>",
+                'example_bad' => "Un artículo largo que menciona estadísticas sin enlazar a la fuente original.",
+                'recommendation' => __( 'Agrega al menos 1 o 2 enlaces externos de alta calidad hacia fuentes confiables o documentación oficial.', 'baloa-structure-auditor-seo' )
+            ],
+            'links_no_anchor_text' => [
+                'name' => __( 'Textos ancla vacíos o genéricos', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Flag para enlaces sin texto de anclaje descriptivo o vacíos.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El texto ancla es el conjunto de caracteres visibles que contienen el hipervínculo. Los buscadores lo utilizan para comprender el tema de la página de destino y es un factor clave en la accesibilidad.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Textos de Anclaje',
+                'source_url' => 'https://developers.google.com/search/docs/appearance/ranking-signals-links',
+                'why_it_matters' => __( 'Los textos ancla vacíos o con palabras como "haz clic aquí" no transmiten valor semántico. El texto debe describir claramente qué encontrará el lector tras hacer clic.', 'baloa-structure-auditor-seo' ),
+                'example_good' => "<a href=\"/planes\">Ver nuestros planes de precios</a>",
+                'example_bad' => "<a href=\"/planes\">Haz clic aquí</a>",
+                'recommendation' => __( 'Edita los enlaces de tu post para que el texto anclado sea descriptivo del destino, evitando anclas genéricas o vacías.', 'baloa-structure-auditor-seo' )
+            ],
             'links_broken_check' => [
                 'name' => __( 'Salud de enlaces externos (sin roturas 404)', 'baloa-structure-auditor-seo' ),
                 'category' => 'links',
+                'short_definition' => __( 'Busca enlaces caídos o rotos que apunten a páginas inexistentes.', 'baloa-structure-auditor-seo' ),
                 'short_definition' => __( 'Busca enlaces caídos o rotos que apunten a páginas inexistentes.', 'baloa-structure-auditor-seo' ),
                 'full_definition' => __( 'Analiza todos los enlaces salientes para verificar que respondan con un código HTTP de estado exitoso (200 OK) y no con un error de página no encontrada (404 Not Found).', 'baloa-structure-auditor-seo' ),
                 'source_name' => 'W3C Link Checker Guidelines',

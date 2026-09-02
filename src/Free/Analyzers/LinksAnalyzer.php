@@ -52,9 +52,9 @@ class LinksAnalyzer extends BaseAnalyzer {
             'external_count'  => count( $external ),
             'notext_count'    => count( $notext ),
             'nofollow_count'  => count( $nofollow ),
-            'internal_sample' => array_slice( $internal, 0, 5 ),
-            'external_sample' => array_slice( $external, 0, 5 ),
-            'notext_sample'   => array_slice( $notext,   0, 3 ),
+            'internal_sample' => array_slice( $internal, 0, 50 ),
+            'external_sample' => array_slice( $external, 0, 50 ),
+            'notext_sample'   => array_slice( $notext,   0, 50 ),
         ];
 
         // â”€â”€ Internal links checks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

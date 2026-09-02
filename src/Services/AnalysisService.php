@@ -32,16 +32,41 @@ class AnalysisService {
         
         $is_premium = Plugin::get_instance()->get_license()->is_premium();
 
-        // â”€â”€ Core Web Vitals (Premium check) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Core Web Vitals (Premium check) ───────────────────────────────
         $enable_cwv = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'enable_cwv' ) && $is_premium;
         
         if ( $enable_cwv && class_exists( '\BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals' ) ) {
             $cwv_both = \BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals::analyze_both( $url, $api_key );
+            // If API failed (i.e. returns error or empty results), fall back to local heuristic estimation
+            $mobile_res = $cwv_both['mobile'] ?? null;
+            $is_error   = false;
+            $is_empty   = false;
+            if ( $mobile_res instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult ) {
+                $is_error = $mobile_res->error !== null;
+                $is_empty = empty( $mobile_res->checks );
+            } elseif ( is_array( $mobile_res ) ) {
+                $is_error = isset( $mobile_res['error'] );
+                $is_empty = empty( $mobile_res['checks'] );
+            }
+
+            if ( ( $is_error || $is_empty ) && method_exists( '\BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals', 'get_local_estimation' ) ) {
+                $cwv_both = [
+                    'mobile'  => \BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals::get_local_estimation( $html, 'mobile' )->toArray(),
+                    'desktop' => \BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals::get_local_estimation( $html, 'desktop' )->toArray(),
+                ];
+            }
         } else {
-            $cwv_both = [ 
-                'mobile'  => [ 'score' => null, 'checks' => [], 'skipped' => true ],
-                'desktop' => [ 'score' => null, 'checks' => [], 'skipped' => true ]
-            ];
+            if ( class_exists( '\BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals' ) && method_exists( '\BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals', 'get_local_estimation' ) ) {
+                $cwv_both = [
+                    'mobile'  => \BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals::get_local_estimation( $html, 'mobile' )->toArray(),
+                    'desktop' => \BaloaStructureAuditorSEO\Pro\Analyzers\CoreWebVitals::get_local_estimation( $html, 'desktop' )->toArray(),
+                ];
+            } else {
+                $cwv_both = [ 
+                    'mobile'  => [ 'score' => null, 'checks' => [], 'skipped' => true ],
+                    'desktop' => [ 'score' => null, 'checks' => [], 'skipped' => true ]
+                ];
+            }
         }
 
         // Initialize raw results array
@@ -51,17 +76,25 @@ class AnalysisService {
             'cwv_desktop' => $cwv_both['desktop'],
         ];
 
-        // â”€â”€ Keyword analysis (Free / Basic) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // Pre-build shared DOM context to optimize memory/CPU across all analyzers
+        $dom            = \BaloaStructureAuditorSEO\Core\BaseAnalyzer::load_dom( $html );
+        $xpath          = new \DOMXPath( $dom );
+        $shared_context = [
+            'dom'   => $dom,
+            'xpath' => $xpath,
+        ];
+
+        // ── Keyword analysis (Free / Basic) ────────────────────────────────
         if ( $keyword ) {
-            $raw_results['keyword'] = KeywordAnalyzer::analyze( $html, $keyword );
+            $raw_results['keyword'] = KeywordAnalyzer::analyze( $html, $keyword, $shared_context );
         } else {
             $raw_results['keyword'] = null;
         }
 
-        // â”€â”€ Dynamic page-level analyzers (OCP) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Dynamic page-level analyzers (OCP) ─────────────────────────────
         foreach ( AnalyzerRegistry::get_all() as $key => $class_name ) {
             try {
-                $raw_results[ $key ] = $class_name::analyze( $html, $url );
+                $raw_results[ $key ] = $class_name::analyze( $html, $url, $shared_context );
             } catch ( \Throwable $e ) {
                 \BaloaStructureAuditorSEO\Core\Logger::error( sprintf( 'Failed running analyzer %s: %s', $key, $e->getMessage() ) );
                 $raw_results[ $key ] = [ 'error' => $e->getMessage(), 'skipped' => true ];
@@ -71,7 +104,7 @@ class AnalysisService {
         // Convert raw arrays to ModuleResult DTOs and apply auto-fixes
         self::merge_pro_analyzers( $raw_results );
         $module_results = [];
-        foreach ( [ 'html', 'schema', 'readability', 'metatags', 'links', 'images', 'aeo', 'llms', 'keyword', 'cwv', 'cwv_mobile', 'cwv_desktop', 'geo' ] as $mod_key ) {
+        foreach ( [ 'html', 'schema', 'readability', 'metatags', 'links', 'images', 'aeo', 'llms', 'keyword', 'cwv', 'cwv_mobile', 'cwv_desktop', 'geo', 'entities' ] as $mod_key ) {
             $val = $raw_results[ $mod_key ] ?? null;
             if ( $val === null ) {
                 $module_results[ $mod_key ] = null;
@@ -97,32 +130,39 @@ class AnalysisService {
             cwvDesktop:  $module_results['cwv_desktop'],
             links:       $module_results['links'],
             images:      $module_results['images'],
+            entities:    $module_results['entities'],
             strategy:    'direct',
             analyzedAt:  time(),
         );
 
         // Calculate global score from module results using weighted system
         $global_score = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_global_score( $result );
+        $multi_scores = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_multidimensional_scores( $result );
 
-        // Recreate AnalysisResult with correct global score
+        // Recreate AnalysisResult with correct global and multidimensional scores
         $result = new AnalysisResult(
-            url:         esc_url( $url ),
-            globalScore: $global_score,
-            html:        $module_results['html'],
-            keyword:     $module_results['keyword'],
-            schema:      $module_results['schema'],
-            readability: $module_results['readability'],
-            metatags:    $module_results['metatags'],
-            llms:        $module_results['llms'],
-            aeo:         $module_results['aeo'],
-            geo:         $module_results['geo'],
-            cwv:         $module_results['cwv'],
-            cwvMobile:   $module_results['cwv_mobile'],
-            cwvDesktop:  $module_results['cwv_desktop'],
-            links:       $module_results['links'],
-            images:      $module_results['images'],
-            strategy:    'direct',
-            analyzedAt:  time(),
+            url:          esc_url( $url ),
+            globalScore:  $global_score,
+            html:         $module_results['html'],
+            keyword:      $module_results['keyword'],
+            schema:       $module_results['schema'],
+            readability:  $module_results['readability'],
+            metatags:     $module_results['metatags'],
+            llms:         $module_results['llms'],
+            aeo:          $module_results['aeo'],
+            geo:          $module_results['geo'],
+            cwv:          $module_results['cwv'],
+            cwvMobile:    $module_results['cwv_mobile'],
+            cwvDesktop:   $module_results['cwv_desktop'],
+            links:        $module_results['links'],
+            images:       $module_results['images'],
+            entities:     $module_results['entities'],
+            strategy:     'direct',
+            analyzedAt:   time(),
+            seoScore:     $multi_scores['seo'],
+            geoScore:     $multi_scores['geo'],
+            uxScore:      $multi_scores['ux'],
+            revenueScore: $multi_scores['revenue'],
         );
 
         // Apply hooks (convert to array for hooks, then back to DTO)

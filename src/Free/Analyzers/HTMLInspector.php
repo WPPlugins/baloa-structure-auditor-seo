@@ -30,8 +30,7 @@ class HTMLInspector extends BaseAnalyzer {
      * @return array Standard module result via ScoringEngine::build_result().
      */
     public static function analyze( string $html, string $url = '', array $context = [] ): array|\BaloaStructureAuditorSEO\Core\DTO\ModuleResult {
-        $dom     = self::load_dom( $html );
-        $xpath   = new \DOMXPath( $dom );
+        [ $dom, $xpath ] = self::get_dom_context( $html, $context );
         $details = self::build_details( $dom, $xpath );
         $checks  = CheckPresenter::apply_en( self::run_checks( $details ) );
 
@@ -56,7 +55,7 @@ class HTMLInspector extends BaseAnalyzer {
     // â”€â”€ Build raw details â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private static function build_details( \DOMDocument $dom, \DOMXPath $xpath ): array {
-        $tags    = [ 'body', 'header', 'main', 'footer', 'section', 'article', 'h1', 'h2', 'h3', 'p' ];
+        $tags    = [ 'body', 'header', 'main', 'footer', 'section', 'article', 'h1', 'h2', 'h3', 'p', 'div', 'span' ];
         $details = [];
 
         foreach ( $tags as $tag ) {
@@ -69,13 +68,25 @@ class HTMLInspector extends BaseAnalyzer {
             ];
         }
 
-        $details['heading_order'] = self::get_heading_order( $dom );
+        $details['heading_order'] = self::get_heading_order( $xpath );
+
+        // Calcular Densidad Semántica
+        $div_count = $details['div']['count'];
+        $span_count = $details['span']['count'];
+        $semantic_count = 0;
+        foreach ( [ 'header', 'main', 'footer', 'section', 'article' ] as $t ) {
+            $semantic_count += $details[ $t ]['count'];
+        }
+
+        $total_containers = $semantic_count + $div_count + $span_count;
+        $details['div_count'] = $div_count;
+        $details['span_count'] = $span_count;
+        $details['semantic_ratio'] = $total_containers > 0 ? ( $semantic_count / $total_containers ) * 100 : 100;
 
         return $details;
     }
 
-    private static function get_heading_order( \DOMDocument $dom ): array {
-        $xpath    = new \DOMXPath( $dom );
+    private static function get_heading_order( \DOMXPath $xpath ): array {
         $nodes    = $xpath->query( '//*[self::h1 or self::h2 or self::h3]' );
         $headings = [];
         foreach ( $nodes as $node ) {
@@ -255,13 +266,53 @@ class HTMLInspector extends BaseAnalyzer {
             ];
         }
 
-        // â”€â”€ 9. <article> inside <section> â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        if ( $d['section']['count'] > 0 && $d['article']['count'] > 0 ) {
+        // ── 10. Semantic tag ratio ──────────────────────────────────────────────────
+        $divs = $d['div_count'] ?? 0;
+        $spans = $d['span_count'] ?? 0;
+        $semantic_ratio = $d['semantic_ratio'] ?? 100;
+
+        if ( $semantic_ratio < 15 ) {
             $checks[] = [
-                'id'       => 'article_in_section',
+                'id'             => 'semantic_tag_ratio',
+                'severity'       => 'warning',
+                'category'       => 'seo',
+                'message'        => sprintf( __( 'Baja densidad semántica en el maquetado (%d%%)', 'baloa-structure-auditor-seo' ), round( $semantic_ratio ) ),
+                'recommendation' => __( 'Tu sitio utiliza demasiados divs/spans en lugar de etiquetas estructurales semánticas. Envuelve tus bloques de contenido con <article>, <section> o <aside>.', 'baloa-structure-auditor-seo' ),
+                'context'        => [ 'ratio' => $semantic_ratio, 'divs' => $divs, 'spans' => $spans ],
+            ];
+        } else {
+            $checks[] = [
+                'id'       => 'semantic_tag_ratio',
                 'severity' => 'pass',
-                'category' => 'geo',
-                'context'  => [ 'section_count' => $d['section']['count'], 'article_count' => $d['article']['count'] ],
+                'category' => 'seo',
+                'message'  => sprintf( __( 'Densidad semántica correcta (%d%%)', 'baloa-structure-auditor-seo' ), round( $semantic_ratio ) ),
+                'context'  => [ 'ratio' => $semantic_ratio, 'divs' => $divs, 'spans' => $spans ],
+            ];
+        }
+
+        // ── 11. Empty headings ───────────────────────────────────────────────────────
+        $empty_headings = 0;
+        foreach ( $d['heading_order'] as $h ) {
+            if ( empty( trim( $h['text'] ) ) ) {
+                $empty_headings++;
+            }
+        }
+        if ( $empty_headings > 0 ) {
+            $checks[] = [
+                'id'             => 'headings_empty',
+                'severity'       => 'warning',
+                'category'       => 'seo',
+                'message'        => sprintf( _n( '%d encabezado vacío', '%d encabezados vacíos', $empty_headings, 'baloa-structure-auditor-seo' ), $empty_headings ),
+                'recommendation' => __( 'Tienes encabezados vacíos en tu HTML (posiblemente insertados por constructores visuales). Elíminalos o agrégales texto descriptivo.', 'baloa-structure-auditor-seo' ),
+                'context'        => [ 'count' => $empty_headings ],
+            ];
+        } else {
+            $checks[] = [
+                'id'       => 'headings_empty',
+                'severity' => 'pass',
+                'category' => 'seo',
+                'message'  => __( 'No hay encabezados vacíos en la página', 'baloa-structure-auditor-seo' ),
+                'context'  => [ 'count' => 0 ],
             ];
         }
 

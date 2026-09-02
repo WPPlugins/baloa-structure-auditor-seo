@@ -1,116 +1,43 @@
-/* global BALOA, Alpine */
-
-// Define global namespace
+/* global BALOA, jQuery */
 window.BALOA_Admin = window.BALOA_Admin || {};
-const admin = window.BALOA_Admin;
+jQuery(function ($) {
 
-const DONUT_R        = 45;
-const DONUT_CIRC     = 2 * Math.PI * DONUT_R;
-const RADAR_AXES     = [
-  { key: 'html',       x: 100, y: 20 },
-  { key: 'llms',       x: 164, y: 57 },
-  { key: 'aeo',        x: 164, y: 143 },
-  { key: 'schema',     x: 100, y: 180 },
-  { key: 'cwv',        x: 36,  y: 143 },
-  { key: 'keyword',    x: 36,  y: 57 },
-];
-const MODULE_KEYS    = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links', 'images', 'geo' ];
-const moduleNames = {
-  'html': 'SEO Estructural',
-  'keyword': 'Keyword Scoring',
-  'schema': 'Schema',
-  'readability': 'Legibilidad',
-  'metatags': 'Metatags',
-  'llms': 'GEO / LLMs',
-  'geo': 'GEO / LLMs',
-  'aeo': 'AEO / Contenido',
-  'cwv': 'Core Web Vitals',
-  'links': 'Enlaces',
-  'images': 'Imágenes'
-};
+  const DONUT_R        = 45;
+  const DONUT_CIRC     = 2 * Math.PI * DONUT_R;
+  const RADAR_AXES     = [
+    { key: 'html',       x: 100, y: 20 },
+    { key: 'llms',       x: 164, y: 57 },
+    { key: 'aeo',        x: 164, y: 143 },
+    { key: 'schema',     x: 100, y: 180 },
+    { key: 'cwv',        x: 36,  y: 143 },
+    { key: 'keyword',    x: 36,  y: 57 },
+  ];
+  const MODULE_KEYS    = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links', 'images', 'geo', 'entities' ];
+  const moduleNames = {
+    'html': 'SEO Estructural',
+    'keyword': 'Keyword Scoring',
+    'schema': 'Schema',
+    'readability': 'Legibilidad',
+    'metatags': 'Metatags',
+    'llms': 'GEO / LLMs',
+    'geo': 'GEO / LLMs',
+    'aeo': 'AEO / Contenido',
+    'cwv': 'Core Web Vitals',
+    'links': 'Enlaces',
+    'images': 'Imágenes',
+    'entities': 'Autoridad Temática'
+  };
 
-// Initialize shared constants
-admin.DONUT_CIRC = DONUT_CIRC;
-admin.RADAR_AXES = RADAR_AXES;
-admin.MODULE_KEYS = MODULE_KEYS;
-admin.moduleNames = moduleNames;
+  // Define global namespace
+  const admin = window.BALOA_Admin;
 
-// Base Helper Utilities
-admin.escHtml = function (str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-};
+  // Initialize shared state
+  admin.DONUT_CIRC = DONUT_CIRC;
+  admin.RADAR_AXES = RADAR_AXES;
+  admin.MODULE_KEYS = MODULE_KEYS;
+  admin.moduleNames = moduleNames;
 
-admin.escAttr = function (str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-};
-
-admin.hexToRgba = function (hex, alpha) {
-  const h = hex.replace('#', '');
-  const full = h.length === 3 ? h.split('').map(function (c) { return c + c; }).join('') : h;
-  const n = parseInt(full, 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
-};
-
-admin.scoreTier = function (score) {
-  const s = Number(score);
-  if ( Number.isNaN(s) ) {
-    return { label: '', tier: '', color: '#8892a4' };
-  }
-  if ( s >= 80 ) return { label: 'Excelente', tier: 'tier-good', color: '#22c55e' };
-  if ( s >= 60 ) return { label: 'Bueno', tier: 'tier-mid', color: '#f59e0b' };
-  if ( s >= 40 ) return { label: 'Mejorable', tier: 'tier-low', color: '#f59e0b' };
-  return { label: 'Crítico', tier: 'tier-bad', color: '#ef4444' };
-};
-
-admin.badgeClass = function (score) {
-  const s = Number(score);
-  if ( Number.isNaN(s) ) return 'badge-orange';
-  if ( s >= 80 ) return 'badge-green';
-  if ( s >= 60 ) return 'badge-orange';
-  return 'badge-red';
-};
-
-admin.moduleScore = function (mod) {
-  if ( ! mod || mod.skipped || mod.error ) return null;
-  if ( typeof mod.score === 'number' ) return mod.score;
-  return null;
-};
-
-admin.getHeuristics = function (check, modKey, severity) {
-  let t = severity === 'critical' ? 10 : (severity === 'warning' ? 5 : 2);
-  let seoImpact = 'Medio';
-  let aiImpact = 'Media';
-  
-  if (modKey === 'html' || modKey === 'cwv') {
-    seoImpact = severity === 'critical' ? 'Alto' : 'Medio';
-    aiImpact = 'Baja';
-  } else if (modKey === 'llms' || modKey === 'aeo' || modKey === 'schema') {
-    seoImpact = 'Medio';
-    aiImpact = severity === 'critical' ? 'Alta' : 'Media';
-  } else {
-    seoImpact = 'Bajo';
-    aiImpact = 'Baja';
-  }
-  
-  return { tiempo_min: t, seo_impact: seoImpact, ai_impact: aiImpact };
-};
-
-// Listen for Alpine Initialization
-document.addEventListener('alpine:init', () => {
-  // Bind state to Alpine.reactive for automatic UI updates
-  admin.state = Alpine.reactive({
+  admin.state = {
     lastDashboardResult: null,
     globalProblems: [],
     globalCorrectos: [],
@@ -127,396 +54,511 @@ document.addEventListener('alpine:init', () => {
     },
     lastAIRecommendations: null,
     wpIsLocal: false
-  });
+  };
 
-  // Main Dashboard Alpine Component
-  Alpine.data('baloaDashboard', () => ({
-    state: admin.state,
-    donutCirc: 251.327, // 2 * Math.PI * 40
-    exportOpen: false,
-    scopeOpen: false,
+  // Base Helper Utilities
+  admin.escHtml = function (str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  };
 
-    init() {
-      this.restoreLastAnalysis();
-      this.initThemeSystem();
-    },
+  admin.escAttr = function (str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
 
-    setModule(mod) {
-      if ( mod === 'sitemap' ) {
-        this.state.activeModule = mod;
-        return;
+  admin.hexToRgba = function (hex, alpha) {
+    const h = hex.replace('#', '');
+    const full = h.length === 3 ? h.split('').map(function (c) { return c + c; }).join('') : h;
+    const n = parseInt(full, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  };
+
+  admin.scoreTier = function (score) {
+    const s = Number(score);
+    if ( Number.isNaN(s) ) {
+      return { label: '', tier: '', color: '#8892a4' };
+    }
+    if ( s >= 80 ) return { label: 'Excelente', tier: 'tier-good', color: '#22c55e' };
+    if ( s >= 60 ) return { label: 'Bueno', tier: 'tier-mid', color: '#f59e0b' };
+    if ( s >= 40 ) return { label: 'Mejorable', tier: 'tier-low', color: '#f59e0b' };
+    return { label: 'Crítico', tier: 'tier-bad', color: '#ef4444' };
+  };
+
+  admin.badgeClass = function (score) {
+    const s = Number(score);
+    if ( Number.isNaN(s) ) return 'badge-orange';
+    if ( s >= 80 ) return 'badge-green';
+    if ( s >= 60 ) return 'badge-orange';
+    return 'badge-red';
+  };
+
+  admin.moduleScore = function (mod) {
+    if ( ! mod || mod.skipped || mod.error ) return null;
+    if ( typeof mod.score === 'number' ) return mod.score;
+    return null;
+  };
+
+  admin.getHeuristics = function (check, modKey, severity) {
+    let t = severity === 'critical' ? 10 : (severity === 'warning' ? 5 : 2);
+    let seoImpact = 'Medio';
+    let aiImpact = 'Media';
+    
+    if (modKey === 'html' || modKey === 'cwv') {
+      seoImpact = severity === 'critical' ? 'Alto' : 'Medio';
+      aiImpact = 'Baja';
+    } else if (modKey === 'llms' || modKey === 'aeo' || modKey === 'schema') {
+      seoImpact = 'Medio';
+      aiImpact = severity === 'critical' ? 'Alta' : 'Media';
+    } else {
+      seoImpact = 'Bajo';
+      aiImpact = 'Baja';
+    }
+    
+    return { tiempo_min: t, seo_impact: seoImpact, ai_impact: aiImpact };
+  };
+
+  // Theme selector controller
+  function initGlobalThemeSystem() {
+    const $root = $('.seoi-dashboard-root');
+    if (!$root.length) return;
+
+    const $themeSelect = $('select[name="baloa_structure_auditor_seo_options[ui_theme]"]');
+
+    const currentTheme = $root.attr('data-theme') || 'dark';
+    localStorage.setItem('baloa_structure_auditor_seo_theme', currentTheme);
+
+    if ($themeSelect.length) {
+      $themeSelect.on('change', function () {
+        const selectedTheme = $(this).val();
+        $root.attr('data-theme', selectedTheme);
+        localStorage.setItem('baloa_structure_auditor_seo_theme', selectedTheme);
+      });
+    }
+  }
+
+  function restoreLastAnalysis() {
+    try {
+      const lastUrl = localStorage.getItem('baloa_structure_auditor_seo_last_url');
+      const lastResultStr = localStorage.getItem('baloa_structure_auditor_seo_last_result');
+
+      if (lastUrl) {
+        $('#baloa-url-input').val(lastUrl);
       }
-      if ( mod === 'resumen' ) {
-        this.state.activeModule = mod;
-        if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
-        return;
-      }
-      if ( mod === 'recommendations' ) {
-        this.state.activeModule = mod;
-        if (typeof admin.loadAIRecommendations === 'function') admin.loadAIRecommendations();
-        return;
-      }
-      if ( ! this.state.lastDashboardResult ) return;
-      this.state.activeModule = mod;
-      if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
-    },
 
-    moduleScore(key) {
-      if (!this.state.lastDashboardResult) return null;
-      if (key === 'llms') {
-        return admin.calculateCombinedAiScore(this.state.lastDashboardResult);
-      }
-      return admin.moduleScore(this.state.lastDashboardResult[key]);
-    },
-
-    moduleScoreText(key) {
-      const score = this.moduleScore(key);
-      return score === null ? '—' : score;
-    },
-
-    badgeClass(score) {
-      if (score === null) return 'badge-orange';
-      return admin.badgeClass(score);
-    },
-
-    initThemeSystem() {
-      const currentTheme = localStorage.getItem('baloa_structure_auditor_seo_theme') || 'dark';
-      const root = document.querySelector('.seoi-dashboard-root');
-      if (root) {
-        root.setAttribute('data-theme', currentTheme);
-      }
-      const select = document.querySelector('select[name="baloa_structure_auditor_seo_options[ui_theme]"]');
-      if (select) {
-        select.value = currentTheme;
-        select.addEventListener('change', (e) => {
-          const theme = e.target.value;
-          if (root) root.setAttribute('data-theme', theme);
-          localStorage.setItem('baloa_structure_auditor_seo_theme', theme);
-        });
-      }
-    },
-
-    restoreLastAnalysis() {
-      try {
-        const lastUrl = localStorage.getItem('baloa_structure_auditor_seo_last_url');
-        const lastResultStr = localStorage.getItem('baloa_structure_auditor_seo_last_result');
-        const input = document.getElementById('baloa-url-input');
-        if (lastUrl && input) {
-          input.value = lastUrl;
+      if (lastResultStr && typeof admin.renderDashboardResults === 'function') {
+        const lastResult = JSON.parse(lastResultStr);
+        if (lastResult) {
+          admin.renderDashboardResults(lastResult);
+          $('#baloa-last-analyzed').text('Cargado desde el último análisis');
+          $('#baloa-export-btn').prop('disabled', false);
         }
-        if (lastResultStr && typeof admin.renderDashboardResults === 'function') {
-          const lastResult = JSON.parse(lastResultStr);
-          if (lastResult) {
-            admin.renderDashboardResults(lastResult);
-            const statusText = document.getElementById('baloa-last-analyzed');
-            if (statusText) statusText.textContent = 'Cargado desde el último análisis';
-            const expBtn = document.getElementById('baloa-export-btn');
-            if (expBtn) expBtn.removeAttribute('disabled');
-          }
-        }
-      } catch (e) {
-        console.error('[BALOA] Error al restaurar el último análisis:', e);
       }
-    },
+    } catch (e) {
+      console.error('[BALOA] Error al restaurar el último análisis:', e);
+    }
+  }
 
-    setScope(scope, icon, label) {
-      this.state.currentScanScope = scope;
-      this.scopeOpen = false;
-      const input = document.getElementById('baloa-url-input');
-      const banner = document.getElementById('baloa-batch-warning-banner');
-      
+  function initScanScopeDropdown() {
+    const $trigger = $('#baloa-scope-btn');
+    const $menu    = $('#baloa-scope-menu');
+    const $banner  = $('#baloa-batch-warning-banner');
+
+    if ( ! $trigger.length ) return;
+
+    $trigger.on('click', function (e) {
+      e.stopPropagation();
+      const isOpen = $menu.is(':visible');
+      if (isOpen) {
+        $menu.hide();
+        $trigger.attr('aria-expanded', 'false');
+      } else {
+        $menu.fadeIn(100);
+        $trigger.attr('aria-expanded', 'true');
+      }
+    });
+
+    $(document).on('click', function () {
+      $menu.hide();
+      $trigger.attr('aria-expanded', 'false');
+    });
+
+    $menu.on('click', '.scope-item', function (e) {
+      e.preventDefault();
+      const scope = $(this).data('scope');
+      const icon  = $(this).data('icon');
+      const label = $(this).find('strong').text();
+
+      $('.scope-item').removeClass('active');
+      $(this).addClass('active');
+
+      $trigger.find('.scope-icon').text(icon);
+      $trigger.find('.scope-text').text(label);
+
+      admin.state.currentScanScope = scope;
+
       if (scope !== 'single') {
-        if (banner) banner.style.display = 'block';
-        if (input && !input.value.trim()) {
+        $banner.slideDown('fast');
+        
+        const currentUrl = $('#baloa-url-input').val().trim();
+        if (!currentUrl) {
           if (scope === 'sitemap') {
-            input.value = BALOA.home_url ? BALOA.home_url.replace(/\/$/, '') + '/wp-sitemap.xml' : '';
-          } else {
-            input.value = BALOA.home_url || '';
+            $('#baloa-url-input').val(BALOA.home_url ? BALOA.home_url.replace(/\/$/, '') + '/wp-sitemap.xml' : '');
+          } else if (scope === 'posts' || scope === 'pages') {
+            $('#baloa-url-input').val(BALOA.home_url || '');
           }
         }
       } else {
-        if (banner) banner.style.display = 'none';
+        $banner.slideUp('fast');
       }
-    },
 
-    triggerAnalysis() {
-      const input = document.getElementById('baloa-url-input');
-      const url = input ? input.value.trim() : '';
-      if ( ! url && this.state.currentScanScope !== 'posts' && this.state.currentScanScope !== 'pages' ) return;
+      $menu.hide();
+      $trigger.attr('aria-expanded', 'false');
+    });
+  }
 
-      const btn = document.getElementById('baloa-analyze-btn-dash');
-      const lastText = document.getElementById('baloa-last-analyzed');
+  // Dashboard Page Core Handlers
+  const $analyzeBtn = $('#baloa-analyze-btn-dash');
+  const $urlInput   = $('#baloa-url-input');
 
-      if (this.state.currentScanScope === 'single') {
-        if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
-        if (lastText) lastText.textContent = 'Analizando...';
+  $urlInput.on('keypress', function (e) {
+    if (e.which === 13) {
+      e.preventDefault();
+      $analyzeBtn.click();
+    }
+  });
+
+  if ( $analyzeBtn.length ) {
+    $('.nav-item[data-module]').on('click', function (e) {
+      e.preventDefault();
+      const mod = $(this).data('module');
+
+      // Si requiere resultados previos de análisis y no existen, no hacer nada para evitar vistas en blanco
+      const needsResult = mod !== 'sitemap' && mod !== 'resumen' && mod !== 'recommendations' && mod !== 'entities';
+      if ( needsResult && ! admin.state.lastDashboardResult ) return;
+
+      // Ocultar todas las vistas activas para evitar conflictos
+      $('.baloa-view').hide();
+
+      if ( mod === 'sitemap' ) {
+        $('.nav-item').removeClass('active');
+        $(this).addClass('active');
+        $('#view-sitemap').fadeIn('fast');
+        return;
+      }
+
+      if ( mod === 'resumen' ) {
+        $('.nav-item').removeClass('active');
+        $(this).addClass('active');
+        $('#view-resumen').show();
+        admin.state.activeModule = mod;
+        $('#baloa-prob-section-title').text('Problemas por Prioridad: Resumen General');
+        if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
+        return;
+      }
+
+      if ( mod === 'recommendations' ) {
+        $('.nav-item').removeClass('active');
+        $(this).addClass('active');
+        $('#view-recommendations').fadeIn('fast');
+        admin.state.activeModule = mod;
+        if (typeof admin.loadAIRecommendations === 'function') admin.loadAIRecommendations();
+        return;
+      }
+
+      if ( mod === 'entities' ) {
+        $('.nav-item').removeClass('active');
+        $(this).addClass('active');
+        $('#view-entities').fadeIn('fast');
+        admin.state.activeModule = mod;
+        if (typeof admin.renderEntitiesMap === 'function') admin.renderEntitiesMap();
+        return;
+      }
+
+      if ( ! admin.state.lastDashboardResult ) return;
+
+      $('.nav-item').removeClass('active');
+      $(this).addClass('active');
+      $('#view-resumen').show();
+
+      // Si es Core Web Vitals, mostrar además su panel de métricas lab
+      if ( mod === 'cwv' ) {
+        $('#view-cwv').show();
+      }
+
+      admin.state.activeModule = mod;
+      $('#baloa-prob-section-title').text('Problemas por Prioridad: ' + (moduleNames[mod] || mod));
+      if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
+    });
+
+    $analyzeBtn.on('click', function (e) {
+      e.preventDefault();
+      const url = $urlInput.val().trim();
+      if ( ! url && admin.state.currentScanScope !== 'posts' && admin.state.currentScanScope !== 'pages' ) return;
+
+      if (admin.state.currentScanScope === 'single') {
+        $analyzeBtn.prop('disabled', true).text('⏳');
+        $('#baloa-last-analyzed').text('Analizando...');
         if (typeof admin.showMainUIAnalysisLoading === 'function') admin.showMainUIAnalysisLoading();
 
-        fetch(BALOA.ajax_url, {
+        $.ajax({
+          url:    BALOA.ajax_url,
           method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            action: 'baloa_structure_auditor_seo_analyze',
-            nonce: BALOA.nonce,
-            url: url,
-            keyword: ''
-          })
-        })
-        .then(res => res.json())
-        .then(res => {
-          if ( ! res.success ) {
-            if (typeof admin.showDashboardError === 'function') admin.showDashboardError(res.data?.message ?? 'Error desconocido');
-            return;
-          }
-          if (typeof admin.renderDashboardResults === 'function') admin.renderDashboardResults(res.data);
-          try {
-            localStorage.setItem('baloa_structure_auditor_seo_last_result', JSON.stringify(res.data));
-            localStorage.setItem('baloa_structure_auditor_seo_last_url', url);
-            const cacheKey = 'baloa_structure_auditor_seo_ai_cache_' + encodeURIComponent(url);
-            localStorage.removeItem(cacheKey);
-          } catch(e) {
-            console.error('[BALOA] Error al guardar en localStorage:', e);
-          }
-        })
-        .catch(() => {
-          if (typeof admin.showDashboardError === 'function') admin.showDashboardError('Error de conexión.');
-        })
-        .finally(() => {
-          if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
-          const expBtn = document.getElementById('baloa-export-btn');
-          if (expBtn) expBtn.removeAttribute('disabled');
+          data: {
+            action:  'baloa_structure_auditor_seo_analyze',
+            nonce:   BALOA.nonce,
+            url:     url,
+            keyword: '',
+          },
+          success: function (res) {
+            if ( ! res.success ) {
+              if (typeof admin.showDashboardError === 'function') admin.showDashboardError(res.data?.message ?? 'Error desconocido');
+              return;
+            }
+            if (typeof admin.renderDashboardResults === 'function') admin.renderDashboardResults(res.data);
+
+            try {
+              localStorage.setItem('baloa_structure_auditor_seo_last_result', JSON.stringify(res.data));
+              localStorage.setItem('baloa_structure_auditor_seo_last_url', url);
+              localStorage.setItem('baloa_structure_auditor_seo_last_kwd', '');
+              
+              const cacheKey = 'baloa_structure_auditor_seo_ai_cache_' + encodeURIComponent(url);
+              localStorage.removeItem(cacheKey);
+            } catch(e) {
+              console.error('[BALOA] Error al guardar en localStorage:', e);
+            }
+          },
+          error: function () {
+            if (typeof admin.showDashboardError === 'function') admin.showDashboardError('Error de conexión.');
+          },
+          complete: function () {
+            $analyzeBtn.prop('disabled', false).text('🔍');
+            $('#baloa-export-btn').prop('disabled', false);
+          },
         });
         return;
       }
 
       // Batch scopes
-      if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
-      if (lastText) lastText.textContent = 'Descubriendo recursos...';
+      $analyzeBtn.prop('disabled', true).text('⏳');
+      $('#baloa-last-analyzed').text('Descubriendo recursos...');
 
-      this.setModule('sitemap');
+      $('.nav-item').removeClass('active');
+      $('.nav-item[data-module="sitemap"]').addClass('active');
+      $('#view-resumen').hide();
+      $('#view-sitemap').fadeIn('fast');
 
-      const sitemapInput = document.getElementById('baloa-sitemap-url-input');
-      if (this.state.currentScanScope === 'sitemap' && sitemapInput) {
-        sitemapInput.value = url;
+      if (admin.state.currentScanScope === 'sitemap') {
+        $('#baloa-sitemap-url-input').val(url);
       }
 
-      const scanStatus = document.getElementById('baloa-sitemap-scan-status');
-      if (scanStatus) {
-        scanStatus.textContent = '⏳ Descubriendo páginas de la opción seleccionada...';
-        scanStatus.style.display = 'block';
-      }
+      $('#baloa-sitemap-scan-status').text('⏳ Descubriendo páginas de la opción seleccionada...').fadeIn('fast');
 
-      fetch(BALOA.ajax_url, {
+      $.ajax({
+        url: BALOA.ajax_url,
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
+        data: {
           action: 'baloa_structure_auditor_seo_discover_resources',
           nonce: BALOA.nonce,
-          scope: this.state.currentScanScope,
+          scope: admin.state.currentScanScope,
           url: url
-        })
-      })
-      .then(res => res.json())
-      .then(res => {
-        if (res.success && res.data && Array.isArray(res.data.urls)) {
-          this.state.sitemapState.sitemap_url = (this.state.currentScanScope === 'sitemap') ? url : BALOA.home_url;
-          this.state.sitemapState.urls = res.data.urls.map(item => ({
-            url: item.url,
-            lastmod: item.lastmod || '—',
-            score: null,
-            issues: null
-          }));
-          
-          if (typeof admin.saveSitemapState === 'function') admin.saveSitemapState();
-          if (typeof admin.renderSitemapTable === 'function') admin.renderSitemapTable();
+        },
+        success: function(res) {
+          if (res.success && res.data && Array.isArray(res.data.urls)) {
+            admin.state.sitemapState.sitemap_url = (admin.state.currentScanScope === 'sitemap') ? url : BALOA.home_url;
+            admin.state.sitemapState.urls = res.data.urls.map(item => ({
+              url: item.url,
+              lastmod: item.lastmod || '—',
+              score: null,
+              issues: null
+            }));
+            
+            if (typeof admin.saveSitemapState === 'function') admin.saveSitemapState();
+            if (typeof admin.renderSitemapTable === 'function') admin.renderSitemapTable();
 
-          if (scanStatus) {
-            scanStatus.textContent = '✓ Páginas descubiertas con éxito.';
-            setTimeout(() => { scanStatus.style.display = 'none'; }, 3000);
+            $('#baloa-sitemap-scan-status').text('✓ Páginas descubiertas con éxito.').fadeOut(3000);
+
+            setTimeout(function() {
+              const selectedIndices = admin.state.sitemapState.urls.map((_, i) => i);
+              if (selectedIndices.length > 0 && typeof admin.analyzeUrlsInBatch === 'function') {
+                admin.analyzeUrlsInBatch(selectedIndices, '');
+              }
+            }, 1500);
+          } else {
+            $('#baloa-sitemap-scan-status').html('<span style="color:var(--red)">✗ ' + admin.escHtml(res.data?.message || 'No se pudieron descubrir recursos.') + '</span>');
           }
-
-          setTimeout(() => {
-            const selectedIndices = this.state.sitemapState.urls.map((_, i) => i);
-            if (selectedIndices.length > 0 && typeof admin.analyzeUrlsInBatch === 'function') {
-              admin.analyzeUrlsInBatch(selectedIndices, '');
-            }
-          }, 1500);
-        } else {
-          if (scanStatus) scanStatus.innerHTML = '<span style="color:var(--red)">✗ ' + admin.escHtml(res.data?.message || 'No se pudieron descubrir recursos.') + '</span>';
+        },
+        error: function() {
+          $('#baloa-sitemap-scan-status').html('<span style="color:var(--red)">✗ Error de conexión al descubrir recursos.</span>');
+        },
+        complete: function() {
+          $analyzeBtn.prop('disabled', false).text('🔍');
+          $('.scope-item[data-scope="single"]').click();
         }
-      })
-      .catch(() => {
-        if (scanStatus) scanStatus.innerHTML = '<span style="color:var(--red)">✗ Error de conexión al descubrir recursos.</span>';
-      })
-      .finally(() => {
-        if (btn) { btn.disabled = false; btn.textContent = 'Analizar'; }
-        this.setScope('single', '📄', 'Esta página');
       });
-    },
+    });
 
-    triggerExport(format) {
-      const input = document.getElementById('baloa-url-input');
-      const url = input ? input.value.trim() : '';
+    $('#baloa-export-btn').on('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if ($(this).prop('disabled')) return;
+      $('#baloa-export-menu').fadeToggle('fast');
+    });
+
+    $(document).on('click', function(e) {
+      if (!$(e.target).closest('.baloa-export-dropdown-container').length) {
+        $('#baloa-export-menu').fadeOut('fast');
+      }
+    });
+
+    $(document).on('click', '.baloa-dropdown-item', function (e) {
+      e.preventDefault();
+      const format = $(this).data('format');
+      const url = $urlInput.val().trim();
       if (!url) return;
 
-      this.exportOpen = false;
+      const $menu = $('#baloa-export-menu');
+      $menu.fadeOut('fast');
 
-      const expBtn = document.getElementById('baloa-export-btn');
-      const btnSpan = expBtn ? expBtn.querySelector('span') : null;
-      const originalText = btnSpan ? btnSpan.textContent : 'Exportar';
+      const $btn = $('#baloa-export-btn');
+      const originalText = $btn.find('span').first().text();
+      $btn.prop('disabled', true).find('span').first().text('⏳...');
 
-      if (expBtn) expBtn.disabled = true;
-      if (btnSpan) btnSpan.textContent = '⏳...';
-
-      fetch(BALOA.ajax_url, {
+      $.ajax({
+        url:    BALOA.ajax_url,
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          action: 'baloa_structure_auditor_seo_export_report',
-          nonce: BALOA.nonce,
-          url: url,
-          format: format
-        })
-      })
-      .then(res => res.json())
-      .then(res => {
-        if ( res.success && res.data?.html ) {
-          const w = window.open('', '_blank');
-          if ( w ) {
-            w.document.write(res.data.html);
-            w.document.close();
+        data: {
+          action:  'baloa_structure_auditor_seo_export_report',
+          nonce:   BALOA.nonce,
+          url:     url,
+          format:  format,
+        },
+        success: function (res) {
+          if ( res.success && res.data?.html ) {
+            const w = window.open('', '_blank');
+            if ( w ) {
+              w.document.write(res.data.html);
+              w.document.close();
+            } else {
+              alert('Por favor, permite las ventanas emergentes (popups) para poder ver e imprimir tu reporte.');
+            }
           } else {
-            alert('Por favor, permite las ventanas emergentes (popups) para poder ver e imprimir tu reporte.');
+            alert('Error al exportar reporte: ' + (res.data?.message || 'Desconocido'));
           }
-        } else {
-          alert('Error al exportar reporte: ' + (res.data?.message || 'Desconocido'));
+        },
+        error: function () {
+          alert('Error de conexión al exportar el reporte.');
+        },
+        complete: function() {
+          $btn.prop('disabled', false).find('span').first().text(originalText);
         }
-      })
-      .catch(() => {
-        alert('Error de conexión al exportar el reporte.');
-      })
-      .finally(() => {
-        if (expBtn) expBtn.disabled = false;
-        if (btnSpan) btnSpan.textContent = originalText;
       });
-    },
+    });
 
-    triggerActionPlan(e) {
-      const btn = e.target;
-      if (!this.state.globalProblems || this.state.globalProblems.length === 0) {
+    $(document).on('click', '#baloa-action-plan-btn', function(e) {
+      e.preventDefault();
+      const $btn = $(this);
+
+      if (!admin.state.globalProblems || admin.state.globalProblems.length === 0) {
         alert('Primero debes analizar una URL para ver los problemas.');
         return;
       }
 
-      btn.disabled = true;
-      const originalText = btn.textContent;
-      btn.textContent = 'Generando...';
+      $btn.prop('disabled', true).text('Generando...');
       
-      const filteredProblems = this.state.globalProblems.filter(p => p.severity === 'critical' || p.severity === 'warning');
-      const input = document.getElementById('baloa-url-input');
-      const analyzedUrl = (input ? input.value.trim() : '') || BALOA.post_url || '';
+      const filteredProblems = admin.state.globalProblems.filter(function(p) { return p.severity === 'critical' || p.severity === 'warning'; });
+      const analyzedUrl = $('#baloa-url-input').val().trim() || BALOA.post_url || '';
 
-      fetch(BALOA.ajax_url, {
+      $.ajax({
+        url: BALOA.ajax_url,
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
+        data: {
           action: 'baloa_structure_auditor_seo_generate_action_plan',
           nonce: BALOA.nonce,
           url: analyzedUrl,
           problems: JSON.stringify(filteredProblems)
-        })
-      })
-      .then(res => res.json())
-      .then(res => {
-        if (res.success && res.data?.html) {
-          const w = window.open('', '_blank');
-          if (w) {
-            w.document.write(res.data.html);
-            w.document.close();
+        },
+        success: function(res) {
+          if (res.success && res.data?.html) {
+            const w = window.open('', '_blank');
+            if (w) {
+              w.document.write(res.data.html);
+              w.document.close();
+            } else {
+              alert('Por favor, permite las ventanas emergentes (popups) para ver el informe.');
+            }
           } else {
-            alert('Por favor, permite las ventanas emergentes (popups) para ver el informe.');
+            alert('Error al generar el plan: ' + (res.data?.message || 'Desconocido'));
           }
-        } else {
-          alert('Error al generar el plan: ' + (res.data?.message || 'Desconocido'));
+        },
+        error: function() {
+          alert('Error de conexión al generar el plan de acción.');
+        },
+        complete: function() {
+          $btn.prop('disabled', false).text('Ver plan de acción');
         }
-      })
-      .catch(() => {
-        alert('Error de conexión al generar el plan de acción.');
-      })
-      .finally(() => {
-        btn.disabled = false;
-        btn.textContent = originalText;
       });
-    }
-  }));
-});
+    });
+  }
 
-// Metabox support (Standalone page hook helper in Vanilla JS)
-document.addEventListener('DOMContentLoaded', () => {
-  const metaBtn = document.getElementById('baloa-analyze-btn');
-  if (metaBtn) {
-    metaBtn.addEventListener('click', (e) => {
+  // Meta Box page analyzer button
+  if ( $('#baloa-analyze-btn').length ) {
+    $('#baloa-analyze-btn').on('click', function (e) {
       e.preventDefault();
-      const keywordInput = document.getElementById('baloa-keyword-input');
-      const keyword = keywordInput ? keywordInput.value.trim() : '';
-      const url = BALOA.post_url || '';
+
+      const $btn    = $(this);
+      const keyword = $('#baloa-keyword-input').val().trim();
+      const url     = BALOA.post_url || '';
 
       if ( ! url ) return;
 
-      metaBtn.disabled = true;
-      const originalText = metaBtn.textContent;
-      metaBtn.textContent = 'Analizando...';
+      $btn.prop('disabled', true).text('Analizando...');
 
-      const resultBox = document.getElementById('baloa-metabox-result');
-
-      fetch(BALOA.ajax_url, {
+      $.ajax({
+        url:    BALOA.ajax_url,
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          action: 'baloa_structure_auditor_seo_analyze',
-          nonce: BALOA.nonce,
-          url: url,
-          keyword: keyword,
-          post_id: BALOA.post_id || 0
-        })
-      })
-      .then(res => res.json())
-      .then(res => {
-        if (res.success) {
-          const score = res.data.global_score ?? '—';
-          if (resultBox) {
-            resultBox.innerHTML = '<p style="color:#22c55e">✓ Análisis completado. Score: ' + admin.escHtml(String(score)) + '</p>';
-            resultBox.style.display = 'block';
+        data: {
+          action:   'baloa_structure_auditor_seo_analyze',
+          nonce:    BALOA.nonce,
+          url:      url,
+          keyword:  keyword,
+          post_id:  BALOA.post_id || 0,
+        },
+        success: function (res) {
+          if ( res.success ) {
+            const score = res.data.global_score ?? '—';
+            $('#baloa-metabox-result')
+              .html('<p style="color:#22c55e">✓ Análisis completado. Score: ' + admin.escHtml(String(score)) + '</p>')
+              .show();
+          } else {
+            $('#baloa-metabox-result')
+              .html('<p style="color:#ef4444">✗ ' + admin.escHtml(res.data?.message ?? 'Error') + '</p>')
+              .show();
           }
-        } else {
-          if (resultBox) {
-            resultBox.innerHTML = '<p style="color:#ef4444">✗ ' + admin.escHtml(res.data?.message ?? 'Error') + '</p>';
-            resultBox.style.display = 'block';
-          }
-        }
-      })
-      .catch(() => {
-        if (resultBox) {
-          resultBox.innerHTML = '<p style="color:#ef4444">✗ Error de conexión.</p>';
-          resultBox.style.display = 'block';
-        }
-      })
-      .finally(() => {
-        metaBtn.disabled = false;
-        metaBtn.textContent = originalText;
+        },
+        error: function () {
+          $('#baloa-metabox-result')
+            .html('<p style="color:#ef4444">✗ Error de conexión.</p>')
+            .show();
+        },
+        complete: function () {
+          $btn.prop('disabled', false).text('Analizar');
+        },
       });
     });
   }
 
-  // Handle enter key press on URL input
-  const urlInput = document.getElementById('baloa-url-input');
-  if (urlInput) {
-    urlInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const btn = document.getElementById('baloa-analyze-btn-dash');
-        if (btn) btn.click();
-      }
-    });
-  }
+  restoreLastAnalysis();
+  initGlobalThemeSystem();
+  initScanScopeDropdown();
 });

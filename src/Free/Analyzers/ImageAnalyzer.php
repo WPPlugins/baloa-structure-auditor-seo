@@ -39,9 +39,11 @@ class ImageAnalyzer extends BaseAnalyzer {
         $generic_names = [];
         $no_lazy       = [];
         $non_webp      = [];
+        $images_list   = [];
 
         $imgs = $dom->getElementsByTagName( 'img' );
         $total = $imgs->length;
+        $index = 0;
 
         foreach ( $imgs as $img ) {
             $src = trim( $img->getAttribute( 'src' ) );
@@ -50,30 +52,56 @@ class ImageAnalyzer extends BaseAnalyzer {
             }
 
             $all[] = $src;
+            $alt = $img->hasAttribute( 'alt' ) ? trim( $img->getAttribute( 'alt' ) ) : null;
+            $width = $img->getAttribute( 'width' );
+            $height = $img->getAttribute( 'height' );
+            $loading = strtolower( trim( $img->getAttribute( 'loading' ) ) );
+            $ext = strtolower( pathinfo( $src, PATHINFO_EXTENSION ) );
+            $is_webp = in_array( $ext, [ 'webp', 'avif', 'svg' ], true );
 
             // 1. Alt attribute checks
-            if ( ! $img->hasAttribute( 'alt' ) ) {
+            if ( null === $alt ) {
                 $no_alt[] = $src;
-            } elseif ( trim( $img->getAttribute( 'alt' ) ) === '' ) {
+            } elseif ( '' === $alt ) {
                 $empty_alt[] = $src;
             }
 
             // 2. Generic filename check
             $filename = basename( $src );
-            if ( self::is_generic_filename( $filename ) ) {
+            $is_generic = self::is_generic_filename( $filename );
+            if ( $is_generic ) {
                 $generic_names[] = $src;
             }
 
             // 3. Lazy loading check
-            if ( ! $img->hasAttribute( 'loading' ) || strtolower( trim( $img->getAttribute( 'loading' ) ) ) !== 'lazy' ) {
+            $is_lazy = ( 'lazy' === $loading );
+            if ( ! $is_lazy ) {
                 $no_lazy[] = $src;
             }
 
             // 4. WebP / modern formats check
-            $ext = strtolower( pathinfo( $src, PATHINFO_EXTENSION ) );
-            if ( in_array( $ext, [ 'jpg', 'jpeg', 'png', 'gif' ], true ) ) {
+            if ( ! $is_webp && in_array( $ext, [ 'jpg', 'jpeg', 'png', 'gif' ], true ) ) {
                 $non_webp[] = $src;
             }
+
+            // 5. CLS and LCP flags
+            $cls_warning = ( empty( $width ) || empty( $height ) );
+            $is_lcp = ( 0 === $index && $is_lazy ); // First image is lazy loading (LCP threat)
+
+            if ( count( $images_list ) < 50 ) {
+                $images_list[] = [
+                    'src'         => $src,
+                    'alt'         => $alt,
+                    'width'       => $width,
+                    'height'      => $height,
+                    'loading'     => $loading,
+                    'is_webp'     => $is_webp,
+                    'is_generic'  => $is_generic,
+                    'cls_warning' => $cls_warning,
+                    'is_lcp'      => $is_lcp,
+                ];
+            }
+            $index++;
         }
 
         $checks = [];
@@ -158,7 +186,43 @@ class ImageAnalyzer extends BaseAnalyzer {
                 ];
             }
 
-            // Check 7: OK check
+            // Check 7: LCP lazy-loading error
+            $lcp_lazy_count = 0;
+            foreach ( $images_list as $img_data ) {
+                if ( $img_data['is_lcp'] ) {
+                    $lcp_lazy_count++;
+                }
+            }
+            if ( $lcp_lazy_count > 0 ) {
+                $checks[] = [
+                    'id'             => 'images_lcp_lazy',
+                    'severity'       => 'warning',
+                    'category'       => 'images',
+                    'message'        => __( 'Imagen LCP principal cargada con carga diferida (lazy loading)', 'baloa-structure-auditor-seo' ),
+                    'recommendation' => __( 'La primera imagen de la página (LCP) no debe llevar loading="lazy" para evitar retrasos en el renderizado inicial y mejorar el tiempo de despliegue.', 'baloa-structure-auditor-seo' ),
+                ];
+            }
+
+            // Check 8: CLS missing dimensions warning
+            $cls_count = 0;
+            foreach ( $images_list as $img_data ) {
+                if ( $img_data['cls_warning'] ) {
+                    $cls_count++;
+                }
+            }
+            if ( $cls_count > 0 ) {
+                $checks[] = [
+                    'id'             => 'images_cls_dimensions',
+                    'severity'       => 'warning',
+                    'category'       => 'images',
+                    /* translators: %d: number of images missing dimensions */
+                    'message'        => sprintf( _n( '%d imagen sin dimensiones explícitas (Riesgo CLS)', '%d imágenes sin dimensiones explícitas (Riesgo CLS)', $cls_count, 'baloa-structure-auditor-seo' ), $cls_count ),
+                    'recommendation' => __( 'Añade dimensiones explícitas o define la propiedad aspect-ratio en CSS para prevenir saltos de diseño (CLS).', 'baloa-structure-auditor-seo' ),
+                    'context'        => [ 'count' => $cls_count ],
+                ];
+            }
+
+            // Check 9: OK check
             $ok_count = $total - $missing_alt_count - $empty_alt_count;
             if ( $ok_count > 0 ) {
                 $checks[] = [
@@ -179,7 +243,8 @@ class ImageAnalyzer extends BaseAnalyzer {
             'generic_count' => count( $generic_names ),
             'nolazy_count'  => count( $no_lazy ),
             'nonwebp_count' => count( $non_webp ),
-            'samples'       => array_slice( $all, 0, 5 )
+            'samples'       => array_slice( $all, 0, 5 ),
+            'images_list'   => $images_list
         ];
 
         return ScoringEngine::build_result( $checks, $details );
