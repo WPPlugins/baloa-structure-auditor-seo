@@ -14,9 +14,10 @@ const RADAR_AXES     = [
   { key: 'cwv',        x: 36,  y: 143 },
   { key: 'eeat',       x: 36,  y: 57 },
 ];
-const MODULE_KEYS    = [ 'html', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links', 'images', 'geo' ];
+const MODULE_KEYS    = [ 'html', 'keyword', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links', 'images', 'geo' ];
 const moduleNames = {
   'html': 'SEO Estructural',
+  'keyword': 'Palabra Clave',
   'eeat': 'EEAT',
   'schema': 'Schema',
   'readability': 'Legibilidad',
@@ -156,9 +157,13 @@ document.addEventListener('alpine:init', () => {
         if (typeof admin.loadAIRecommendations === 'function') admin.loadAIRecommendations();
         return;
       }
+      if ( mod === 'entities' ) {
+        this.state.activeModule = mod;
+        return;
+      }
       if ( ! this.state.lastDashboardResult ) return;
       this.state.activeModule = mod;
-      if (typeof admin.applyProblemsFilters === 'function') admin.applyProblemsFilters();
+      if (typeof admin.renderModuleView === 'function') admin.renderModuleView(mod);
     },
 
     moduleScore(key) {
@@ -517,6 +522,100 @@ document.addEventListener('DOMContentLoaded', () => {
         const btn = document.getElementById('baloa-analyze-btn-dash');
         if (btn) btn.click();
       }
+    });
+  }
+
+  // Initialize solution modal structure if not present
+  if (!document.getElementById('baloa-modal-overlay')) {
+    const overlay = document.createElement('div');
+    overlay.id = 'baloa-modal-overlay';
+    overlay.className = 'baloa-modal-overlay';
+    overlay.style.display = 'none';
+    overlay.innerHTML =
+      '<div class="baloa-modal">' +
+        '<div class="baloa-modal-header">' +
+          '<h3 id="baloa-modal-title">Título</h3>' +
+          '<button type="button" id="baloa-modal-close">&times;</button>' +
+        '</div>' +
+        '<div id="baloa-modal-body" class="baloa-modal-body"></div>' +
+        '<div class="baloa-modal-footer">' +
+          '<button type="button" id="baloa-modal-action-btn" class="btn-autofix" style="display:none;">Aplicar</button>' +
+          '<a id="baloa-modal-glossary-link" href="#" target="_blank" class="btn-glossary-link" style="display:none;text-decoration:none;">Ver en Glosario 📖</a>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    document.getElementById('baloa-modal-close').addEventListener('click', () => {
+      overlay.style.display = 'none';
+    });
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.style.display = 'none';
+    });
+  }
+});
+
+// Bind solution modal click event
+document.addEventListener('click', (e) => {
+  const btnSol = e.target.closest('.btn-sol');
+  if (btnSol) {
+    const id = btnSol.getAttribute('data-id');
+    const module = btnSol.getAttribute('data-module');
+    const desc = btnSol.getAttribute('data-desc');
+
+    const title = document.getElementById('baloa-modal-title');
+    if (title) title.textContent = 'Solución Sugerida';
+    const body = document.getElementById('baloa-modal-body');
+    if (body) body.innerHTML = '<div style="text-align:center;">Cargando solución...</div>';
+    const actionBtn = document.getElementById('baloa-modal-action-btn');
+    if (actionBtn) actionBtn.style.display = 'none';
+    const glossaryLink = document.getElementById('baloa-modal-glossary-link');
+    if (glossaryLink) { glossaryLink.style.display = 'none'; glossaryLink.href = '#'; }
+
+    const overlay = document.getElementById('baloa-modal-overlay');
+    if (overlay) overlay.style.display = 'flex';
+
+    fetch(BALOA.ajax_url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        action: 'baloa_structure_auditor_seo_get_solution',
+        nonce: BALOA.nonce,
+        check_id: id,
+        module: module,
+        desc: desc,
+        url: (document.getElementById('baloa-url-input') && document.getElementById('baloa-url-input').value) || (window.BALOA && BALOA.post_url) || ''
+      })
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.success && body) {
+        body.innerHTML = res.data.solution_html;
+        body.querySelectorAll('.baloa-solution-code').forEach(function(pre) {
+          if (pre.querySelector('.baloa-solution-copy-btn')) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'baloa-solution-copy-btn';
+          btn.textContent = 'Copiar';
+          btn.addEventListener('click', function() {
+            const code = pre.querySelector('code') || pre;
+            navigator.clipboard.writeText(code.textContent).then(function() {
+              btn.textContent = 'Copiado!';
+              setTimeout(function() { btn.textContent = 'Copiar'; }, 1800);
+            });
+          });
+          pre.style.position = 'relative';
+          pre.appendChild(btn);
+        });
+      } else if (body) {
+        body.innerHTML = '<p style="color:red;">Error: ' + (res.data?.message || 'Error desconocido') + '</p>';
+      }
+    })
+    .catch(function(err) {
+      if (body) {
+        body.innerHTML = '<p style="color:var(--red);">Error de conexión al cargar la solución. Verifica tu conexión a internet y vuelve a intentarlo.</p>';
+      }
+      console.error('[BALOA] Solution fetch failed:', err);
     });
   }
 });

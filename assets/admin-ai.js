@@ -5,10 +5,6 @@ jQuery(function ($) {
   const admin = window.BALOA_Admin;
 
   admin.initAIRecommendations = function () {
-    $(document).on('click', '#btn-tip-ia', function(e) {
-      e.preventDefault();
-      $('.nav-item[data-module="recommendations"]').click();
-    });
 
     $(document).on('click', '#baloa-ai-filter-chips .filter-chip', function(e) {
       e.preventDefault();

@@ -17,6 +17,19 @@ delete_option( 'baloa_structure_auditor_seo_url_overrides' );
 delete_option( 'baloa_structure_auditor_seo_resolved_checks' );
 delete_option( 'baloa_structure_auditor_seo_llms_txt_content' );
 delete_option( 'baloa_structure_auditor_seo_llms_full_txt_content' );
+delete_option( 'baloa_structure_auditor_seo_license_key' );
+delete_option( 'baloa_structure_auditor_seo_ai_crawler_options' );
+
+// ── Delete PRO license options (if PRO was installed) ────────────────────────
+delete_option( 'baloa_pro_license_key' );
+delete_option( 'baloa_pro_license_token' );
+delete_option( 'baloa_pro_license_expires_at' );
+delete_option( 'baloa_pro_license_last_validated' );
+delete_option( 'baloa_pro_license_status' );
+delete_option( 'baloa_pro_license_site_url' );
+delete_option( 'baloa_pro_license_max_activations' );
+delete_option( 'baloa_pro_hmac_verified' );
+delete_option( 'baloa_pro_license_server_url' );
 
 // ── Delete post meta ────────────────────────────────────────────────────────
 global $wpdb;

@@ -179,71 +179,8 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     }
   };
 
-  // Initialize Modal structure if not present
-  document.addEventListener('DOMContentLoaded', () => {
-    if (!document.getElementById('baloa-modal-overlay')) {
-      const overlay = document.createElement('div');
-      overlay.id = 'baloa-modal-overlay';
-      overlay.className = 'baloa-modal-overlay';
-      overlay.style.display = 'none';
-      overlay.innerHTML = 
-        '<div class="baloa-modal">' +
-          '<div class="baloa-modal-header">' +
-            '<h3 id="baloa-modal-title">Título</h3>' +
-            '<button type="button" id="baloa-modal-close">&times;</button>' +
-          '</div>' +
-          '<div id="baloa-modal-body" class="baloa-modal-body"></div>' +
-          '<div class="baloa-modal-footer">' +
-            '<button type="button" id="baloa-modal-action-btn" class="btn-autofix" style="display:none;">Aplicar</button>' +
-          '</div>' +
-        '</div>';
-      document.body.appendChild(overlay);
-
-      document.getElementById('baloa-modal-close').addEventListener('click', () => {
-        overlay.style.display = 'none';
-      });
-    }
-  });
-
-  // Bind modal events
+  // Bind autofix modal events
   document.addEventListener('click', (e) => {
-    const btnSol = e.target.closest('.btn-sol');
-    if (btnSol) {
-      const id = btnSol.getAttribute('data-id');
-      const module = btnSol.getAttribute('data-module');
-      const desc = btnSol.getAttribute('data-desc');
-      
-      const title = document.getElementById('baloa-modal-title');
-      if (title) title.textContent = 'Solución Sugerida';
-      const body = document.getElementById('baloa-modal-body');
-      if (body) body.innerHTML = '<div style="text-align:center;">Cargando solución...</div>';
-      const actionBtn = document.getElementById('baloa-modal-action-btn');
-      if (actionBtn) actionBtn.style.display = 'none';
-
-      const overlay = document.getElementById('baloa-modal-overlay');
-      if (overlay) overlay.style.display = 'flex';
-
-      fetch(BALOA.ajax_url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          action: 'baloa_structure_auditor_seo_get_solution',
-          nonce: BALOA.nonce,
-          check_id: id,
-          module: module,
-          desc: desc
-        })
-      })
-      .then(res => res.json())
-      .then(res => {
-        if (res.success && body) {
-          body.innerHTML = res.data.solution_html;
-        } else if (body) {
-          body.innerHTML = '<p style="color:red;">Error: ' + res.data.message + '</p>';
-        }
-      });
-    }
-
     const btnAutofix = e.target.closest('.btn-autofix');
     if (btnAutofix && btnAutofix.id !== 'baloa-modal-action-btn') {
       const id = btnAutofix.getAttribute('data-id');

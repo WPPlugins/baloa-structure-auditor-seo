@@ -45,10 +45,6 @@ class Settings {
 		] );
 
 		if ( $is_premium ) {
-			register_setting( self::OPTION_GROUP, 'baloa_structure_auditor_seo_license_key', [
-				'sanitize_callback' => 'sanitize_text_field',
-				'default'           => '',
-			] );
 			register_setting( self::OPTION_GROUP, 'baloa_structure_auditor_seo_ai_crawler_options', [
 				'sanitize_callback' => [ __CLASS__, 'sanitize_ai_crawler_options' ],
 				'default'           => [],
@@ -57,26 +53,15 @@ class Settings {
 	}
 
 	private static function register_sections( bool $is_premium ): void {
-		if ( $is_premium ) {
-			add_settings_section( 'baloa_structure_auditor_seo_section_license', __( 'Licencia de Producto', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_license' ], 'baloa-settings' );
-		}
 		add_settings_section( 'baloa_structure_auditor_seo_section_api', __( 'Configuración de API', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_api' ], 'baloa-settings' );
 		add_settings_section( 'baloa_structure_auditor_seo_section_analysis', __( 'Opciones de Análisis', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_analysis' ], 'baloa-settings' );
 		add_settings_section( 'baloa_structure_auditor_seo_section_ui', __( 'Aspecto e Interfaz', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_ui' ], 'baloa-settings' );
 	}
 
 	private static function register_fields( bool $is_premium ): void {
-		self::register_license_fields( $is_premium );
 		self::register_api_fields( $is_premium );
 		self::register_analysis_fields( $is_premium );
 		self::register_ui_fields();
-	}
-
-	private static function register_license_fields( bool $is_premium ): void {
-		if ( ! $is_premium ) {
-			return;
-		}
-		add_settings_field( 'baloa_structure_auditor_seo_license_key_field', __( 'Clave de Licencia PRO', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_field_license_key' ], 'baloa-settings', 'baloa_structure_auditor_seo_section_license' );
 	}
 
 	private static function register_api_fields( bool $is_premium ): void {
@@ -231,6 +216,7 @@ class Settings {
 			'ai_provider'                 => 'default',
 			'module_weights'              => [
 				'html'        => 1.0,
+				'keyword'     => 1.2,
 				'eeat'        => 1.0,
 				'schema'      => 1.2,
 				'readability' => 0.8,

@@ -210,6 +210,7 @@ class ScoringEngine {
     public static function calculate_global_score( AnalysisResult $result ): int {
         $modules = [
             'html'        => $result->html,
+            'keyword'     => $result->keyword,
             'eeat'        => $result->eeat,
             'schema'      => $result->schema,
             'readability' => $result->readability,

@@ -85,7 +85,9 @@ class AnalysisHandlers {
         $result_array['wordpress_data'] = self::detect_wordpress_and_get_posts( $url, $html );
 
         $user_id = get_current_user_id();
-        set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . md5( $url ), $result_array, 2 * HOUR_IN_SECONDS );
+        $hash = md5( $url );
+        set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . $hash, $result_array, 2 * HOUR_IN_SECONDS );
+        set_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . $hash, $html, 2 * HOUR_IN_SECONDS );
 
         $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
         if ( $post_id > 0 && class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {

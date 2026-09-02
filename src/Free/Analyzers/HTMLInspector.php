@@ -162,15 +162,15 @@ class HTMLInspector extends BaseAnalyzer {
         if ( $d['main']['count'] >= 1 ) {
             return [ [ 'id' => 'has_main', 'severity' => 'pass', 'category' => 'seo', 'context' => [ 'count' => $d['main']['count'] ] ] ];
         }
-        return [ [ 'id' => 'has_main', 'severity' => 'warning', 'category' => 'geo' ] ];
+        return [ [ 'id' => 'has_main', 'severity' => 'warning', 'category' => 'seo' ] ];
     }
 
     private static function check_semantic_tags( array $d ): array {
         $has_semantic = $d['section']['count'] > 0 || $d['article']['count'] > 0;
         if ( $has_semantic ) {
-            return [ [ 'id' => 'semantic_tags', 'severity' => 'pass', 'category' => 'geo', 'context' => [ 'section_count' => $d['section']['count'], 'article_count' => $d['article']['count'] ] ] ];
+            return [ [ 'id' => 'semantic_tags', 'severity' => 'pass', 'category' => 'seo', 'context' => [ 'section_count' => $d['section']['count'], 'article_count' => $d['article']['count'] ] ] ];
         }
-        return [ [ 'id' => 'semantic_tags', 'severity' => 'warning', 'category' => 'geo' ] ];
+        return [ [ 'id' => 'semantic_tags', 'severity' => 'warning', 'category' => 'seo' ] ];
     }
 
     private static function check_paragraphs( array $d ): array {

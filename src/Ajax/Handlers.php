@@ -29,6 +29,9 @@ class Handlers {
 
         // AI Recommendations (Free) — priority 20 so PRO handler (priority 10) runs first when PRO is active
         add_action( 'wp_ajax_baloa_structure_auditor_seo_get_ai_recommendations', [ __CLASS__, 'get_ai_recommendations' ], 20 );
+
+        // Solution modal — available for Free and Premium
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_get_solution', [ __CLASS__, 'get_solution' ] );
     }
 
     /**
@@ -56,7 +59,9 @@ class Handlers {
             $context = [];
             if ( is_array( $cached_analysis ) ) {
                 $context['analysis_results'] = $cached_analysis;
-            }
+        // Solution modal — available for Free and Premium
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_get_solution', [ __CLASS__, 'get_solution' ] );
+    }
 
             $provider = new \BaloaStructureAuditorSEO\Services\AI\DefaultAIProvider();
             $recommendations = $provider->get_recommendations( $url, $context );
@@ -82,5 +87,51 @@ class Handlers {
 
         $history = \BaloaStructureAuditorSEO\Services\HistoryService::get_history( $post_id );
         wp_send_json_success( [ 'history' => $history ] );
+    }
+
+    /**
+     * AJAX handler to get a detailed step-by-step solution for a specific check.
+     * Available for both Free (explanation) and Premium (explanation + autofix).
+     *
+     * @return void
+     */
+    public static function get_solution(): void {
+        check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+
+        $check_id = isset( $_POST['check_id'] ) ? sanitize_text_field( wp_unslash( $_POST['check_id'] ) ) : '';
+        $module   = isset( $_POST['module'] ) ? sanitize_text_field( wp_unslash( $_POST['module'] ) ) : '';
+        $desc     = isset( $_POST['desc'] ) ? sanitize_text_field( wp_unslash( $_POST['desc'] ) ) : '';
+        $url      = isset( $_POST['url'] ) ? esc_url_raw( wp_unslash( $_POST['url'] ) ) : '';
+
+        $html = '';
+        if ( $url ) {
+            $user_id = get_current_user_id();
+            $html = (string) get_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . md5( $url ) );
+        }
+
+        if ( class_exists( '\BaloaStructureAuditorSEO\Pro\Services\SolutionService' ) ) {
+            $solution_html = \BaloaStructureAuditorSEO\Pro\Services\SolutionService::get_solution_html( $check_id, $module, $desc, $html );
+        } else {
+            try {
+                $solution_html = \BaloaStructureAuditorSEO\Core\SolutionBuilder::build( $check_id, $module, $desc, $html );
+            } catch ( \Throwable $e ) {
+                if ( class_exists( '\BaloaStructureAuditorSEO\Core\Logger' ) ) {
+                    \BaloaStructureAuditorSEO\Core\Logger::error( 'get_solution failed', [
+                        'check_id' => $check_id,
+                        'error'    => $e->getMessage(),
+                        'file'     => $e->getFile(),
+                        'line'     => $e->getLine(),
+                    ] );
+                }
+                $solution_html = '<div class="baloa-solution">'
+                    . '<h4 class="baloa-solution-title">Solución no disponible</h4>'
+                    . '<p class="baloa-solution-desc">No se pudo generar la solución detallada para este check.</p>'
+                    . '<p style="font-size:12px;color:var(--text-muted);">Error: ' . esc_html( $e->getMessage() )
+                    . ' (' . esc_html( basename( $e->getFile() ) ) . ':' . $e->getLine() . ')</p>'
+                    . '</div>';
+            }
+        }
+
+        wp_send_json_success( [ 'solution_html' => $solution_html ] );
     }
 }

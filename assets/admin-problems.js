@@ -120,7 +120,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
                    '<div class="why-box-title">¿Por qué es importante?</div>' +
                    '<div class="why-box-text">' + admin.escHtml(c.why || 'Mejora la experiencia y lectura de bots.') + '</div>' +
                    '<button type="button" class="btn-sol" data-id="' + c.id + '" data-module="' + c.module + '" data-desc="' + admin.escHtml(c.recommendation || c.why || '') + '">Ver solución</button>' +
-                   '<a href="admin.php?page=baloa-glossary#term-' + c.id + '" class="btn-sol btn-glossary-link" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">Ver en Glosario 📖</a>' +
+                   '<a href="admin.php?page=baloa-glossary#term-' + c.id + '" class="btn-glossary-link" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">Ver en Glosario 📖</a>' +
                    (isLocalSite && c.supports_autofix === true && typeof BALOA !== 'undefined' && BALOA.is_premium ? '<button type="button" class="btn-autofix" data-id="' + c.id + '" data-module="' + c.module + '" data-url="' + analyzedUrl + '">Auto-fix</button>' : '') +
                  '</div>' +
                '</div>' +
@@ -180,14 +180,13 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
   // Bind UI Filter Events
   document.addEventListener('click', function(e) {
-    const chip = e.target.closest('.filter-chip');
-    if (chip) {
-      e.preventDefault();
-      document.querySelectorAll('.filter-chip').forEach(el => el.classList.remove('active'));
-      chip.classList.add('active');
-      admin.state.activeSeverity = chip.getAttribute('data-severity');
-      admin.applyProblemsFilters();
-    }
+    const chip = e.target.closest('#view-resumen .filter-chip');
+    if (!chip) return;
+    e.preventDefault();
+    document.querySelectorAll('#view-resumen .filter-chip').forEach(el => el.classList.remove('active'));
+    chip.classList.add('active');
+    admin.state.activeSeverity = chip.getAttribute('data-severity');
+    admin.applyProblemsFilters();
   });
 
   const searchInput = document.getElementById('baloa-problems-search');

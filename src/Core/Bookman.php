@@ -28,16 +28,17 @@ class Bookman {
      */
     public static function get_categories(): array {
         return [
-            'html'        => [ 'name' => __( 'SEO Estructural', 'baloa-structure-auditor-seo' ), 'icon' => '🔧', 'desc' => 'Etiquetas HTML semánticas y jerarquía del documento.' ],
-            'llms'        => [ 'name' => __( 'GEO / LLMs', 'baloa-structure-auditor-seo' ), 'icon' => '🌐', 'desc' => 'Optimización para motores de respuesta de IA y archivos robots.' ],
-            'aeo'         => [ 'name' => __( 'AEO / Contenido', 'baloa-structure-auditor-seo' ), 'icon' => '📝', 'desc' => 'Formato optimizado para fragmentos destacados y respuestas directas.' ],
-            'cwv'         => [ 'name' => __( 'Core Web Vitals', 'baloa-structure-auditor-seo' ), 'icon' => '⚡', 'desc' => 'Rendimiento, estabilidad visual e interactividad de la página.' ],
-            'schema'      => [ 'name' => __( 'Schema Markup', 'baloa-structure-auditor-seo' ), 'icon' => '🔗', 'desc' => 'Datos estructurados para clasificar y enriquecer tu contenido.' ],
-            'metatags'    => [ 'name' => __( 'Metatags', 'baloa-structure-auditor-seo' ), 'icon' => '🏷️', 'desc' => 'Directivas de indexación y optimización de previews sociales.' ],
-            'links'       => [ 'name' => __( 'Enlaces', 'baloa-structure-auditor-seo' ), 'icon' => '⚓', 'desc' => 'Salud de enlaces internos, externos y enlaces rotos.' ],
-            'images'      => [ 'name' => __( 'Imágenes', 'baloa-structure-auditor-seo' ), 'icon' => '🖼️', 'desc' => 'Optimización de formatos, nombres de archivo y accesibilidad de imágenes.' ],
-            'readability' => [ 'name' => __( 'Legibilidad', 'baloa-structure-auditor-seo' ), 'icon' => '📖', 'desc' => 'Complejidad, fluidez y estructura del texto para humanos e IA.' ],
-            'eeat'        => [ 'name' => __( 'EEAT', 'baloa-structure-auditor-seo' ), 'icon' => '⭐', 'desc' => 'Analisis de Experience, Expertise, Authoritativeness y Trustworthiness segun directrices E-E-A-T de Google.' ],
+            'html'        => [ 'name' => __( 'SEO Estructural', 'baloa-structure-auditor-seo' ), 'icon' => 'wrench', 'desc' => 'Etiquetas HTML semánticas y jerarquía del documento.' ],
+            'llms'        => [ 'name' => __( 'GEO / LLMs', 'baloa-structure-auditor-seo' ), 'icon' => 'globe', 'desc' => 'Optimización para motores de respuesta de IA y archivos robots.' ],
+            'aeo'         => [ 'name' => __( 'AEO / Contenido', 'baloa-structure-auditor-seo' ), 'icon' => 'file-text', 'desc' => 'Formato optimizado para fragmentos destacados y respuestas directas.' ],
+            'cwv'         => [ 'name' => __( 'Core Web Vitals', 'baloa-structure-auditor-seo' ), 'icon' => 'zap', 'desc' => 'Rendimiento, estabilidad visual e interactividad de la página.' ],
+            'schema'      => [ 'name' => __( 'Schema Markup', 'baloa-structure-auditor-seo' ), 'icon' => 'link', 'desc' => 'Datos estructurados para clasificar y enriquecer tu contenido.' ],
+            'metatags'    => [ 'name' => __( 'Metatags', 'baloa-structure-auditor-seo' ), 'icon' => 'tag', 'desc' => 'Directivas de indexación y optimización de previews sociales.' ],
+            'links'       => [ 'name' => __( 'Enlaces', 'baloa-structure-auditor-seo' ), 'icon' => 'anchor', 'desc' => 'Salud de enlaces internos, externos y enlaces rotos.' ],
+            'images'      => [ 'name' => __( 'Imágenes', 'baloa-structure-auditor-seo' ), 'icon' => 'image', 'desc' => 'Optimización de formatos, nombres de archivo y accesibilidad de imágenes.' ],
+            'readability' => [ 'name' => __( 'Legibilidad', 'baloa-structure-auditor-seo' ), 'icon' => 'book-open', 'desc' => 'Complejidad, fluidez y estructura del texto para humanos e IA.' ],
+            'keyword'     => [ 'name' => __( 'Palabra Clave', 'baloa-structure-auditor-seo' ), 'icon' => 'key', 'desc' => 'Presencia, densidad y prominencia de la palabra clave objetivo en el contenido.' ],
+            'eeat'        => [ 'name' => __( 'EEAT', 'baloa-structure-auditor-seo' ), 'icon' => 'star', 'desc' => 'Analisis de Experience, Expertise, Authoritativeness y Trustworthiness segun directrices E-E-A-T de Google.' ],
         ];
     }
 
@@ -564,11 +565,11 @@ class Bookman {
             ],
 
             // ==========================================
-            // 9. EEAT (eeat)
+            // 9. PALABRA CLAVE (keyword)
             // ==========================================
             'kw_density' => [
                 'name' => __( 'Densidad ideal de Palabra Clave', 'baloa-structure-auditor-seo' ),
-                'category' => 'eeat',
+                'category' => 'keyword',
                 'short_definition' => __( 'Mide el porcentaje de aparición de la palabra clave en el contenido (ideal: 0.5% - 2.5%).', 'baloa-structure-auditor-seo' ),
                 'full_definition' => __( 'Calcula cuántas veces aparece la frase de palabra clave objetivo en relación al total de palabras del post.', 'baloa-structure-auditor-seo' ),
                 'source_name' => 'Google Search Central - Keyword Stuffing avoidance',
@@ -580,7 +581,7 @@ class Bookman {
             ],
             'kw_position_title' => [
                 'name' => __( 'Palabra clave en el Title Tag', 'baloa-structure-auditor-seo' ),
-                'category' => 'eeat',
+                'category' => 'keyword',
                 'short_definition' => __( 'Verifica que la palabra clave objetivo aparezca dentro de la etiqueta `<title>`.', 'baloa-structure-auditor-seo' ),
                 'full_definition' => __( 'Comprueba que la frase de búsqueda exacta introducida esté presente en el Title Tag, preferiblemente en los primeros caracteres.', 'baloa-structure-auditor-seo' ),
                 'source_name' => 'Search Engine Land Title Guidelines',
@@ -589,6 +590,138 @@ class Bookman {
                 'example_good' => "<title>SEO para WordPress: Guía de Optimización Definitiva</title>",
                 'example_bad' => "<title>Guía Completa para tu Blog y Consejos Web</title> (Falta la palabra clave objetivo)",
                 'recommendation' => __( 'Edita el Title Tag y asegúrate de incluir tu frase clave de manera natural lo más a la izquierda posible.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_in_title' => [
+                'name' => __( 'Palabra clave en el Title Tag', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Verifica que la palabra clave objetivo aparezca dentro de la etiqueta `<title>`.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El title tag es uno de los factores de relevancia on-page más importantes. La presencia de la keyword exacta refuerza la señal temática para indexación y ranking.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Title Tags',
+                'source_url' => 'https://developers.google.com/search/docs/appearance/title-links',
+                'why_it_matters' => __( 'Sin la palabra clave en el title, Google tiene menos señales para asociar tu página con la intención de búsqueda del usuario.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<title>SEO para WordPress: Guía Completa</title>',
+                'example_bad' => '<title>Consejos para tu Blog</title> (sin keyword)',
+                'recommendation' => __( 'Incluye tu palabra clave objetivo de forma natural en el title tag, preferiblemente al inicio.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_in_h1' => [
+                'name' => __( 'Palabra clave en el H1', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Comprueba que la palabra clave objetivo aparezca en el encabezado H1 de la página.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El H1 es el título semántico supremo. La presencia de la keyword en el H1 refuerza la relevancia temática principal de la página para esa consulta.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Moz - H1 Tag Best Practices',
+                'source_url' => 'https://moz.com/learn/seo/h1-tag',
+                'why_it_matters' => __( 'El H1 es la señal temática más fuerte después del title. Sin la keyword, la relevancia se diluye para la intención de búsqueda objetivo.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<h1>SEO para WordPress: la guía definitiva</h1>',
+                'example_bad' => '<h1>Bienvenido a mi blog</h1> (sin keyword)',
+                'recommendation' => __( 'Incluye tu palabra clave en el H1 de forma natural para reforzar la relevancia temática.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_in_meta_description' => [
+                'name' => __( 'Palabra clave en la Meta Description', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Verifica que la palabra clave aparezca en la meta description de la página.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Aunque la meta description no es un factor de ranking directo, la presencia de la keyword coincide con el término de búsqueda del usuario y Google la resalta en negrita, mejorando el CTR.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Meta Description',
+                'source_url' => 'https://developers.google.com/search/docs/appearance/snippet',
+                'why_it_matters' => __( 'La keyword en la meta description mejora el CTR al coincidir visualmente con la consulta del usuario en los resultados de búsqueda.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<meta name="description" content="Guía completa de SEO para WordPress con técnicas probadas.">',
+                'example_bad' => '<meta name="description" content="Consejos generales para tu web.">',
+                'recommendation' => __( 'Incluye tu palabra clave en la meta description para mejorar la relevancia y el CTR.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_in_first_paragraph' => [
+                'name' => __( 'Palabra clave en el primer párrafo', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Comprueba que la palabra clave aparezca en el primer párrafo del contenido (primeras 100 palabras).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La presencia temprana de la keyword establece la relevancia temática desde el inicio, ayudando a buscadores y LLMs a contextualizar el contenido rápidamente.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Backlinko - On-Page SEO',
+                'source_url' => 'https://backlinko.com/on-page-seo',
+                'why_it_matters' => __( 'La mención temprana de la keyword refuerza la relevancia temática y mejora el contexto para extracción por IA.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<p>El SEO para WordPress es fundamental para que tu sitio aparezca en los primeros resultados.</p>',
+                'example_bad' => '<p>El marketing digital es un campo amplio con muchas ramas.</p> (keyword ausente al inicio)',
+                'recommendation' => __( 'Menciona tu palabra clave en las primeras 100 palabras del contenido para reforzar la relevancia temática temprana.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_in_url' => [
+                'name' => __( 'Palabra clave en la URL', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Verifica que la palabra clave aparezca en el slug de la URL de la página.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Las URLs con la keyword son una señal de relevancia leve pero consistente. Además, mejoran el CTR cuando se muestran en resultados de búsqueda.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - URL Structure',
+                'source_url' => 'https://developers.google.com/search/docs/crawling-indexing/url-structure',
+                'why_it_matters' => __( 'La keyword en el slug refuerza la relevancia temática y mejora la legibilidad de la URL para humanos y buscadores.', 'baloa-structure-auditor-seo' ),
+                'example_good' => 'https://example.com/seo-para-wordpress-guia',
+                'example_bad' => 'https://example.com/?p=123',
+                'recommendation' => __( 'Incluye tu palabra clave en el slug de la URL (separada por guiones) para reforzar la relevancia.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_in_alt' => [
+                'name' => __( 'Palabra clave en el alt de imágenes', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Comprueba que la palabra clave aparezca en el atributo alt de al menos una imagen.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El alt de las imágenes es indexable por Google Images y refuerza la relevancia temática de la página. La keyword en un alt descriptivo mejora la indexación visual.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Image SEO',
+                'source_url' => 'https://developers.google.com/search/docs/appearance/google-images',
+                'why_it_matters' => __( 'La keyword en el alt mejora la relevancia para búsqueda de imágenes y refuerza el contexto temático de la página.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<img src="seo-wordpress.jpg" alt="SEO para WordPress ilustrado">',
+                'example_bad' => '<img src="img123.jpg" alt="imagen">',
+                'recommendation' => __( 'Incluye tu palabra clave en el alt de una imagen relevante para reforzar la relevancia temática en búsqueda de imágenes.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_prominence' => [
+                'name' => __( 'Prominencia de la palabra clave en el Title', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Mide si la palabra clave aparece en las primeras 3 palabras del title tag.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La prominencia de la keyword al inicio del title es una señal de relevancia más fuerte que al final. Google da más peso a las palabras al inicio del title.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Moz - Title Tag SEO',
+                'source_url' => 'https://moz.com/learn/seo/title-tag',
+                'why_it_matters' => __( 'La keyword al inicio del title maximiza la relevancia para la consulta objetivo y mejora el CTR en resultados de búsqueda.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<title>SEO para WordPress: Guía Completa</title>',
+                'example_bad' => '<title>Guía Completa de Optimización para tu Blog - SEO para WordPress</title> (keyword al final)',
+                'recommendation' => __( 'Mueve tu palabra clave lo más a la izquierda posible dentro del title tag para maximizar la relevancia.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_lsi_coverage' => [
+                'name' => __( 'Cobertura LSI de sinónimos', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Mide el porcentaje de sinónimos y variaciones semánticas (LSI) de la keyword presentes en el contenido.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'LSI (Latent Semantic Indexing) se refiere al uso de términos semánticamente relacionados con la keyword principal. Una cobertura alta indica profundidad temática.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Search Engine Journal - LSI Keywords',
+                'source_url' => 'https://www.searchenginejournal.com/what-are-lsi-keywords/',
+                'why_it_matters' => __( 'El uso de sinónimos y variaciones semánticas refuerza la relevancia temática sin caer en keyword stuffing y mejora la cobertura de consultas long-tail.', 'baloa-structure-auditor-seo' ),
+                'example_good' => 'Para "SEO": optimización, posicionamiento, indexación, rastreo, buscador.',
+                'example_bad' => 'Solo repetir "SEO" sin sinónimos ni variaciones semánticas.',
+                'recommendation' => __( 'Incluye variaciones semánticas y sinónimos de tu palabra clave para reforzar la relevancia temática (LSI).', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_cannibalization' => [
+                'name' => __( 'Canibalización de palabra clave', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Detecta si otras páginas de tu sitio usan la misma palabra clave objetivo (competencia interna).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La canibalización ocurre cuando múltiples URLs del mismo dominio compiten por la misma keyword. Google no sabe cuál priorizar y ambas pueden perder posicionamiento.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Ahrefs - Keyword Cannibalization',
+                'source_url' => 'https://ahrefs.com/blog/keyword-cannibalization/',
+                'why_it_matters' => __( 'La canibalización divide la autoridad entre varias URLs y puede causar que ninguna posicione bien para la keyword objetivo.', 'baloa-structure-auditor-seo' ),
+                'example_good' => 'Cada página tiene una keyword única y diferenciada.',
+                'example_bad' => '3 páginas del mismo blog optimizadas para "SEO para WordPress".',
+                'recommendation' => __( 'Posible canibalización: varias URLs compiten por la misma palabra clave. Considera fusionar, redirigir o diferenciar la intención de búsqueda.', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_entity_link' => [
+                'name' => __( 'Vínculo de palabra clave con entidades', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Verifica si la palabra clave está vinculada con una entidad del mapa temático detectado.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El topical map construye autoridad temática vinculando keywords con entidades del nicho. Si la keyword no coincide con ninguna entidad, la cobertura temática es débil.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Koray Tuuberker - Topical Authority',
+                'source_url' => 'https://www.searchenginenews.com/topical-authority/',
+                'why_it_matters' => __( 'Vincular la keyword con entidades del nicho construye autoridad temática (topical map) y mejora la relevancia semántica global.', 'baloa-structure-auditor-seo' ),
+                'example_good' => 'Keyword "SEO" vinculada a entidades: optimización, indexación, rastreo.',
+                'example_bad' => 'Keyword "SEO" sin vínculo con entidades del nicho detectado.',
+                'recommendation' => __( 'Vincula tu palabra clave con entidades del nicho para construir autoridad temática (topical map).', 'baloa-structure-auditor-seo' )
+            ],
+            'kw_ai_prompt' => [
+                'name' => __( 'Prompt de IA para reescritura de palabra clave', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Genera un prompt de IA listo para copiar que optimiza el contenido para la palabra clave objetivo.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El prompt de IA estructurado permite al usuario usar su proveedor de IA (Gemini, OpenAI, Claude) para obtener recomendaciones de reescritura centradas en la keyword.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Baloa - AI Prompt Engineering',
+                'source_url' => 'https://tecnicoelho.com',
+                'why_it_matters' => __( 'El prompt pre-estructurado ahorra tiempo y maximiza la calidad de las sugerencias de IA para optimización de keyword.', 'baloa-structure-auditor-seo' ),
+                'example_good' => 'Prompt listo con URL, keyword, intención de búsqueda, LSI y estructura sugerida.',
+                'example_bad' => 'Pedir a la IA "optimiza mi SEO" sin contexto ni keyword.',
+                'recommendation' => __( 'Copia el prompt generado y úsalo con tu proveedor de IA (Gemini, OpenAI o Claude) para obtener recomendaciones de reescritura.', 'baloa-structure-auditor-seo' )
             ],
 
             // ==========================================
@@ -849,6 +982,402 @@ class Bookman {
                 'example_good' => __( 'API Key configurada en ajustes con Claude o OpenAI activo.', 'baloa-structure-auditor-seo' ),
                 'example_bad' => __( 'Motor dinámico por defecto (BSA Expert Engine) operando sin credenciales externas.', 'baloa-structure-auditor-seo' ),
                 'recommendation' => __( 'Ingresa tu clave de API en ajustes para activar el análisis semántico de IA.', 'baloa-structure-auditor-seo' )
+            ],
+
+            // ==========================================
+            // 12. CORE WEB VITALS — métricas adicionales
+            // ==========================================
+            'cwv_fcp' => [
+                'name' => __( 'First Contentful Paint (FCP)', 'baloa-structure-auditor-seo' ),
+                'category' => 'cwv',
+                'short_definition' => __( 'Mide cuándo el navegador renderiza el primer contenido visible (ideal: <1.8s).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El FCP marca el momento en que el primer texto, imagen o elemento no blanco aparece en la pantalla, dando al usuario la primera señal de que la página está cargando.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'web.dev FCP',
+                'source_url' => 'https://web.dev/fcp/',
+                'why_it_matters' => __( 'Un FCP lento hace que el usuario perciba la página como inactiva, aumentando el rebote. Google lo considera en la evaluación de Experiencia de Página.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '[FCP de 1.2s — el texto aparece casi instantáneamente]', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '[FCP de 3.5s — pantalla en blanco durante más de 3 segundos]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Elimina recursos bloqueantes del <head>, usa font-display:swap y minimiza el CSS crítico.', 'baloa-structure-auditor-seo' )
+            ],
+            'cwv_ttfb' => [
+                'name' => __( 'Time to First Byte (TTFB)', 'baloa-structure-auditor-seo' ),
+                'category' => 'cwv',
+                'short_definition' => __( 'Mide la velocidad de respuesta del servidor al recibir la primera solicitud (ideal: <800ms).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El TTFB mide el tiempo entre la solicitud del navegador y la recepción del primer byte de datos del servidor. Refleja la calidad del hosting y del backend.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'web.dev TTFB',
+                'source_url' => 'https://web.dev/ttfb/',
+                'why_it_matters' => __( 'Un TTFB alto afecta todas las métricas de carga posteriores. Es la base sobre la que se construye la velocidad de la página.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '[TTFB de 300ms — servidor con buena respuesta y caché activa]', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '[TTFB de 2.1s — hosting lento o sin caché de página]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Implementa caché de página (WP Rocket, LiteSpeed), usa un CDN y actualiza tu plan de hosting si es necesario.', 'baloa-structure-auditor-seo' )
+            ],
+            'cwv_inp' => [
+                'name' => __( 'Interaction to Next Paint (INP)', 'baloa-structure-auditor-seo' ),
+                'category' => 'cwv',
+                'short_definition' => __( 'Mide la capacidad de respuesta de la página a las interacciones del usuario (ideal: <200ms).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El INP evalúa la latencia de todas las interacciones del usuario (clics, toques, teclas) durante la visita y reporta la peor (o casi peor) interacción.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'web.dev INP',
+                'source_url' => 'https://web.dev/inp/',
+                'why_it_matters' => __( 'Sustituye al FID como métrica Core Web Vital. Un INP alto significa que la página se siente lenta y poco responsiva al interactuar con ella.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '[INP de 120ms — página responde instantáneamente a clics y taps]', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '[INP de 450ms — retraso notable al hacer clic en botones o menús]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Divide tareas largas de JavaScript, evita listeners de eventos pesados y pospón trabajo no crítico con requestIdleCallback.', 'baloa-structure-auditor-seo' )
+            ],
+
+            // ==========================================
+            // 13. EEAT — cobertura extendida
+            // ==========================================
+            'eeat_author_bio' => [
+                'name' => __( 'Biografía de autor', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica la presencia de un bloque de perfil o biografía del autor del contenido.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Una biografía de autor visible aporta credenciales, experiencia y transparencia sobre quién escribe, reforzando directamente el pilar de Expertise en E-E-A-T.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Quality Rater Guidelines - Author Transparency',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Google valora que los lectores sepan quién ha escrito el contenido, especialmente en temáticas YMYL (salud, finanzas, legal).', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<div class="author-bio">Escrito por <a href="/autor/maria">María García</a>, especialista SEO con 8 años de experiencia.</div>',
+                'example_bad' => __( '[El artículo no muestra ninguna biografía ni información del autor]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade un bloque de biografía al final de tus artículos con nombre, foto, especialidad y enlace al perfil del autor.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_first_hand' => [
+                'name' => __( 'Lenguaje de experiencia de primera mano', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Detecta si el contenido muestra experiencia directa con el tema tratado.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Analiza el uso de frases y construcciones lingüísticas que denotan experiencia personal y conocimiento práctico directo, no solo información reciclada.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Helpful Content System',
+                'source_url' => 'https://developers.google.com/search/updates/helpful-content-update',
+                'why_it_matters' => __( 'Google prioriza contenido escrito por personas con experiencia real en el tema. El lenguaje impersonal o genérico puede ser señal de contenido generado sin expertise.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '"Tras 5 años gestionando campañas SEO para eCommerce, he comprobado que..."', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '"El SEO es importante para los negocios online y debe ser considerado..." (vago, sin experiencia)', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Incluye ejemplos concretos de tu experiencia, datos propios y un tono personal que refleje conocimiento práctico real.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_review_signals' => [
+                'name' => __( 'Señales de reseñas y testimonios', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Detecta elementos de prueba social como testimonios, valoraciones o menciones de clientes.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Las reseñas auténticas y testimonios verificables refuerzan la credibilidad percibida del sitio y del contenido, impactando positivamente en la señal de Trust de E-E-A-T.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Quality Guidelines - Reputation & Trust',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Los sitios con evidencia de satisfacción real de usuarios o clientes son considerados más confiables por los algoritmos de calidad de Google.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '"[Nombre Cliente]: Excelente servicio, nuestro tráfico orgánico creció un 200% en 6 meses."', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '[El artículo no contiene testimonios, casos de éxito ni menciones verificables de clientes]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Incluye reseñas verificables de clientes, casos de éxito concretos con datos o testimonios en video.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_trusted_citations' => [
+                'name' => __( 'Citas a fuentes de confianza', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica la presencia de enlaces externos a dominios de autoridad y fuentes primarias.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Citar fuentes oficiales, estudios académicos y referencias verificables demuestra rigor y sustenta las afirmaciones del contenido con evidencia externa objetiva.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google E-E-A-T Quality Evaluator Guidelines',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Respaldar tus afirmaciones con fuentes externas de calidad construye autoridad y reduce la percepción de contenido especulativo o no verificado.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="https://developers.google.com/search/docs/fundamentals/seo-starter-guide">Google SEO Starter Guide</a>',
+                'example_bad' => __( '[El artículo no contiene enlaces a fuentes externas de autoridad verificable]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade enlaces a fuentes primarias, estudios oficiales o documentación técnica que respalden tus afirmaciones clave.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_content_depth' => [
+                'name' => __( 'Profundidad del contenido', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Mide si el artículo tiene la extensión y subestructura necesarias para cubrir el tema.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Evalúa la cantidad de palabras y subencabezados para determinar si el contenido ofrece una cobertura temática exhaustiva o es superficial.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Backlinko - Content Depth Study',
+                'source_url' => 'https://backlinko.com/long-form-content',
+                'why_it_matters' => __( 'El contenido profundo y bien estructurado tiende a posicionar mejor porque cubre el tema de forma completa, respondiendo a más intenciones de búsqueda.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '[Artículo de +800 palabras con 6 subencabezados H2 que cubren todos los aspectos del tema]', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '[Artículo de 200 palabras con un solo párrafo genérico sin estructura]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Expande el artículo añadiendo secciones con subencabezados que cubran aspectos relacionados del tema principal.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_author_schema' => [
+                'name' => __( 'Schema de autoría', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica que el marcado Schema incluya información de autor (Person u Organization).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El Schema de tipo Person u Organization dentro de los datos estructurados identifica formalmente al autor o entidad responsable del contenido, reforzando la transparencia y autoría.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Schema.org Person / Organization types',
+                'source_url' => 'https://schema.org/Person',
+                'why_it_matters' => __( 'Google utiliza el marcado de autor para asociar contenido con entidades verificadas en su Knowledge Graph, potenciando la autoridad temática.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '{"@type":"Person","name":"María García","url":"/autor/maria","sameAs":["https://linkedin.com/in/maria"]}',
+                'example_bad' => __( '[El Schema no incluye información de autor ni entidad responsable del contenido]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade el tipo Person u Organization en tu JSON-LD con nombre, url y enlaces sameAs a perfiles verificados.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_sameas_links' => [
+                'name' => __( 'Enlaces sameAs en Schema', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica la presencia de enlaces sameAs a perfiles sociales verificados en el Schema.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La propiedad sameAs en Schema.org establece conexiones verificables entre la entidad del sitio y sus perfiles oficiales en redes sociales y plataformas de autoridad.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Schema.org sameAs property',
+                'source_url' => 'https://schema.org/sameAs',
+                'why_it_matters' => __( 'Los enlaces sameAs ayudan a Google a consolidar la identidad digital de la entidad, reduciendo ambigüedad y fortaleciendo las señales E-E-A-T.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '"sameAs":["https://linkedin.com/company/ejemplo","https://twitter.com/ejemplo"]',
+                'example_bad' => __( '[El Schema no contiene enlaces sameAs a redes sociales o plataformas verificadas]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade enlaces sameAs a tus perfiles oficiales de LinkedIn, Twitter/X, YouTube, Wikipedia y otras plataformas verificadas.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_contact_linked' => [
+                'name' => __( 'Enlace a página de contacto', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica la presencia de un enlace a la página de contacto en el sitio.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Una página de contacto accesible demuestra transparencia operativa y permite a usuarios y evaluadores verificar la legitimidad del sitio.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Quality Rater Guidelines - Contact Information',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Los sitios sin información de contacto clara son considerados menos confiables, especialmente para negocios y contenido YMYL.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="/contacto">Contacto</a> o <a href="mailto:info@ejemplo.com">info@ejemplo.com</a>',
+                'example_bad' => __( '[No hay enlace visible a página de contacto ni dirección de email en el sitio]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade un enlace a tu página de contacto en el menú principal o en el footer del sitio.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_privacy_linked' => [
+                'name' => __( 'Enlace a política de privacidad', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica la presencia de un enlace a la política de privacidad o aviso legal.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La página de política de privacidad es un requisito legal en la mayoría de jurisdicciones y demuestra compromiso con la protección de datos del usuario.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'GDPR / CCPA Compliance Guidelines',
+                'source_url' => 'https://gdpr.eu/privacy-notice/',
+                'why_it_matters' => __( 'Google favorece sitios que cumplen con normativas de privacidad y transparencia. Su ausencia puede perjudicar la confianza algorítmica.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="/politica-privacidad">Política de Privacidad</a>',
+                'example_bad' => __( '[No se detecta enlace a política de privacidad ni aviso legal en el sitio]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Crea una página de política de privacidad y enlázala desde el footer de tu sitio.', 'baloa-structure-auditor-seo' )
+            ],
+            'eeat_https' => [
+                'name' => __( 'Conexión segura HTTPS', 'baloa-structure-auditor-seo' ),
+                'category' => 'eeat',
+                'short_definition' => __( 'Verifica que el sitio se sirva mediante protocolo HTTPS con certificado SSL válido.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'HTTPS cifra la comunicación entre el navegador y el servidor, protegiendo los datos del usuario. Es un factor de ranking confirmado por Google desde 2014.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - HTTPS as ranking signal',
+                'source_url' => 'https://developers.google.com/search/blog/2014/08/https-as-ranking-signal',
+                'why_it_matters' => __( 'Los sitios sin HTTPS son marcados como "No seguros" por los navegadores y pueden ser penalizados en el ranking, además de perder la confianza del usuario.', 'baloa-structure-auditor-seo' ),
+                'example_good' => 'https://ejemplo.com (candado verde en el navegador)',
+                'example_bad' => 'http://ejemplo.com (marcado como "No seguro")',
+                'recommendation' => __( 'Instala un certificado SSL en tu hosting y configura la redirección 301 de HTTP a HTTPS.', 'baloa-structure-auditor-seo' )
+            ],
+
+            // ==========================================
+            // 14. ENLACES — cobertura extendida
+            // ==========================================
+            'links_internal_count' => [
+                'name' => __( 'Cantidad de enlaces internos', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Mide el número de enlaces que apuntan a otras páginas dentro del mismo dominio.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Los enlaces internos conectan las páginas de tu sitio entre sí, distribuyendo la autoridad de página (link juice) y ayudando a los usuarios y crawlers a navegar tu contenido.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Internal Links',
+                'source_url' => 'https://developers.google.com/search/docs/crawling-indexing/links-crawlable',
+                'why_it_matters' => __( 'Una red de enlaces internos sólida ayuda a Google a descubrir, rastrear e indexar tus páginas, además de establecer jerarquía temática.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="/guia-seo-avanzada">Guía SEO avanzada</a> (enlace contextual a contenido relacionado)',
+                'example_bad' => __( '[Página sin ningún enlace interno — contenido aislado]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade al menos 3 enlaces internos contextuales a otras páginas relevantes de tu sitio.', 'baloa-structure-auditor-seo' )
+            ],
+            'links_internal_nofollow' => [
+                'name' => __( 'Enlaces internos con nofollow', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Detecta enlaces internos que tienen el atributo rel="nofollow".', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El atributo nofollow indica a los buscadores que no sigan ni transfieran autoridad a través de ese enlace. En enlaces internos, su uso generalizado puede bloquear el flujo de link juice dentro del sitio.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Qualify outbound links',
+                'source_url' => 'https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links',
+                'why_it_matters' => __( 'Los nofollow en enlaces internos impiden que Google distribuya la autoridad entre tus páginas, debilitando la estructura de enlazado interno.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="/contacto">Contacto</a> (sin nofollow)',
+                'example_bad' => '<a href="/contacto" rel="nofollow">Contacto</a> (nofollow innecesario en enlace interno)',
+                'recommendation' => __( 'Elimina el atributo nofollow de los enlaces internos, a menos que apunten a páginas que no quieres indexar.', 'baloa-structure-auditor-seo' )
+            ],
+            'links_external_count' => [
+                'name' => __( 'Enlaces externos', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Mide la presencia de enlaces a dominios externos como citas y referencias.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Los enlaces externos a fuentes de autoridad demuestran que tu contenido está respaldado por referencias verificables, lo cual es especialmente importante para contenido YMYL.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Quality Guidelines - Citations',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'Citar fuentes externas de calidad refuerza la credibilidad del contenido y puede mejorar las señales E-E-A-T.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="https://developers.google.com/search/docs" target="_blank" rel="nofollow noopener">Google Search Docs</a>',
+                'example_bad' => __( '[Artículo sin enlaces a fuentes externas — contenido aislado sin referencias]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade enlaces externos a fuentes de autoridad que respalden tus afirmaciones, usando rel="nofollow noopener" o rel="noreferrer".', 'baloa-structure-auditor-seo' )
+            ],
+            'links_no_anchor_text' => [
+                'name' => __( 'Enlaces sin texto ancla', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Detecta enlaces que no tienen texto descriptivo (anchor text vacío o genérico).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El texto ancla es el texto visible y clickeable de un enlace. Proporciona contexto tanto a usuarios como a buscadores sobre el contenido de la página de destino.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Link best practices',
+                'source_url' => 'https://developers.google.com/search/docs/crawling-indexing/links-crawlable',
+                'why_it_matters' => __( 'Los enlaces sin texto ancla o con texto genérico ("clic aquí") no aportan señales semánticas a Google y degradan la accesibilidad.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="/guia-seo">Guía completa de SEO para principiantes</a>',
+                'example_bad' => '<a href="/guia-seo">clic aquí</a> o <a href="/guia-seo"></a>',
+                'recommendation' => __( 'Reemplaza los textos ancla genéricos por descripciones precisas del contenido de destino.', 'baloa-structure-auditor-seo' )
+            ],
+            'links_canonical' => [
+                'name' => __( 'Etiqueta Canonical en enlaces', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Verifica que el canonical link sea correcto y auto-referencial.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La etiqueta canonical indica a los buscadores cuál es la URL canónica preferida para indexar la página, previniendo problemas de contenido duplicado.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Canonicalization',
+                'source_url' => 'https://developers.google.com/search/docs/crawling-indexing/canonicalization',
+                'why_it_matters' => __( 'Un canonical mal configurado (apuntando a otra URL) puede causar que Google indexe la URL equivocada o ignore tu página.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<link rel="canonical" href="/pagina-ejemplo/">',
+                'example_bad' => '<link rel="canonical" href="/otra-pagina-diferente/"> (canonical apunta a URL distinta)',
+                'recommendation' => __( 'Asegúrate de que cada página tenga un canonical auto-referencial que apunte a su propia URL canónica.', 'baloa-structure-auditor-seo' )
+            ],
+            'links_redirect_check' => [
+                'name' => __( 'Enlaces con redirección', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Identifica enlaces externos que responden con redirecciones HTTP 3xx.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Las redirecciones añaden latencia y pueden confundir a los crawlers. Aunque a veces son necesarias, es preferible enlazar directamente a la URL final.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'W3C HTTP Redirect Guidelines',
+                'source_url' => 'https://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html',
+                'why_it_matters' => __( 'Los enlaces que pasan por redirecciones pierden parte del link juice y ralentizan la experiencia del usuario.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="https://ejemplo.com/pagina-final">Enlace directo</a>',
+                'example_bad' => '<a href="https://ejemplo.com/pagina-antigua">Enlace a URL que redirige 301</a>',
+                'recommendation' => __( 'Actualiza los enlaces para que apunten directamente a la URL final (después de la redirección).', 'baloa-structure-auditor-seo' )
+            ],
+            'links_timeout_check' => [
+                'name' => __( 'Enlaces con timeout', 'baloa-structure-auditor-seo' ),
+                'category' => 'links',
+                'short_definition' => __( 'Detecta enlaces externos cuyo servidor no responde en un tiempo razonable.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Cuando un enlace externo tarda demasiado en responder, puede indicar que el sitio de destino tiene problemas de rendimiento, está caído o ya no existe.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Web Performance Guidelines',
+                'source_url' => 'https://developers.google.com/speed/docs/insights/Server',
+                'why_it_matters' => __( 'Los enlaces a sitios con timeout degradan la experiencia del usuario y pueden señalar fuentes no confiables o desactualizadas.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="https://ejemplo.com">Enlace a sitio activo y rápido</a>',
+                'example_bad' => '<a href="https://ejemplo-caido.com">Enlace a servidor que no responde</a>',
+                'recommendation' => __( 'Verifica manualmente el enlace y sustitúyelo por una fuente activa o elimínalo si ya no existe.', 'baloa-structure-auditor-seo' )
+            ],
+
+            // ==========================================
+            // 15. LLMS CHECKER — calidad del llms.txt
+            // ==========================================
+            'llms_has_h1' => [
+                'name' => __( 'llms.txt: título principal', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Verifica que el archivo llms.txt contenga un título principal (H1 en Markdown).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El estándar llms.txt requiere que el archivo comience con un título de nivel 1 (# Título) que identifique el sitio de forma clara para los agentes de IA.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'llms-txt.org Specification',
+                'source_url' => 'https://llms-txt.org/',
+                'why_it_matters' => __( 'El título H1 es el primer elemento que los LLMs procesan para entender el propósito y temática de tu sitio.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '# Sitio de Documentación Técnica y Tutoriales',
+                'example_bad' => __( '[El llms.txt no tiene título H1 — falta la línea que empieza con #]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade una línea con # Nombre del Sitio al inicio de tu llms.txt.', 'baloa-structure-auditor-seo' )
+            ],
+            'llms_has_description' => [
+                'name' => __( 'llms.txt: descripción del sitio', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Verifica que el llms.txt incluya una descripción breve del sitio.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La descripción en formato blockquote (>) después del H1 proporciona a los LLMs un resumen conciso del propósito y valor del sitio web.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'llms-txt.org Specification',
+                'source_url' => 'https://llms-txt.org/',
+                'why_it_matters' => __( 'Una descripción clara ayuda a los agentes de IA a decidir si tu contenido es relevante para las consultas de los usuarios.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '> Documentación técnica, tutoriales prácticos y guías de referencia para desarrolladores web.',
+                'example_bad' => __( '[Falta la línea de descripción con > después del título H1]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade una línea con > descripción del sitio después del título H1 en tu llms.txt.', 'baloa-structure-auditor-seo' )
+            ],
+            'llms_has_sections' => [
+                'name' => __( 'llms.txt: secciones estructuradas', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Verifica que el llms.txt contenga secciones organizadas con encabezados H2.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Las secciones con encabezados de nivel 2 (## Sección) organizan el mapa del sitio para que los LLMs puedan navegar la estructura de contenido de forma eficiente.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'llms-txt.org Specification',
+                'source_url' => 'https://llms-txt.org/',
+                'why_it_matters' => __( 'Un llms.txt sin secciones carece de organización, lo que dificulta que los agentes de IA encuentren información relevante rápidamente.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '## Documentación\n- [Guía de inicio](/docs/inicio)\n\n## Tutoriales\n- [SEO para principiantes](/tutoriales/seo)',
+                'example_bad' => __( '[El llms.txt no tiene secciones H2 — solo enlaces sueltos sin categorizar]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Organiza tu llms.txt en secciones con ## Encabezado agrupando páginas por temática.', 'baloa-structure-auditor-seo' )
+            ],
+            'llms_has_links' => [
+                'name' => __( 'llms.txt: enlaces a recursos', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Verifica que el llms.txt contenga enlaces en formato Markdown a las páginas del sitio.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Los enlaces en formato Markdown (- [Texto](url)) permiten a los LLMs descubrir y acceder al contenido principal del sitio de forma estructurada.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'llms-txt.org Specification',
+                'source_url' => 'https://llms-txt.org/',
+                'why_it_matters' => __( 'Sin enlaces, el llms.txt es inútil para los agentes de IA ya que no pueden descubrir el contenido real del sitio.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '- [Guía de SEO](/seo-guia)\n- [API Reference](/api)\n- [Blog](/blog)',
+                'example_bad' => __( '[El llms.txt no contiene enlaces en formato Markdown]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade enlaces a tus páginas principales usando el formato - [Texto descriptivo](url).', 'baloa-structure-auditor-seo' )
+            ],
+            'llms_length' => [
+                'name' => __( 'llms.txt: longitud del contenido', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Verifica que el llms.txt tenga contenido suficiente (mínimo 50 palabras).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Un llms.txt con muy poco contenido no proporciona suficiente información a los agentes de IA para entender y navegar tu sitio de forma efectiva.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'llms-txt.org Best Practices',
+                'source_url' => 'https://llms-txt.org/',
+                'why_it_matters' => __( 'Un llms.txt demasiado corto es ignorado por la mayoría de agentes de IA, ya que no aporta valor sobre la estructura del sitio.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '[llms.txt con 200+ palabras cubriendo todas las secciones principales del sitio]', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '[llms.txt con solo 10 palabras — insuficiente para que los LLMs entiendan el sitio]', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Expande tu llms.txt incluyendo más secciones y enlaces para alcanzar al menos 50 palabras de contenido útil.', 'baloa-structure-auditor-seo' )
+            ],
+
+            // ==========================================
+            // 16. LEGIBILIDAD — cobertura extendida
+            // ==========================================
+            'readability_long_sentences' => [
+                'name' => __( 'Oraciones excesivamente largas', 'baloa-structure-auditor-seo' ),
+                'category' => 'readability',
+                'short_definition' => __( 'Detecta el porcentaje de oraciones que superan las 20 palabras.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Las oraciones con más de 20 palabras son más difíciles de procesar para los lectores, especialmente en dispositivos móviles. Se recomienda mantener la mayoría de oraciones por debajo de este umbral.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Plain Language Guidelines - Sentence Length',
+                'source_url' => 'https://www.plainlanguage.gov/guidelines/concise/write-short-sentences/',
+                'why_it_matters' => __( 'Las oraciones largas fatigan al lector, aumentan la tasa de rebote y dificultan la extracción de fragmentos por parte de los sistemas de IA.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '"El SEO mejora la visibilidad. También atrae tráfico cualificado. Ambos factores impulsan las ventas." (oraciones cortas y directas)', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '"El SEO es una disciplina del marketing digital que mejora la visibilidad de los sitios web en los motores de búsqueda y atrae tráfico cualificado lo cual a su vez impulsa las conversiones y ventas del negocio." (una sola oración de 30+ palabras)', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Divide las oraciones de más de 20 palabras en frases más cortas usando puntos y seguido.', 'baloa-structure-auditor-seo' )
+            ],
+            'readability_passive_voice' => [
+                'name' => __( 'Uso excesivo de voz pasiva', 'baloa-structure-auditor-seo' ),
+                'category' => 'readability',
+                'short_definition' => __( 'Mide el porcentaje de oraciones redactadas en voz pasiva (ideal: <10%).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'La voz pasiva invierte el orden natural sujeto-acción, haciendo el texto menos directo y más difícil de procesar. La voz activa es más clara y persuasiva.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Plain Language Guidelines - Active Voice',
+                'source_url' => 'https://www.plainlanguage.gov/guidelines/conversational/use-active-voice/',
+                'why_it_matters' => __( 'El abuso de la voz pasiva hace que el texto suene impersonal y burocrático, reduciendo el engagement y la retención del lector.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '"El equipo de SEO implementó las mejoras." (voz activa, directa)', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '"Las mejoras fueron implementadas por el equipo de SEO." (voz pasiva, indirecta)', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Reescribe las frases en voz pasiva usando la estructura sujeto + verbo + complemento en voz activa.', 'baloa-structure-auditor-seo' )
+            ],
+            'readability_transitions' => [
+                'name' => __( 'Palabras de transición', 'baloa-structure-auditor-seo' ),
+                'category' => 'readability',
+                'short_definition' => __( 'Mide el porcentaje de conectores y palabras de transición en el texto (ideal: >30%).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Las palabras de transición (sin embargo, además, por lo tanto, en consecuencia) conectan ideas y guían al lector a través del texto de forma fluida.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Yoast SEO - Transition Words Analysis',
+                'source_url' => 'https://yoast.com/transition-words/',
+                'why_it_matters' => __( 'Un bajo porcentaje de transiciones produce texto entrecortado y difícil de seguir. Los lectores y sistemas de IA procesan mejor el contenido con conectores lógicos claros.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( '"El SEO es importante. Sin embargo, no basta con optimizar solo las keywords. Además, necesitas enlaces de calidad y contenido útil."', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( '"El SEO es importante. Optimiza keywords. Consigue enlaces. Escribe contenido." (texto entrecortado sin conectores lógicos)', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade conectores lógicos (sin embargo, por lo tanto, además, en primer lugar) entre tus ideas para mejorar la fluidez.', 'baloa-structure-auditor-seo' )
+            ],
+
+            // ==========================================
+            // 17. PRO INFO — checks informativos de extensión
+            // ==========================================
+            'aeo_advanced_suggestions' => [
+                'name' => __( 'Sugerencias AEO avanzadas (PRO)', 'baloa-structure-auditor-seo' ),
+                'category' => 'aeo',
+                'short_definition' => __( 'Indica que el módulo de sugerencias avanzadas de Answer Engine Optimization está activo.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El módulo PRO de AEO proporciona análisis adicional de patrones de pregunta-respuesta, estructura de fragmentos y optimización para motores de respuesta de IA.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Baloa AEO Engine Documentation',
+                'source_url' => 'https://tecnicoelho.com',
+                'why_it_matters' => __( 'Las sugerencias AEO avanzadas analizan patrones más profundos de tu contenido para maximizar la probabilidad de aparecer en respuestas generativas de IA.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'Sugerencias AEO avanzadas procesadas correctamente con el motor PRO.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Motor AEO básico activo — actualiza a PRO para análisis avanzado de patrones.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Revisa las sugerencias AEO adicionales en la pestaña de AEO/Contenido del dashboard.', 'baloa-structure-auditor-seo' )
+            ],
+            'llms_pro_generator' => [
+                'name' => __( 'Generador llms.txt dinámico (PRO)', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Indica que el generador dinámico de archivos llms.txt está activo en modo PRO.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El generador PRO de llms.txt mantiene actualizado automáticamente el archivo y monitorea nuevos AI crawlers para incluirlos en las reglas de acceso.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Baloa GEO Engine Documentation',
+                'source_url' => 'https://tecnicoelho.com',
+                'why_it_matters' => __( 'Mantener el llms.txt actualizado automáticamente asegura que los agentes de IA siempre tengan acceso a la estructura más reciente de tu sitio.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'Generador llms.txt PRO activo — contenido actualizado automáticamente.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Modo básico — actualiza a PRO para generación y monitoreo automático de llms.txt.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Configura el generador automático en Ajustes > GEO / LLMs para mantener tu llms.txt siempre actualizado.', 'baloa-structure-auditor-seo' )
+            ],
+            'geo_generative_simulator' => [
+                'name' => __( 'Simulador de visibilidad generativa (PRO)', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Indica que el simulador de visibilidad en motores generativos de IA está activo.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'El simulador PRO evalúa cómo los motores generativos (Google SGE/AI Overviews, ChatGPT, Claude) interpretarían y presentarían tu contenido en sus respuestas.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Baloa GEO Simulator Documentation',
+                'source_url' => 'https://tecnicoelho.com',
+                'why_it_matters' => __( 'Entender cómo tu contenido es interpretado por motores generativos te permite optimizarlo para maximizar la visibilidad en estos nuevos canales de tráfico.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'Simulador generativo activo — analizando visibilidad en Google SGE, ChatGPT y Claude.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Simulador no disponible en modo básico.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Activa el simulador generativo en Ajustes > GEO / LLMs para evaluar tu visibilidad en motores de IA.', 'baloa-structure-auditor-seo' )
             ]
         ];
 
@@ -903,6 +1432,69 @@ class Bookman {
                 'example_good' => sprintf( "\"%s\": \"Valor válido descriptivo\"", $field ),
                 'example_bad' => sprintf( "[La propiedad \"%s\" está completamente omitida en el objeto JSON-LD]", $field ),
                 'recommendation' => __( 'Añade esta propiedad con información verídica a tus datos estructurados JSON-LD.', 'baloa-structure-auditor-seo' )
+            ];
+        }
+
+        // Fallback for dynamic heading_order_{i} — reuse heading_order entry
+        if ( str_starts_with( $id, 'heading_order_' ) ) {
+            $order_term = self::get_term( 'heading_order' );
+            if ( $order_term ) {
+                $order_term['name'] .= ' (Salto #' . substr( $id, 14 ) . ')';
+                return $order_term;
+            }
+        }
+
+        // Fallback for dynamic og_og_* tags
+        if ( str_starts_with( $id, 'og_og_' ) ) {
+            $prop_name = str_replace( 'og_og_', 'og:', $id );
+            return [
+                'id' => $id,
+                'name' => sprintf( 'Propiedad Open Graph: %s', $prop_name ),
+                'category' => 'metatags',
+                'short_definition' => sprintf( 'Verifica que la meta etiqueta Open Graph "%s" esté presente con valor válido.', $prop_name ),
+                'full_definition' => sprintf( 'La propiedad "%s" es parte del protocolo Open Graph que controla cómo se muestra tu página al compartirla en Facebook, LinkedIn, WhatsApp y otras plataformas.', $prop_name ),
+                'source_name' => 'Open Graph Protocol',
+                'source_url' => 'https://ogp.me/',
+                'why_it_matters' => __( 'Cada propiedad Open Graph enriquece la vista previa social de tu contenido, mejorando el CTR en redes.', 'baloa-structure-auditor-seo' ),
+                'example_good' => sprintf( '<meta property="%s" content="Título optimizado para redes sociales">', $prop_name ),
+                'example_bad' => sprintf( '[Falta la meta etiqueta "%s" en el <head>]', $prop_name ),
+                'recommendation' => sprintf( 'Añade <meta property="%s" content="..."> en el <head> de tu página.', $prop_name ),
+            ];
+        }
+
+        // Fallback for dynamic twitter_* tags (individual twitter tags)
+        if ( preg_match( '/^twitter_(title|description|image)$/', $id ) ) {
+            $prop_name = 'twitter:' . substr( $id, 8 );
+            return [
+                'id' => $id,
+                'name' => sprintf( 'Etiqueta Twitter: %s', $prop_name ),
+                'category' => 'metatags',
+                'short_definition' => sprintf( 'Verifica la presencia de la meta etiqueta "%s" para Twitter Cards.', $prop_name ),
+                'full_definition' => sprintf( 'La etiqueta "%s" complementa la Twitter Card y permite a X/Twitter mostrar una vista previa atractiva de tu contenido.', $prop_name ),
+                'source_name' => 'Twitter Developer Docs',
+                'source_url' => 'https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/markup',
+                'why_it_matters' => __( 'Cada etiqueta Twitter adicional enriquece la vista previa y aumenta los clics desde X/Twitter.', 'baloa-structure-auditor-seo' ),
+                'example_good' => sprintf( '<meta name="%s" content="Título para X/Twitter">', $prop_name ),
+                'example_bad' => sprintf( '[Falta la meta etiqueta "%s" en el <head>]', $prop_name ),
+                'recommendation' => sprintf( 'Añade <meta name="%s" content="..."> en el <head>.', $prop_name ),
+            ];
+        }
+
+        // Fallback for cwv_cat_* — Lighthouse category scores
+        if ( str_starts_with( $id, 'cwv_cat_' ) ) {
+            $cat_name = ucwords( str_replace( '_', ' ', substr( $id, 8 ) ) );
+            return [
+                'id' => $id,
+                'name' => sprintf( 'Categoría Lighthouse: %s', $cat_name ),
+                'category' => 'cwv',
+                'short_definition' => sprintf( 'Puntuación de la auditoría Lighthouse en la categoría "%s" (escala 0-100).', $cat_name ),
+                'full_definition' => sprintf( 'Google Lighthouse evalúa la página en la categoría "%s" analizando múltiples métricas y buenas prácticas. Una puntuación ≥90 es excelente.', $cat_name ),
+                'source_name' => 'Google Lighthouse Documentation',
+                'source_url' => 'https://developer.chrome.com/docs/lighthouse/overview/',
+                'why_it_matters' => __( 'Las puntuaciones Lighthouse son utilizadas por Google como señales de calidad para el ranking. Categorías por debajo de 50 pueden penalizar el posicionamiento.', 'baloa-structure-auditor-seo' ),
+                'example_good' => sprintf( '%s: 95/100 (Excelente)', $cat_name ),
+                'example_bad' => sprintf( '%s: 35/100 (Deficiente)', $cat_name ),
+                'recommendation' => sprintf( 'Revisa las recomendaciones específicas de Lighthouse para la categoría "%s" y aplica las mejoras sugeridas.', $cat_name ),
             ];
         }
 

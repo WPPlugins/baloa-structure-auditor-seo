@@ -17,38 +17,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 <aside class="sidebar">
   <div class="logo">
     <div class="logo-icon" aria-hidden="true">
-      <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Borde Hexagonal Blanco -->
-        <path d="M12 2.5L21.5 8V16L12 21.5L2.5 16V8L12 2.5Z" fill="#111422" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
-        
-        <!-- Detalle en el vértice inferior del hexágono -->
-        <circle cx="12" cy="21.5" r="0.6" fill="#ffffff" />
-        
-        <!-- Orejas del Búho -->
-        <path d="M7.5 8.5L4.5 5L9 6.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" stroke-linejoin="round" />
-        <path d="M16.5 8.5L19.5 5L15 6.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" stroke-linejoin="round" />
-        
-        <!-- Cuerpo/Cabeza Circular del Búho -->
-        <circle cx="12" cy="13.5" r="6.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
-        
-        <!-- Ojos Grandes -->
-        <circle cx="9.3" cy="12.5" r="2.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
-        <circle cx="14.7" cy="12.5" r="2.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
-        
-        <!-- Pupilas Celestes Circulares -->
-        <circle cx="9.3" cy="12.5" r="1.1" fill="#06b6d4" />
-        <circle cx="14.7" cy="12.5" r="1.1" fill="#06b6d4" />
-        
-        <!-- Pico (Naranja) -->
-        <path d="M11.2 13.2H12.8L12 14.6Z" fill="#f59e0b" />
-        
-        <defs>
-          <linearGradient id="baloa-logo-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#4f8ef7"/>
-            <stop offset="1" stop-color="#9b72e8"/>
-          </linearGradient>
-        </defs>
-      </svg>
+      <?php \BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/mascot', [ 'size' => 36, 'class' => 'logo-mascot' ] ); ?>
     </div>
     <div class="logo-text">
       <strong>BALOA</strong>
@@ -64,7 +33,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
       ?>
       <a class="nav-item" :class="{ active: state.activeModule === '<?php echo esc_attr( $key ); ?>' }" href="#"        @click.prevent="setModule('<?php echo esc_attr( $key ); ?>')" data-module="<?php echo esc_attr( $key ); ?>"<?php if ( ! empty( $item['style'] ) ) : ?> style="<?php echo esc_attr( $item['style'] ); ?>"<?php endif; ?>>
           <span class="nav-left">
-              <span class="nav-icon"><?php echo esc_html( $item['icon'] ); ?></span> 
+               <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( $item['icon'], [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> 
               <?php echo esc_html( $item['label'] ); ?>
           </span>
           <?php if ( ! empty( $item['has_score'] ) ) : 
@@ -79,7 +48,7 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
   <div class="nav-divider"></div>
 
   <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-settings' ) ); ?>">
-    <span class="nav-left"><span class="nav-icon">⚙️</span> <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
+    <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'gear', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
   </a>
 </aside>
 
@@ -174,8 +143,8 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
   <div class="content">
     <!-- VISTA: RESUMEN -->
-    <div id="view-resumen" class="baloa-view" x-show="state.activeModule !== 'sitemap' && state.activeModule !== 'recommendations' && state.activeModule !== 'entities' && state.activeModule !== 'competitors'">
-      <div class="dash-kpis">
+    <div id="view-resumen" class="baloa-view" x-show="state.activeModule === 'resumen'">
+      <div class="dash-kpis<?php if ( ! $bsa_is_premium ) { echo ' dash-kpis--free'; } ?>">
         <!-- 1. SEO Score -->
         <div class="kpi-card">
           <div class="kpi-title"><?php echo esc_html__( 'SEO Score', 'baloa-structure-auditor-seo' ); ?></div>
@@ -239,6 +208,11 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
               <div class="prob-stat-val" id="baloa-count-pass">0</div>
               <span><?php echo esc_html__( 'Correctos', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
+            <div class="prob-stat-item">
+              <div class="prob-stat-icon muted">⊘</div>
+              <div class="prob-stat-val" id="baloa-count-skipped">0</div>
+              <span><?php echo esc_html__( 'No analizados', 'baloa-structure-auditor-seo' ); ?></span>
+            </div>
           </div>
         </div>
 
@@ -258,6 +232,47 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           <div class="wp-kpi-title" style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;"><?php echo esc_html__( 'Sitio WordPress', 'baloa-structure-auditor-seo' ); ?></div>
           <div class="wp-kpi-val" id="baloa-wp-score-avg" style="font-size:28px; font-weight:800; text-align:center;">—</div>
           <div class="wp-kpi-sub" id="baloa-wp-status-text" style="text-align:center; font-size:11px; color:var(--text-muted);"><?php echo esc_html__( 'Cargando contenido...', 'baloa-structure-auditor-seo' ); ?></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Puntuacion de IA -->
+      <div class="ai-card">
+        <div class="ai-card-left">
+          <div class="ai-label"><?php echo esc_html__( 'PUNTUACIÓN DE IA', 'baloa-structure-auditor-seo' ); ?></div>
+          <div class="ai-score-row">
+            <span class="ai-score-num" id="baloa-ai-card-score">—</span>
+            <span class="ai-score-max">/100</span>
+          </div>
+          <div class="ai-score-label" id="baloa-ai-label">—</div>
+          <div class="ai-desc" id="baloa-ai-desc"><?php echo esc_html__( 'Realiza un análisis para evaluar la visibilidad en sistemas de IA.', 'baloa-structure-auditor-seo' ); ?></div>
+        </div>
+        <div class="ai-card-right">
+          <div class="ai-subscores">
+            <div class="ai-subscore-title"><?php echo esc_html__( 'Desglose de visibilidad IA', 'baloa-structure-auditor-seo' ); ?></div>
+            <div class="ai-subscore-row">
+              <span class="ai-subscore-label"><?php echo esc_html__( 'AEO', 'baloa-structure-auditor-seo' ); ?> <span class="ai-subscore-weight">50%</span></span>
+              <div class="ai-subscore-track"><div class="ai-subscore-bar" id="baloa-ai-bar-aeo"></div></div>
+              <span class="ai-subscore-val" id="baloa-ai-val-aeo">—</span>
+            </div>
+            <div class="ai-subscore-row">
+              <span class="ai-subscore-label"><?php echo esc_html__( 'LLMs', 'baloa-structure-auditor-seo' ); ?> <span class="ai-subscore-weight">25%</span></span>
+              <div class="ai-subscore-track"><div class="ai-subscore-bar" id="baloa-ai-bar-llms"></div></div>
+              <span class="ai-subscore-val" id="baloa-ai-val-llms">—</span>
+            </div>
+            <div class="ai-subscore-row">
+              <span class="ai-subscore-label"><?php echo esc_html__( 'GEO', 'baloa-structure-auditor-seo' ); ?> <span class="ai-subscore-weight">25%</span></span>
+              <div class="ai-subscore-track"><div class="ai-subscore-bar" id="baloa-ai-bar-geo"></div></div>
+              <span class="ai-subscore-val" id="baloa-ai-val-geo">—</span>
+            </div>
+          </div>
+          <div class="ai-importance">
+            <div class="ai-importance-title"><?php echo esc_html__( '¿Por qué importa?', 'baloa-structure-auditor-seo' ); ?></div>
+            <p class="ai-importance-text"><?php echo esc_html__( 'Cada vez más búsquedas pasan por asistentes de IA. Una buena puntuación significa que tu contenido es citado y recomendado por sistemas como ChatGPT, Gemini, Perplexity y otros motores de IA generativa.', 'baloa-structure-auditor-seo' ); ?></p>
+          </div>
+          <div class="ai-tip-box" id="baloa-ai-tip-box">
+            <div class="ai-tip-label">💡 <?php echo esc_html__( 'Tip clave', 'baloa-structure-auditor-seo' ); ?></div>
+            <p class="ai-tip-text" id="baloa-ai-tip-text"><?php echo esc_html__( 'Ejecuta un análisis para recibir un tip personalizado según tu puntuación.', 'baloa-structure-auditor-seo' ); ?></p>
+          </div>
         </div>
       </div>
 
@@ -298,12 +313,12 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
       </div>
 
       <!-- NUEVO: Panel de Social Preview (Visible solo para Metatags) -->
-      <div id="baloa-social-preview-panel" style="display:none; margin-bottom:24px; padding:20px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm);">
-        <h3 style="font-size:16px; font-weight:800; color:var(--text-primary); margin:0 0 16px 0; display:flex; align-items:center; gap:8px;">
-          <span>📱</span> <?php echo esc_html__( 'Previsualización en Redes Sociales', 'baloa-structure-auditor-seo' ); ?>
+      <div id="baloa-social-preview-panel" class="baloa-social-preview-panel">
+        <h3>
+          <span><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'image', [ 'size' => 20, 'inline' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Previsualización en Redes Sociales', 'baloa-structure-auditor-seo' ); ?>
         </h3>
         
-        <div class="social-preview-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
+        <div class="social-preview-grid">
           <!-- Facebook Card -->
           <div class="facebook-mockup" style="background:#18191a; border:1px solid #3e4042; border-radius:8px; overflow:hidden; font-family:Helvetica, Arial, sans-serif; color:#e4e6eb; max-width:500px; margin:0 auto; width:100%;">
             <div style="padding:12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #2f3031;">
@@ -384,10 +399,103 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
           <div class="tip-label"><?php echo esc_html__( 'Tip IA', 'baloa-structure-auditor-seo' ); ?></div>
           <div class="tip-text" id="baloa-tip-text"><?php echo esc_html__( 'Completa los campos recomendados y mejorarás significativamente tu visibilidad.', 'baloa-structure-auditor-seo' ); ?></div>
         </div>
-        <button type="button" class="btn-tip" id="btn-tip-ia"><?php echo esc_html__( 'Ver recomendaciones IA →', 'baloa-structure-auditor-seo' ); ?></button>
+        <button type="button" class="btn-tip" id="btn-tip-ia" @click.prevent="setModule('recommendations')"><?php echo esc_html__( 'Ver recomendaciones IA →', 'baloa-structure-auditor-seo' ); ?></button>
       </div>
 
     </div> <!-- /view-resumen -->
+
+    <!-- VISTA: MÓDULO INDIVIDUAL (Análisis por módulo) -->
+    <div id="view-module" class="baloa-view" x-show="state.activeModule !== 'resumen' && state.activeModule !== 'sitemap' && state.activeModule !== 'recommendations' && state.activeModule !== 'entities' && state.activeModule !== 'competitors'" style="display:none;">
+      <!-- Module Hero: Score + Descripción -->
+      <div class="module-hero">
+        <div class="module-hero-left">
+          <div class="module-hero-icon" id="baloa-module-icon"></div>
+          <div class="module-hero-info">
+            <h2 class="module-hero-title" id="baloa-module-title">—</h2>
+            <p class="module-hero-desc" id="baloa-module-desc"><?php echo esc_html__( 'Selecciona un módulo para ver sus resultados detallados.', 'baloa-structure-auditor-seo' ); ?></p>
+          </div>
+        </div>
+        <div class="module-hero-right">
+          <span class="module-hero-badge" id="baloa-module-badge-label">—</span>
+          <div class="score-circle-wrapper" style="margin: 0;">
+            <svg class="score-circle-svg" viewBox="0 0 90 90">
+              <circle class="score-circle-bg" cx="45" cy="45" r="40"></circle>
+              <circle class="score-circle-value" id="baloa-module-donut" cx="45" cy="45" r="40"></circle>
+            </svg>
+            <div class="score-circle-text">
+              <div class="score-circle-big" id="baloa-module-score">—</div>
+              <div class="score-circle-small">/100</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module Quick Stats -->
+      <div class="module-stats-row" id="baloa-module-stats">
+        <div class="module-stat-item crit">
+          <div class="module-stat-val" id="baloa-module-count-crit">0</div>
+          <span><?php echo esc_html__( 'Críticos', 'baloa-structure-auditor-seo' ); ?></span>
+        </div>
+        <div class="module-stat-item warn">
+          <div class="module-stat-val" id="baloa-module-count-warn">0</div>
+          <span><?php echo esc_html__( 'Advertencias', 'baloa-structure-auditor-seo' ); ?></span>
+        </div>
+        <div class="module-stat-item pass">
+          <div class="module-stat-val" id="baloa-module-count-pass">0</div>
+          <span><?php echo esc_html__( 'Correctos', 'baloa-structure-auditor-seo' ); ?></span>
+        </div>
+      </div>
+
+      <!-- Filter Bar (same data-severity attributes, events handled globally) -->
+      <div class="baloa-problems-filter-bar">
+        <div class="filter-chips">
+          <button type="button" class="filter-chip active" data-severity="all">
+            <?php echo esc_html__( 'Todos', 'baloa-structure-auditor-seo' ); ?> <span class="chip-count" id="mod-chip-count-all">0</span>
+          </button>
+          <button type="button" class="filter-chip chip-crit" data-severity="critical">
+            <?php echo esc_html__( 'Críticos', 'baloa-structure-auditor-seo' ); ?> <span class="chip-count" id="mod-chip-count-crit">0</span>
+          </button>
+          <button type="button" class="filter-chip chip-warn" data-severity="warning">
+            <?php echo esc_html__( 'Advertencias', 'baloa-structure-auditor-seo' ); ?> <span class="chip-count" id="mod-chip-count-warn">0</span>
+          </button>
+        </div>
+        <div class="problems-search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="text" id="baloa-module-problems-search" placeholder="<?php echo esc_attr__( 'Buscar problema...', 'baloa-structure-auditor-seo' ); ?>" />
+          <button type="button" id="baloa-module-search-clear" class="search-clear-btn" style="display: none;" title="<?php echo esc_attr__( 'Limpiar búsqueda', 'baloa-structure-auditor-seo' ); ?>">&times;</button>
+        </div>
+      </div>
+
+      <!-- Problems List -->
+      <div class="baloa-problems-scroll-container">
+        <div id="baloa-module-problems-list">
+          <div style="text-align:center; color:var(--text-muted); padding:40px; background:var(--bg-card); border-radius:var(--radius); border:1px solid var(--border);">
+            <?php echo esc_html__( 'Realiza un análisis para ver los problemas de este módulo.', 'baloa-structure-auditor-seo' ); ?>
+          </div>
+        </div>
+      </div>
+
+      <!-- Passed Checks Section -->
+      <div class="ok-card" id="baloa-module-ok-section" style="display:none;">
+        <div class="ok-header"><span class="ok-icon">✓</span> <?php echo esc_html__( 'Correctos', 'baloa-structure-auditor-seo' ); ?> (<span id="baloa-module-ok-count">0</span>)</div>
+        <div class="qw-list" id="baloa-module-ok-list">
+          <div style="color:var(--text-muted); font-size:13px"><?php echo esc_html__( 'Sin checks correctos.', 'baloa-structure-auditor-seo' ); ?></div>
+        </div>
+      </div>
+
+      <!-- Module Tip -->
+      <div class="tip-card" id="baloa-module-tip" style="display:none;">
+        <div class="tip-icon">💡</div>
+        <div class="tip-content">
+          <div class="tip-label"><?php echo esc_html__( 'Tip del módulo', 'baloa-structure-auditor-seo' ); ?></div>
+          <div class="tip-text" id="baloa-module-tip-text"></div>
+        </div>
+        <button type="button" class="btn-tip" onclick="document.getElementById('baloa-glossary-link').click();"><?php echo esc_html__( 'Ver en Glosario →', 'baloa-structure-auditor-seo' ); ?></button>
+      </div>
+
+      <!-- Module Details (raw data specific to module) -->
+      <div id="baloa-module-details-section" style="display:none;"></div>
+    </div> <!-- /view-module -->
 
     <?php if ( $bsa_is_premium ) : ?>
     <!-- VISTA: EXPLORADOR DE SITIO / SITEMAP -->
@@ -571,3 +679,4 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
   </div>
 </div>
 </div>
+

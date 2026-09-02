@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class AnalysisContextExtractor {
 
-    const MODULES = [ 'html', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'geo', 'cwv', 'links' ];
+    const MODULES = [ 'html', 'keyword', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'geo', 'cwv', 'links' ];
 
     /**
      * Extract failed checks (error/warning) from the localized analysis results array.

@@ -98,6 +98,7 @@ jQuery(function ($) {
     const metrics = [
       { key: 'globalScore', name: 'SEO Score Global' },
       { key: 'html', name: 'SEO Estructural' },
+      { key: 'keyword', name: 'Palabra Clave' },
       { key: 'schema', name: 'Schema Markup' },
       { key: 'readability', name: 'Legibilidad' },
       { key: 'metatags', name: 'Metatags / Directivas' },
@@ -199,6 +200,7 @@ jQuery(function ($) {
     const metrics = [
       { key: 'globalScore', name: 'SEO Score Global' },
       { key: 'html', name: 'SEO Estructural' },
+      { key: 'keyword', name: 'Palabra Clave' },
       { key: 'schema', name: 'Schema Markup' },
       { key: 'readability', name: 'Legibilidad' },
       { key: 'metatags', name: 'Metatags / Directivas' },

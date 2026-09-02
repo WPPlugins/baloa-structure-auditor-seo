@@ -144,6 +144,7 @@ class RecommendationBuilder {
             case 'llms':
             case 'aeo':
             case 'geo':
+            case 'keyword':
                 return [
                     'role'       => 'seo_geo_aeo',
                     'role_label' => __( 'Especialista SEO-GEO-AEO', 'baloa-structure-auditor-seo' ),

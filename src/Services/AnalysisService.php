@@ -52,20 +52,20 @@ class AnalysisService {
         return self::apply_hooks( $result, $url );
     }
 
-    private static function run_all_analyzers( string $html, string $url, string $keyword, string $api_key ): array {
-        $raw_results = self::run_core_web_vitals( $url, $api_key );
+	private static function run_all_analyzers( string $html, string $url, string $keyword, string $api_key ): array {
+		$raw_results = self::run_core_web_vitals( $url, $api_key );
 
-        foreach ( AnalyzerRegistry::get_all() as $key => $class_name ) {
-            try {
-                $raw_results[ $key ] = $class_name::analyze( $html, $url );
-            } catch ( \Throwable $e ) {
-                \BaloaStructureAuditorSEO\Core\Logger::error( sprintf( 'Failed running analyzer %s: %s', $key, $e->getMessage() ) );
-                $raw_results[ $key ] = [ 'error' => $e->getMessage(), 'skipped' => true ];
-            }
-        }
+		foreach ( AnalyzerRegistry::get_all() as $key => $class_name ) {
+			try {
+				$raw_results[ $key ] = $class_name::analyze( $html, $url, [ 'keyword' => $keyword ] );
+			} catch ( \Throwable $e ) {
+				\BaloaStructureAuditorSEO\Core\Logger::error( sprintf( 'Failed running analyzer %s: %s', $key, $e->getMessage() ) );
+				$raw_results[ $key ] = [ 'error' => $e->getMessage(), 'skipped' => true ];
+			}
+		}
 
-        return $raw_results;
-    }
+		return $raw_results;
+	}
 
     private static function run_core_web_vitals( string $url, string $api_key ): array {
         $enable_cwv = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'enable_cwv', true );
@@ -86,9 +86,9 @@ class AnalysisService {
         return [ 'cwv' => $cwv_both['mobile'], 'cwv_mobile' => $cwv_both['mobile'], 'cwv_desktop' => $cwv_both['desktop'] ];
     }
 
-    private static function build_module_results( array $raw_results, string $url ): array {
-        $module_keys = [ 'html', 'schema', 'readability', 'metatags', 'links', 'images', 'aeo', 'llms', 'eeat', 'cwv', 'cwv_mobile', 'cwv_desktop', 'geo' ];
-        $results = [];
+	private static function build_module_results( array $raw_results, string $url ): array {
+		$module_keys = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'links', 'images', 'aeo', 'llms', 'eeat', 'cwv', 'cwv_mobile', 'cwv_desktop', 'geo' ];
+		$results = [];
 
         foreach ( $module_keys as $mod_key ) {
             $val = $raw_results[ $mod_key ] ?? null;
@@ -106,27 +106,28 @@ class AnalysisService {
         return $results;
     }
 
-    private static function build_analysis_result( string $url, int $global_score, array $m ): AnalysisResult {
-        return new AnalysisResult(
-            url:         $url,
-            globalScore: $global_score,
-            html:        $m['html'],
-            eeat:        $m['eeat'],
-            schema:      $m['schema'],
-            readability: $m['readability'],
-            metatags:    $m['metatags'],
-            llms:        $m['llms'],
-            aeo:         $m['aeo'],
-            geo:         $m['geo'],
-            cwv:         $m['cwv'],
-            cwvMobile:   $m['cwv_mobile'],
-            cwvDesktop:  $m['cwv_desktop'],
-            links:       $m['links'],
-            images:      $m['images'],
-            strategy:    'direct',
-            analyzedAt:  time(),
-        );
-    }
+	private static function build_analysis_result( string $url, int $global_score, array $m ): AnalysisResult {
+		return new AnalysisResult(
+			url:         $url,
+			globalScore: $global_score,
+			html:        $m['html'],
+			keyword:     $m['keyword'],
+			eeat:        $m['eeat'],
+			schema:      $m['schema'],
+			readability: $m['readability'],
+			metatags:    $m['metatags'],
+			llms:        $m['llms'],
+			aeo:         $m['aeo'],
+			geo:         $m['geo'],
+			cwv:         $m['cwv'],
+			cwvMobile:   $m['cwv_mobile'],
+			cwvDesktop:  $m['cwv_desktop'],
+			links:       $m['links'],
+			images:      $m['images'],
+			strategy:    'direct',
+			analyzedAt:  time(),
+		);
+	}
 
     private static function apply_hooks( AnalysisResult $result, string $url ): AnalysisResult {
         $result_array = $result->toArray();

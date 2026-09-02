@@ -100,7 +100,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
   admin.updateAiCard = function (data) {
     const aiScore = admin.calculateCombinedAiScore(data);
     const tier    = admin.scoreTier(aiScore ?? 0);
-    const aiScoreEl = document.getElementById('baloa-ai-score');
+    const aiScoreEl = document.getElementById('baloa-ai-card-score');
     if (aiScoreEl) aiScoreEl.textContent = aiScore === null ? '—' : aiScore;
     const aiLabelEl = document.getElementById('baloa-ai-label');
     if (aiLabelEl) {
@@ -115,6 +115,42 @@ if (typeof window.BALOA_Admin !== 'undefined') {
         aiDescEl.textContent = 'Hay margen de mejora en GEO y señales para crawlers de IA.';
       } else {
         aiDescEl.textContent = 'Tu contenido tiene buena visibilidad para sistemas de IA, pero puedes seguir optimizando.';
+      }
+    }
+
+    // Sub-score bars (aeo=50%, llms=25%, geo=25%)
+    var subs = [
+      { key: 'aeo',  bar: 'baloa-ai-bar-aeo',  val: 'baloa-ai-val-aeo' },
+      { key: 'llms', bar: 'baloa-ai-bar-llms', val: 'baloa-ai-val-llms' },
+      { key: 'geo',  bar: 'baloa-ai-bar-geo',  val: 'baloa-ai-val-geo' }
+    ];
+    subs.forEach(function (s) {
+      var score = admin.moduleScore(data[s.key]);
+      var barEl = document.getElementById(s.bar);
+      var valEl = document.getElementById(s.val);
+      if (score !== null && score !== undefined) {
+        if (valEl) valEl.textContent = score;
+        if (barEl) barEl.style.width = Math.max(0, Math.min(100, score)) + '%';
+      } else {
+        if (valEl) valEl.textContent = '—';
+        if (barEl) barEl.style.width = '0%';
+      }
+    });
+
+    // Contextual tip
+    var tipBox = document.getElementById('baloa-ai-tip-box');
+    var tipText = document.getElementById('baloa-ai-tip-text');
+    if (tipText) {
+      if (aiScore === null) {
+        tipText.textContent = 'Ejecuta un análisis para recibir un tip personalizado según tu puntuación.';
+      } else if (aiScore < 40) {
+        tipText.textContent = 'Prioriza crear o mejorar tu archivo llms.txt con resúmenes estructurados. Asegúrate de que tus páginas clave tengan datos semánticos bien definidos y revisa que robots.txt no bloquee crawlers de IA.';
+      } else if (aiScore < 60) {
+        tipText.textContent = 'Refuerza las señales de autoría y entidad (EEAT) en tu contenido. Incluye citas, fuentes verificables y estructura de preguntas frecuentes para mejorar la visibilidad en motores de respuesta.';
+      } else if (aiScore < 80) {
+        tipText.textContent = 'Optimiza el formato de tu contenido para fragmentos destacados: listas numeradas, tablas comparativas y respuestas concisas. Esto mejora tu posicionamiento en asistentes de IA.';
+      } else {
+        tipText.textContent = 'Excelente visibilidad IA. Para mantenerla, actualiza periódicamente tus contenidos clave, monitorea cambios en los algoritmos de los principales asistentes y expande tu cobertura semántica con nuevos términos relacionados.';
       }
     }
   };
@@ -308,6 +344,8 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       aiStatusEl.className = 'kpi-footer ' + (finalAiScore >= 80 ? 'good' : (finalAiScore >= 50 ? 'warning' : 'critical'));
     }
 
+    admin.updateAiCard(d);
+
     // 2. TALLY ALL STATS
     let total = 0, critical = 0, warning = 0, good = 0;
     const modules = {};
@@ -316,7 +354,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const problems = [];
     const correctos = [];
 
+    let skipped = 0;
     Object.entries(modules).forEach(([modKey, mod]) => {
+      if ( mod?.skipped || mod?.error ) {
+        skipped++;
+        return;
+      }
       if ( ! mod?.checks ) return;
       mod.checks.forEach(c => {
         total++;
@@ -337,6 +380,8 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     if (countWarnEl) countWarnEl.textContent = warning;
     const countPassEl = document.getElementById('baloa-count-pass');
     if (countPassEl) countPassEl.textContent = good;
+    const countSkippedEl = document.getElementById('baloa-count-skipped');
+    if (countSkippedEl) countSkippedEl.textContent = skipped;
 
     // 3. COMPILE LISTS AND RENDER
     problems.sort((a, b) => {

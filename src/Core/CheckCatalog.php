@@ -98,8 +98,34 @@ class CheckCatalog {
             'schema_json_ld_valid' => self::present_schema_json_ld_valid( $severity, $context ),
             'schema_microdata' => self::present_schema_microdata( $severity, $context ),
             'ai_crawlers_wildcard_blocked' => self::present_ai_crawlers_wildcard( $severity, $context ),
-            default => self::present_dynamic_crawler( $id, $severity, $context ),
+            default => self::present_unknown( $id, $severity, $context, $check ),
         };
+    }
+
+    private static function present_unknown( string $id, string $severity, array $context, array $check ): array {
+        $crawler = self::present_dynamic_crawler( $id, $severity, $context );
+        if ( $crawler !== null ) {
+            return $crawler;
+        }
+
+        $title   = ucwords( str_replace( '_', ' ', $id ) );
+        $message = (string) ( $check['message'] ?? $context['message'] ?? '' );
+        if ( $message !== '' ) {
+            $problem = $message;
+        } elseif ( $severity === 'pass' ) {
+            /* translators: %s: Title of the check that passed. */
+            $problem = sprintf( __( 'El check "%s" se ha superado correctamente.', 'baloa-structure-auditor-seo' ), $title );
+        } else {
+            /* translators: %s: Title of the check with an issue. */
+            $problem = sprintf( __( 'Se detectó un aspecto a mejorar en: %s.', 'baloa-structure-auditor-seo' ), $title );
+        }
+
+        return [
+            'title'   => $title,
+            'problem' => $problem,
+            'why'     => __( 'Este elemento forma parte de la auditoría estructural de tu sitio y afecta la visibilidad en buscadores e inteligencia artificial.', 'baloa-structure-auditor-seo' ),
+            'how'     => [],
+        ];
     }
 
     private static function present_single_body( string $severity, array $context ): array {
@@ -118,10 +144,11 @@ class CheckCatalog {
             'title'   => __('Valid HTML body', 'baloa-structure-auditor-seo'),
             /* translators: %d: Number of body tags found. */
             'problem' => sprintf( __('Found %d <body> tags (should be 1).', 'baloa-structure-auditor-seo'), $count ),
-            'why'     => __('Invalid HTML can confuse crawlers and affect rendering, which can reduce SEO and AI extraction quality.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Duplicate <body> tags confuse crawlers and AI bots, causing indexing errors and broken rendering on mobile devices.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Ensure the page output contains exactly one <body> element.', 'baloa-structure-auditor-seo'),
-                __('Check your theme/page builder templates for duplicated wrappers.', 'baloa-structure-auditor-seo'),
+                __('Edit your theme\'s header.php and footer.php to ensure only ONE <body> opening and closing tag exists across all template files.', 'baloa-structure-auditor-seo'),
+                __('If using a page builder (Elementor, Divi), check the theme builder templates for duplicate body wrappers.', 'baloa-structure-auditor-seo'),
+                __('Verify your child theme is not accidentally injecting a second <body> via a hook or filter.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -146,25 +173,31 @@ class CheckCatalog {
         }
 
         if ( $count <= 0 ) {
+            $texts = is_array( $context['texts'] ?? null ) ? $context['texts'] : [];
+            $sample = ! empty( $texts ) ? ' "' . implode( '", "', array_slice( $texts, 0, 3 ) ) . '"' : '';
             return [
                 'title'   => __('Single H1', 'baloa-structure-auditor-seo'),
-                'problem' => __('No <h1> was found on the page.', 'baloa-structure-auditor-seo'),
+                'problem' => __('No <h1> heading was found on the page.', 'baloa-structure-auditor-seo'),
                 'why'     => __('Without a clear main heading, relevance signals are weaker and it is harder for crawlers and AI to summarize the page.', 'baloa-structure-auditor-seo'),
                 'how'     => [
-                    __('Add a single <h1> that matches the main topic of the page.', 'baloa-structure-auditor-seo'),
-                    __('Use <h2>/<h3> for section headings, not additional <h1> tags.', 'baloa-structure-auditor-seo'),
+                    __('In your WordPress editor, set the main title block to "Heading 1" (H1) level.', 'baloa-structure-auditor-seo'),
+                    __('If using a theme that hides the H1, edit single.php or page.php and add: <h1><?php the_title(); ?></h1>.', 'baloa-structure-auditor-seo'),
+                    __('Use <h2>/<h3> for section headings inside the content, not additional <h1> tags.', 'baloa-structure-auditor-seo'),
                 ],
             ];
         }
 
+        $texts = is_array( $context['texts'] ?? null ) ? $context['texts'] : [];
+        $sample = ! empty( $texts ) ? ': "' . implode( '", "', array_slice( $texts, 0, 3 ) ) . '"' : '';
         return [
             'title'   => __('Single H1', 'baloa-structure-auditor-seo'),
-            /* translators: %d: Number of H1 tags found. */
-            'problem' => sprintf( __('Found %d <h1> tags (should be 1).', 'baloa-structure-auditor-seo'), $count ),
-            'why'     => __('Multiple H1 tags can dilute topic focus and reduce clarity for both search engines and AI systems.', 'baloa-structure-auditor-seo'),
+            /* translators: 1: Number of H1 tags found. 2: Sample of H1 texts. */
+            'problem' => sprintf( __('Found %1$d <h1> tags%2$s (should be 1).', 'baloa-structure-auditor-seo'), $count, $sample ),
+            'why'     => __('Multiple H1 tags dilute topic focus. Search engines and AI struggle to determine the primary topic of your page.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Keep one <h1> for the main page title.', 'baloa-structure-auditor-seo'),
-                __('Convert other H1 tags into <h2> or <h3> depending on the hierarchy.', 'baloa-structure-auditor-seo'),
+                __('Keep one <h1> for the main page title only.', 'baloa-structure-auditor-seo'),
+                __('Convert other H1 tags into <h2> or <h3> depending on the hierarchy: edit the heading block in WordPress and select a lower level.', 'baloa-structure-auditor-seo'),
+                __('In your theme\'s single.php, check that only the post title outputs as H1, not widget titles or logo text.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -208,10 +241,11 @@ class CheckCatalog {
         return [
             'title'   => __('Semantic footer', 'baloa-structure-auditor-seo'),
             'problem' => __('No <footer> element was found.', 'baloa-structure-auditor-seo'),
-            'why'     => __('Without semantic landmarks, page structure is less explicit for accessibility tools and crawlers.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Without semantic landmarks, page structure is less explicit for accessibility tools and crawlers, and footer links may be misinterpreted as main content.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Add a semantic <footer> for the page or site footer.', 'baloa-structure-auditor-seo'),
-                __('If a page builder uses generic <div> wrappers, consider adjusting the template or adding a hook to output <footer>.', 'baloa-structure-auditor-seo'),
+                __('Edit footer.php of your theme: wrap the entire footer area in <footer>...</footer> tags.', 'baloa-structure-auditor-seo'),
+                __('If using a page builder, set the footer section container to use the HTML5 semantic tag "Footer" instead of "DIV".', 'baloa-structure-auditor-seo'),
+                __('Do NOT wrap the entire <body> content in <footer> — only the bottom section with copyright, legal links, and secondary navigation.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -231,8 +265,9 @@ class CheckCatalog {
             'problem' => __('No <main> element was found.', 'baloa-structure-auditor-seo'),
             'why'     => __('When the main content is not clearly delimited, AI and crawlers may misinterpret navigation or footer content as part of the main topic.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Wrap the primary page content in a <main> element.', 'baloa-structure-auditor-seo'),
-                __('If your theme/page builder does not output <main>, consider updating the template or adding it via a hook.', 'baloa-structure-auditor-seo'),
+                __('Edit your theme\'s header.php: close <header> and open <main> before the content loop.', 'baloa-structure-auditor-seo'),
+                __('Edit footer.php: close </main> before opening <footer>.', 'baloa-structure-auditor-seo'),
+                __('In page builders (Elementor/Gutenberg): wrap the content blocks in a Container/Group and assign it role="main" or use a semantic HTML5 element.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -504,10 +539,11 @@ class CheckCatalog {
         return [
             'title'   => __('Schema.org presence', 'baloa-structure-auditor-seo'),
             'problem' => __('No Schema.org markup was detected (no JSON-LD and no microdata).', 'baloa-structure-auditor-seo'),
-            'why'     => __('Without Schema, your content is less likely to qualify for rich results and harder for AI systems to classify and cite.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Without Schema, your content is less likely to qualify for rich results (stars, FAQs, recipes) and harder for AI systems to classify and cite.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Add Schema.org markup using JSON-LD.', 'baloa-structure-auditor-seo'),
-                __('Start with the schema type that matches your content (Article, Product, FAQPage, LocalBusiness, etc.).', 'baloa-structure-auditor-seo'),
+                __('Add JSON-LD structured data to your page header. In WordPress, use a SEO plugin (Yoast, RankMath) or this plugin\'s Auto-Fix feature.', 'baloa-structure-auditor-seo'),
+                __('Start with the schema type matching your content: Article for blog posts, Product for e-commerce, FAQPage for Q&A pages, LocalBusiness for physical stores.', 'baloa-structure-auditor-seo'),
+                __('Place the JSON-LD <script type="application/ld+json"> block inside <head> or just before </body>.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }

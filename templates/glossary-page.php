@@ -17,38 +17,7 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
     <aside class="sidebar">
         <div class="logo">
             <div class="logo-icon" aria-hidden="true">
-                <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Borde Hexagonal Blanco -->
-                    <path d="M12 2.5L21.5 8V16L12 21.5L2.5 16V8L12 2.5Z" fill="#111422" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
-                    
-                    <!-- Detalle en el vértice inferior del hexágono -->
-                    <circle cx="12" cy="21.5" r="0.6" fill="#ffffff" />
-                    
-                    <!-- Orejas del Búho -->
-                    <path d="M7.5 8.5L4.5 5L9 6.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" stroke-linejoin="round" />
-                    <path d="M16.5 8.5L19.5 5L15 6.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" stroke-linejoin="round" />
-                    
-                    <!-- Cuerpo/Cabeza Circular del Búho -->
-                    <circle cx="12" cy="13.5" r="6.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
-                    
-                    <!-- Ojos Grandes -->
-                    <circle cx="9.3" cy="12.5" r="2.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
-                    <circle cx="14.7" cy="12.5" r="2.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
-                    
-                    <!-- Pupilas Celestes Circulares -->
-                    <circle cx="9.3" cy="12.5" r="1.1" fill="#06b6d4" />
-                    <circle cx="14.7" cy="12.5" r="1.1" fill="#06b6d4" />
-                    
-                    <!-- Pico (Naranja) -->
-                    <path d="M11.2 13.2H12.8L12 14.6Z" fill="#f59e0b" />
-                    
-                    <defs>
-                        <linearGradient id="baloa-logo-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
-                            <stop stop-color="#4f8ef7"/>
-                            <stop offset="1" stop-color="#9b72e8"/>
-                        </linearGradient>
-                    </defs>
-                </svg>
+                <?php \BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/mascot', [ 'size' => 36, 'class' => 'logo-mascot' ] ); ?>
             </div>
             <div class="logo-text">
                 <strong>SEO</strong>
@@ -57,14 +26,14 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
         </div>
 
         <a class="nav-item active" href="#" data-glossary-cat="all">
-            <span class="nav-left"><span class="nav-icon">📖</span> <?php echo esc_html__( 'Todos los campos', 'baloa-structure-auditor-seo' ); ?></span>
+            <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'book-open', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Todos los campos', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
         
         <div class="nav-divider"></div>
 
         <?php foreach ( $baloa_structure_auditor_seo_categories as $baloa_structure_auditor_seo_slug => $cat ) : ?>
             <a class="nav-item" href="#" data-glossary-cat="<?php echo esc_attr( $baloa_structure_auditor_seo_slug ); ?>">
-                <span class="nav-left"><span class="nav-icon"><?php echo esc_html( $cat['icon'] ); ?></span> <?php echo esc_html( $cat['name'] ); ?></span>
+                <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( $cat['icon'], [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html( $cat['name'] ); ?></span>
                 <span class="score-badge" style="background: rgba(255,255,255,0.06); font-family: monospace; font-size: 11px;">
                     <?php 
                     $baloa_structure_auditor_seo_count = count( array_filter( $baloa_structure_auditor_seo_terms, function($t) use ($baloa_structure_auditor_seo_slug) { return $t['category'] === $baloa_structure_auditor_seo_slug; } ) );
@@ -77,10 +46,10 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
         <div class="nav-divider"></div>
 
         <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-structure-auditor-seo' ) ); ?>">
-            <span class="nav-left"><span class="nav-icon">📊</span> <?php echo esc_html__( 'Panel de Control', 'baloa-structure-auditor-seo' ); ?></span>
+            <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layout-dashboard', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Panel de Control', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
         <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-settings' ) ); ?>">
-            <span class="nav-left"><span class="nav-icon">⚙️</span> <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
+            <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'gear', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
     </aside>
 

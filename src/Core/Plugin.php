@@ -36,13 +36,15 @@ class Plugin {
     /**
      * Get the active license provider.
      *
+     * The PRO add-on overrides the default FreeLicenseProvider via
+     * the `baloa_structure_auditor_seo_license_provider` filter on plugins_loaded.
+     *
      * @return LicenseProviderInterface The licensing provider instance.
      */
     public function get_license(): LicenseProviderInterface {
         if ( null === $this->license_provider ) {
-            if ( class_exists( '\\BaloaStructureAuditorSEO\\Infrastructure\\Licensing\\LocalLicenseProvider' ) ) {
-                $this->license_provider = new \BaloaStructureAuditorSEO\Infrastructure\Licensing\LocalLicenseProvider();
-            }
+            $default = new \BaloaStructureAuditorSEO\Infrastructure\Licensing\FreeLicenseProvider();
+            $this->license_provider = apply_filters( 'baloa_structure_auditor_seo_license_provider', $default );
         }
         return $this->license_provider;
     }
@@ -105,6 +107,7 @@ class Plugin {
         }, 10, 2 );
 
         wp_enqueue_script( 'baloa-structure-auditor-seo-admin', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js', [ 'alpinejs' ], BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
+        wp_enqueue_script( 'baloa-admin-icons', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-icons.js', [ 'baloa-structure-auditor-seo-admin' ], BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
     }
 
     private static function enqueue_context_scripts( array $ctx ): void {
@@ -123,7 +126,7 @@ class Plugin {
 
     private static function enqueue_dashboard_scripts( bool $is_premium ): void {
         $deps = [ 'baloa-structure-auditor-seo-admin' ];
-        foreach ( [ 'baloa-admin-dashboard', 'baloa-admin-problems', 'baloa-admin-optimizer', 'baloa-admin-sitemap', 'baloa-admin-social' ] as $handle ) {
+        foreach ( [ 'baloa-admin-dashboard', 'baloa-admin-problems', 'baloa-admin-module', 'baloa-admin-optimizer', 'baloa-admin-sitemap', 'baloa-admin-social' ] as $handle ) {
             $file = str_replace( 'baloa-', '', $handle );
             self::enqueue_script( $handle, $file . '.js', $deps );
         }
