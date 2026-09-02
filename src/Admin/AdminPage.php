@@ -14,8 +14,7 @@ class AdminPage {
 
     public static function register_hooks(): void {
         add_action( 'admin_menu', [ __CLASS__, 'add_menu' ] );
-        add_action( 'admin_menu', [ __CLASS__, 'add_glossary_page' ] );
-        add_action( 'admin_menu', [ __CLASS__, 'add_reversion_page' ] );
+        add_action( 'admin_menu', [ __CLASS__, 'add_dynamic_submenus' ], 20 );
         add_action( 'admin_menu', [ __CLASS__, 'add_readiness_page' ], 999 ); // Add hidden page
         add_action( 'after_plugin_row_baloa-structure-auditor-seo/baloa-structure-auditor-seo.php', [ __CLASS__, 'render_uninstall_warning' ], 10, 3 );
     }
@@ -32,15 +31,84 @@ class AdminPage {
         );
     }
 
-    public static function add_glossary_page(): void {
-        add_submenu_page(
-            'baloa-structure-auditor-seo',
-            'Glosario SEO',
-            'Glosario',
-            Capabilities::analyze(),
-            'baloa-glossary',
-            [ __CLASS__, 'render_glossary' ]
-        );
+    public static function add_dynamic_submenus(): void {
+        $submenus = [
+            'glossary' => [
+                'parent_slug' => 'baloa-structure-auditor-seo',
+                'page_title'  => __( 'Glosario SEO', 'baloa-structure-auditor-seo' ),
+                'menu_title'  => __( 'Glosario', 'baloa-structure-auditor-seo' ),
+                'capability'  => Capabilities::analyze(),
+                'menu_slug'   => 'baloa-glossary',
+                'callback'    => [ __CLASS__, 'render_glossary' ]
+            ],
+            'reversion' => [
+                'parent_slug' => 'baloa-structure-auditor-seo',
+                'page_title'  => __( 'Control de Cambios', 'baloa-structure-auditor-seo' ),
+                'menu_title'  => __( 'Control de Cambios', 'baloa-structure-auditor-seo' ),
+                'capability'  => Capabilities::manage_settings(),
+                'menu_slug'   => 'baloa-reversion',
+                'callback'    => [ __CLASS__, 'render_reversion_page' ]
+            ]
+        ];
+
+        $submenus = apply_filters( 'baloa_structure_auditor_seo_admin_submenus', $submenus );
+
+        foreach ( $submenus as $submenu ) {
+            add_submenu_page(
+                $submenu['parent_slug'],
+                $submenu['page_title'],
+                $submenu['menu_title'],
+                $submenu['capability'],
+                $submenu['menu_slug'],
+                $submenu['callback']
+            );
+        }
+    }
+
+    public static function get_dashboard_navigation(): array {
+        $nav_items = [
+            'resumen' => [
+                'label' => __( 'Resumen', 'baloa-structure-auditor-seo' ),
+                'icon'  => '📊',
+            ],
+            'html' => [
+                'label' => __( 'SEO Estructural', 'baloa-structure-auditor-seo' ),
+                'icon'  => '🔧',
+                'has_score' => true,
+            ],
+            'schema' => [
+                'label' => __( 'Schema', 'baloa-structure-auditor-seo' ),
+                'icon'  => '🔗',
+                'has_score' => true,
+            ],
+            'metatags' => [
+                'label' => __( 'Metatags', 'baloa-structure-auditor-seo' ),
+                'icon'  => '🏷️',
+                'has_score' => true,
+            ],
+            'links' => [
+                'label' => __( 'Enlaces', 'baloa-structure-auditor-seo' ),
+                'icon'  => '🔗',
+                'has_score' => true,
+            ],
+            'images' => [
+                'label' => __( 'Imágenes', 'baloa-structure-auditor-seo' ),
+                'icon'  => '🖼️',
+                'has_score' => true,
+            ],
+            'readability' => [
+                'label' => __( 'Legibilidad', 'baloa-structure-auditor-seo' ),
+                'icon'  => '📖',
+                'has_score' => true,
+            ],
+            'keyword' => [
+                'label' => __( 'EEAT', 'baloa-structure-auditor-seo' ),
+                'icon'  => '⭐',
+                'has_score' => true,
+            ],
+        ];
+
+        return apply_filters( 'baloa_structure_auditor_seo_dashboard_navigation', $nav_items );
     }
 
     public static function render_glossary(): void {
@@ -125,16 +193,7 @@ class AdminPage {
         <?php
     }
 
-    public static function add_reversion_page(): void {
-        add_submenu_page(
-            'baloa-structure-auditor-seo',
-            __( 'Control de Cambios', 'baloa-structure-auditor-seo' ),
-            __( 'Control de Cambios', 'baloa-structure-auditor-seo' ),
-            Capabilities::manage_settings(),
-            'baloa-reversion',
-            [ __CLASS__, 'render_reversion_page' ]
-        );
-    }
+
 
     public static function render_reversion_page(): void {
         if ( ! Capabilities::user_can_manage_settings() ) {

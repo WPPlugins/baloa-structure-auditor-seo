@@ -29,6 +29,8 @@ class Settings {
 	 * Registers the options, sections, and fields for the plugin settings.
 	 */
 	public static function register_settings(): void {
+		$is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium();
+
 		register_setting(
 			self::OPTION_GROUP,
 			self::OPTION_NAME,
@@ -38,14 +40,16 @@ class Settings {
 			]
 		);
 
-		register_setting(
-			self::OPTION_GROUP,
-			'baloa_structure_auditor_seo_license_key',
-			[
-				'sanitize_callback' => 'sanitize_text_field',
-				'default'           => '',
-			]
-		);
+		if ( $is_premium ) {
+			register_setting(
+				self::OPTION_GROUP,
+				'baloa_structure_auditor_seo_license_key',
+				[
+					'sanitize_callback' => 'sanitize_text_field',
+					'default'           => '',
+				]
+			);
+		}
 
 		register_setting(
 			self::OPTION_GROUP,
@@ -57,12 +61,14 @@ class Settings {
 		);
 
 		// Sections
-		add_settings_section(
-			'baloa_structure_auditor_seo_section_license',
-			__( 'Licencia de Producto', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_section_license' ],
-			'baloa-settings'
-		);
+		if ( $is_premium ) {
+			add_settings_section(
+				'baloa_structure_auditor_seo_section_license',
+				__( 'Licencia de Producto', 'baloa-structure-auditor-seo' ),
+				[ SettingsPresenter::class, 'render_section_license' ],
+				'baloa-settings'
+			);
+		}
 
 		add_settings_section(
 			'baloa_structure_auditor_seo_section_api',
@@ -86,13 +92,15 @@ class Settings {
 		);
 
 		// Fields
-		add_settings_field(
-			'baloa_structure_auditor_seo_license_key_field',
-			__( 'Clave de Licencia PRO', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_license_key' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_license'
-		);
+		if ( $is_premium ) {
+			add_settings_field(
+				'baloa_structure_auditor_seo_license_key_field',
+				__( 'Clave de Licencia PRO', 'baloa-structure-auditor-seo' ),
+				[ SettingsPresenter::class, 'render_field_license_key' ],
+				'baloa-settings',
+				'baloa_structure_auditor_seo_section_license'
+			);
+		}
 
 		add_settings_field(
 			'baloa_structure_auditor_seo_pagespeed_api_key',

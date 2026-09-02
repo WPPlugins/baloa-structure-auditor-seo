@@ -56,6 +56,9 @@ class HookRegistry {
             
             // Core Web Vitals RUM, AI crawler, and semantic schema hooks
             self::register_pro_services();
+
+            // Register dynamic menu filters for PRO
+            add_filter( 'baloa_structure_auditor_seo_dashboard_navigation', [ __CLASS__, 'add_pro_dashboard_navigation' ] );
         }
     }
 
@@ -209,5 +212,55 @@ class HookRegistry {
                 \BaloaStructureAuditorSEO\Pro\Services\SchemaGeneratorService::register_hooks();
             }
         }, 20 );
+    }
+
+    /**
+     * Dynamically inject PRO dashboard navigation items in the proper order.
+     */
+    public static function add_pro_dashboard_navigation( array $nav_items ): array {
+        $new_nav = [];
+        foreach ( $nav_items as $key => $item ) {
+            $new_nav[ $key ] = $item;
+            if ( 'resumen' === $key ) {
+                $new_nav['sitemap'] = [
+                    'label' => __( 'Explorar Sitio', 'baloa-structure-auditor-seo' ),
+                    'icon'  => '🗺️',
+                ];
+            }
+            if ( 'html' === $key ) {
+                $new_nav['llms'] = [
+                    'label'     => __( 'GEO / LLMs', 'baloa-structure-auditor-seo' ),
+                    'icon'      => '🌐',
+                    'has_score' => true,
+                ];
+                $new_nav['aeo'] = [
+                    'label'     => __( 'AEO / Contenido', 'baloa-structure-auditor-seo' ),
+                    'icon'      => '📝',
+                    'has_score' => true,
+                ];
+                $new_nav['cwv'] = [
+                    'label'     => __( 'Core Web Vitals', 'baloa-structure-auditor-seo' ),
+                    'icon'      => '⚡',
+                    'has_score' => true,
+                ];
+            }
+            if ( 'keyword' === $key ) {
+                $new_nav['entities'] = [
+                    'label'     => __( 'Autoridad Temática', 'baloa-structure-auditor-seo' ),
+                    'icon'      => '🌳',
+                    'has_score' => true,
+                ];
+                $new_nav['recommendations'] = [
+                    'label'         => __( 'Recomendaciones IA', 'baloa-structure-auditor-seo' ),
+                    'icon'          => '🧠',
+                    'has_score'     => true,
+                    'style'         => 'border-left: 2px dashed var(--accent-purple);',
+                    'badge_style'   => 'background: var(--accent-purple); color: #fff;',
+                    'badge_default' => '✨',
+                ];
+            }
+        }
+
+        return $new_nav;
     }
 }

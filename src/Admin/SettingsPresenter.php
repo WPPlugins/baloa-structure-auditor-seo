@@ -153,8 +153,15 @@ class SettingsPresenter {
 					
 					<!-- Pestañas de Navegación Modular -->
 					<div class="baloa-settings-tabs">
-						<button type="button" class="baloa-tab-btn active" data-tab="license"><?php esc_html_e( '🎫 Licencia', 'baloa-structure-auditor-seo' ); ?></button>
-						<button type="button" class="baloa-tab-btn" data-tab="api"><?php esc_html_e( '🔑 APIs y Claves', 'baloa-structure-auditor-seo' ); ?></button>
+						<?php
+						$is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium();
+						if ( $is_premium ) :
+							?>
+							<button type="button" class="baloa-tab-btn active" data-tab="license"><?php esc_html_e( '🎫 Licencia', 'baloa-structure-auditor-seo' ); ?></button>
+							<button type="button" class="baloa-tab-btn" data-tab="api"><?php esc_html_e( '🔑 APIs y Claves', 'baloa-structure-auditor-seo' ); ?></button>
+						<?php else : ?>
+							<button type="button" class="baloa-tab-btn active" data-tab="api"><?php esc_html_e( '🔑 APIs y Claves', 'baloa-structure-auditor-seo' ); ?></button>
+						<?php endif; ?>
 						<button type="button" class="baloa-tab-btn" data-tab="analysis"><?php esc_html_e( '🔧 Opciones de Análisis', 'baloa-structure-auditor-seo' ); ?></button>
 						<button type="button" class="baloa-tab-btn" data-tab="ui"><?php esc_html_e( '🎨 Aspecto e Interfaz', 'baloa-structure-auditor-seo' ); ?></button>
 					</div>
@@ -209,7 +216,7 @@ class SettingsPresenter {
 			name="baloa_structure_auditor_seo_license_key"
 			value="<?php echo esc_attr( $license_key ); ?>"
 			class="regular-text"
-			placeholder="<?php esc_attr_e( 'Clave de Licencia (ej. SI-PRO-LOCAL-TEST)', 'baloa-structure-auditor-seo' ); ?>"
+			placeholder="<?php esc_attr_e( 'Clave de Licencia', 'baloa-structure-auditor-seo' ); ?>"
 			style="font-family: monospace; letter-spacing: 0.5px;"
 		/>
 		<div style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
@@ -227,7 +234,7 @@ class SettingsPresenter {
 			<?php endif; ?>
 		</div>
 		<p class="description">
-			<?php esc_html_e( 'Introduce tu clave de licencia para activar características como Auto-Fix, análisis automatizados por CRON, exportación de PDF, diagnóstico AEO/LLMs y batch-analysis. Para desarrollo y pruebas locales, puedes usar la clave SI-PRO-LOCAL-TEST.', 'baloa-structure-auditor-seo' ); ?>
+			<?php esc_html_e( 'Introduce tu clave de licencia para activar características como Auto-Fix, análisis automatizados por CRON, exportación de PDF, diagnóstico AEO/LLMs y batch-analysis.', 'baloa-structure-auditor-seo' ); ?>
 		</p>
 		<?php
 	}
@@ -393,6 +400,22 @@ class SettingsPresenter {
 	}
 
 	public static function render_field_ai_crawler_control( array $args ): void {
+		if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\AIControlService' ) ) {
+			?>
+			<div style="background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.15); padding: 20px; border-radius: var(--radius-sm, 6px); max-width: 600px; margin-top: 8px; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+				<span style="font-size: 28px; margin-bottom: 10px; display: inline-block;">🔒</span>
+				<h4 style="margin: 0 0 8px 0; font-family: var(--font-main); color: var(--text-primary); font-size: 15px; font-weight: 600;"><?php esc_html_e( 'Control de Rastreadores de IA (PRO)', 'baloa-structure-auditor-seo' ); ?></h4>
+				<p style="margin: 0 0 12px 0; font-size: 13px; color: var(--text-muted); line-height: 1.5; font-family: var(--font-main);">
+					<?php esc_html_e( 'Esta característica te permite controlar qué agentes de inteligencia artificial (como GPTBot, ClaudeBot, Google-Extended, etc.) tienen permitido rastrear y analizar tu sitio web.', 'baloa-structure-auditor-seo' ); ?>
+				</p>
+				<span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; background: linear-gradient(135deg, var(--accent-purple), var(--accent-purple-bright)); color: #fff; padding: 4px 10px; border-radius: 4px; display: inline-block;">
+					<?php esc_html_e( 'Disponible en la versión PRO', 'baloa-structure-auditor-seo' ); ?>
+				</span>
+			</div>
+			<?php
+			return;
+		}
+
 		$agents = \BaloaStructureAuditorSEO\Pro\Services\AIControlService::get_configured_agents();
 		?>
 		<table class="wp-list-table widefat fixed striped" style="max-width: 600px; border-radius: 6px; border: 1px solid var(--border-color); overflow: hidden; margin-top: 8px;">

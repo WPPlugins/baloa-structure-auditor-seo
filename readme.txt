@@ -5,7 +5,7 @@ Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
 Tested up to:      7.0
 Requires PHP:      8.1
-Stable tag:        2.1.0
+Stable tag:        2.1.1
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,10 @@ Yes, but only for specific, transparent operations:
 
 == Changelog ==
 
+= 2.1.1 =
+* Removed local test keys and constants, enforcing secure license verification.
+* Refactored dashboard navigation layout using dynamic WordPress filters, improving separation between Free and PRO modules.
+
 = 2.1.0 =
 * Completed migration from jQuery DOM manipulation to Alpine.js state-driven rendering for Baloa SEO Auditor dashboard.
 * Resolved Alpine.js dashboard initialization reference errors and script enqueuing race conditions.
@@ -177,6 +181,9 @@ Yes, but only for specific, transparent operations:
 * Scheduled analysis with email alerts
 
 == Upgrade Notice ==
+
+= 2.1.1 =
+Enforced secure license checks and decoupled dashboard navigation via dynamic hook filters.
 
 = 2.1.0 =
 Complete migration to Alpine.js state-driven rendering and initialization race condition fixes.

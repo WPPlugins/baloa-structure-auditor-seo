@@ -54,68 +54,24 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
     </div>
   </div>
 
-  <a class="nav-item" :class="{ active: state.activeModule === 'resumen' }" href="#" @click.prevent="setModule('resumen')">
-    <span class="nav-left"><span class="nav-icon">📊</span> Resumen</span>
-  </a>
-  <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" :class="{ active: state.activeModule === 'sitemap' }" href="#" @click.prevent="setModule('sitemap')">
-    <span class="nav-left"><span class="nav-icon">🗺️</span> Explorar Sitio</span>
-  </a>
-  <?php endif; ?>
-  <a class="nav-item" :class="{ active: state.activeModule === 'html' }" href="#" @click.prevent="setModule('html')">
-    <span class="nav-left"><span class="nav-icon">🔧</span> SEO Estructural</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('html'))" x-text="moduleScoreText('html')">—</span>
-  </a>
-  <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" :class="{ active: state.activeModule === 'llms' }" href="#" @click.prevent="setModule('llms')">
-    <span class="nav-left"><span class="nav-icon">🌐</span> GEO / LLMs</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('llms'))" x-text="moduleScoreText('llms')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'aeo' }" href="#" @click.prevent="setModule('aeo')">
-    <span class="nav-left"><span class="nav-icon">📝</span> AEO / Contenido</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('aeo'))" x-text="moduleScoreText('aeo')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'cwv' }" href="#" @click.prevent="setModule('cwv')">
-    <span class="nav-left"><span class="nav-icon">⚡</span> Core Web Vitals</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('cwv'))" x-text="moduleScoreText('cwv')">—</span>
-  </a>
-  <?php endif; ?>
-  <a class="nav-item" :class="{ active: state.activeModule === 'schema' }" href="#" @click.prevent="setModule('schema')">
-    <span class="nav-left"><span class="nav-icon">🔗</span> Schema</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('schema'))" x-text="moduleScoreText('schema')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'metatags' }" href="#" @click.prevent="setModule('metatags')">
-    <span class="nav-left"><span class="nav-icon">🏷️</span> Metatags</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('metatags'))" x-text="moduleScoreText('metatags')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'links' }" href="#" @click.prevent="setModule('links')">
-    <span class="nav-left"><span class="nav-icon">🔗</span> Enlaces</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('links'))" x-text="moduleScoreText('links')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'images' }" href="#" @click.prevent="setModule('images')">
-    <span class="nav-left"><span class="nav-icon">🖼️</span> Imágenes</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('images'))" x-text="moduleScoreText('images')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'readability' }" href="#" @click.prevent="setModule('readability')">
-    <span class="nav-left"><span class="nav-icon">📖</span> Legibilidad</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('readability'))" x-text="moduleScoreText('readability')">—</span>
-  </a>
-  <a class="nav-item" :class="{ active: state.activeModule === 'keyword' }" href="#" @click.prevent="setModule('keyword')">
-    <span class="nav-left"><span class="nav-icon">⭐</span> EEAT</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('keyword'))" x-text="moduleScoreText('keyword')">—</span>
-  </a>
-  <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" :class="{ active: state.activeModule === 'entities' }" href="#" @click.prevent="setModule('entities')">
-    <span class="nav-left"><span class="nav-icon">🌳</span> Autoridad Temática</span>
-    <span class="score-badge" :class="badgeClass(moduleScore('entities'))" x-text="moduleScoreText('entities')">—</span>
-  </a>
-  <?php endif; ?>
-  <?php if ( $bsa_is_premium ) : ?>
-  <a class="nav-item" :class="{ active: state.activeModule === 'recommendations' }" href="#" @click.prevent="setModule('recommendations')" style="border-left: 2px dashed var(--accent-purple);">
-    <span class="nav-left"><span class="nav-icon">🧠</span> Recomendaciones IA</span>
-    <span class="score-badge" style="background:var(--accent-purple); color:#fff" :class="badgeClass(moduleScore('recommendations'))" x-text="moduleScoreText('recommendations')">✨</span>
-  </a>
-  <?php endif; ?>
+  <?php
+  $bsa_nav_items = \BaloaStructureAuditorSEO\Admin\AdminPage::get_dashboard_navigation();
+  foreach ( $bsa_nav_items as $key => $item ) :
+      $item_style = isset( $item['style'] ) ? ' style="' . esc_attr( $item['style'] ) . '"' : '';
+      ?>
+      <a class="nav-item" :class="{ active: state.activeModule === '<?php echo esc_attr( $key ); ?>' }" href="#" @click.prevent="setModule('<?php echo esc_attr( $key ); ?>')"<?php echo $item_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+          <span class="nav-left">
+              <span class="nav-icon"><?php echo esc_html( $item['icon'] ); ?></span> 
+              <?php echo esc_html( $item['label'] ); ?>
+          </span>
+          <?php if ( ! empty( $item['has_score'] ) ) : 
+              $badge_style = isset( $item['badge_style'] ) ? ' style="' . esc_attr( $item['badge_style'] ) . '"' : '';
+              $badge_default = $item['badge_default'] ?? '—';
+              ?>
+              <span class="score-badge"<?php echo $badge_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> :class="badgeClass(moduleScore('<?php echo esc_attr( $key ); ?>'))" x-text="moduleScoreText('<?php echo esc_attr( $key ); ?>')"><?php echo esc_html( $badge_default ); ?></span>
+          <?php endif; ?>
+      </a>
+  <?php endforeach; ?>
 
   <div class="nav-divider"></div>
 
