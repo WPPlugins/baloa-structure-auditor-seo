@@ -15,10 +15,10 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
-use BaloaStructureAuditorSEO\Analyzers\Links\InternalLinksCheck;
-use BaloaStructureAuditorSEO\Analyzers\Links\ExternalLinksCheck;
-use BaloaStructureAuditorSEO\Analyzers\Links\CanonicalCheck;
-use BaloaStructureAuditorSEO\Analyzers\Links\BrokenLinksCheck;
+use BaloaStructureAuditorSEO\Free\Analyzers\Links\InternalLinksCheck;
+use BaloaStructureAuditorSEO\Free\Analyzers\Links\ExternalLinksCheck;
+use BaloaStructureAuditorSEO\Free\Analyzers\Links\CanonicalCheck;
+use BaloaStructureAuditorSEO\Free\Analyzers\Links\BrokenLinksCheck;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -52,9 +52,9 @@ class LinksAnalyzer extends BaseAnalyzer {
             'external_count'  => count( $external ),
             'notext_count'    => count( $notext ),
             'nofollow_count'  => count( $nofollow ),
-            'internal_sample' => array_slice( $internal, 0, 50 ),
-            'external_sample' => array_slice( $external, 0, 50 ),
-            'notext_sample'   => array_slice( $notext,   0, 50 ),
+            'internal_sample' => array_slice( $internal, 0, 5 ),
+            'external_sample' => array_slice( $external, 0, 5 ),
+            'notext_sample'   => array_slice( $notext,   0, 3 ),
         ];
 
         // â”€â”€ Internal links checks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

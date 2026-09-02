@@ -15,8 +15,8 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
-use BaloaStructureAuditorSEO\Analyzers\Keyword\DensityCheck;
-use BaloaStructureAuditorSEO\Analyzers\Keyword\PositionCheck;
+use BaloaStructureAuditorSEO\Free\Analyzers\Keyword\DensityCheck;
+use BaloaStructureAuditorSEO\Free\Analyzers\Keyword\PositionCheck;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 

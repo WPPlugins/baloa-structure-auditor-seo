@@ -5,7 +5,7 @@ Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
 Tested up to:      7.0
 Requires PHP:      8.1
-Stable tag:        2.1.3
+Stable tag:        2.2.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,21 +17,32 @@ Core Web Vitals, and AI visibility checks for modern search engines.
 Baloa Structure Auditor for SEO is a technical SEO audit tool built for developers,
 agencies, and advanced WordPress users who need more than basic meta tag checks.
 
-= Core Features =
+= Core Features (Free Version) =
 
-* **HTML Structure Analysis** — Heading hierarchy, semantic issues, content structure
-* **Schema.org Validator** — JSON-LD and microdata validation with rich result checks
-* **Meta Tags Inspector** — Title, description, OG, Twitter Cards, canonical, robots
-* **Core Web Vitals** — Mobile and desktop scores via PageSpeed API
-* **AEO Optimization** — Answer Engine Optimization for featured snippets and AI answers
-* **GEO / LLM Visibility** — Checks for AI crawler access, llms.txt, and AI-readiness
-* **Links Analyzer** — Internal/external links, broken link detection, image alt text
-* **Readability Analysis** — Content readability scoring adapted for SEO context
-* **Keyword Analyzer** — Keyword presence, density, and positioning checks
-* **Score History** — Track SEO score evolution over time per post
-* **Batch Analysis** — Analyze multiple URLs at once from the dashboard
-* **REST API** — Integrate analysis into CI/CD and external workflows
-* **Scheduled Analysis** — Automatic periodic re-analysis with email alerts
+* **HTML Structure Analysis** — Heading hierarchy, semantic issues, and content structure.
+* **Schema.org Inspector** — Basic JSON-LD structure audits and metadata checks.
+* **Meta Tags Inspector** — Title, description, OG, Twitter Cards, canonical, and robots tags.
+* **Links & Image Alt Analyzer** — Internal/external links, broken link detection, and alt tags.
+* **Readability Analysis** — Content readability scoring adapted for SEO context.
+* **Keyword Analyzer** — Keyword presence, density, and positioning checks.
+* **Local Expert Recommendations** — Smart local diagnostic checks computed entirely on your server.
+* **Basic AEO Analyzer** — Detects question headings, FAQ Schema, and basic Q&A structure.
+* **Basic GEO Analyzer** — Checks geographical metadata, LocalBusiness NAP consistency, and local E-E-A-T trust signals.
+* **Basic LLM Checker** — Validates the presence of llms.txt/llms-full.txt and basic robots.txt AI user-agent rules.
+* **Basic Core Web Vitals** — Measures mobile performance using Google PageSpeed API (caches query results for 24 hours).
+
+= Premium Features (Available in PRO) =
+
+* **One-Click Auto-Fixes** — Instant automatic fixing of structural and metadata issues.
+* **AI Recommendations Panel ("TIP IA")** — Advanced integration with OpenAI, Claude, and Gemini APIs.
+* **Advanced GEO & LLM Optimization** — Simulates generative engine search visibility and dynamically generates llms.txt contents.
+* **Advanced AEO Analyzer** — Deep scoring and AI-driven question-and-answer rewriting recommendations.
+* **Advanced Core Web Vitals** — Simultaneous, unlimited mobile and desktop audits with metric history and no 24-hour rate limit.
+* **Semantic Schema Graphing** — Dynamic Schema.org JSON-LD generation with entity networks.
+* **Auditing History** — Track and compare technical SEO score evolution over time.
+* **Sitemap Batch Analyzer** — Audit multiple URLs at once from your XML sitemaps in the background.
+* **Scheduled Re-Analysis** — Periodic automatic auditing of your content with email alerts.
+* **Changes & Reversion Control** — Single-click rollback of all applied optimizations.
 
 = Why Baloa Structure Auditor for SEO? =
 
@@ -47,9 +58,9 @@ Particularly relevant for:
 
 = Privacy, Local Execution & External Connections =
 
-We highly value your data privacy. The advanced AI Recommendations Panel ("TIP IA") operates entirely locally by default on your WordPress server using our pre-configured expert diagnostic matrices and the Bookman local catalog database. No data is sent to external services under this default configuration.
+We highly value your data privacy. The Free version operates 100% locally on your WordPress server. All local diagnostic tips from our local rules database are processed locally without sending any data to external servers.
 
-For advanced features, the plugin offers optional integration with external AI cloud providers (OpenAI GPT-4o, Anthropic Claude 3.5 Sonnet, and Google Gemini 1.5 Pro). If you choose to configure these providers with your own API keys, outgoing HTTP requests will be performed. Only the plain-text content of the post or page being analyzed is transmitted to these APIs for analysis. No database credentials, admin details, passwords, or personal user data are ever sent.
+In the PRO version, optional integration with cloud AI services (OpenAI GPT-4o, Anthropic Claude 3.5 Sonnet, and Google Gemini 1.5 Pro) is available. If configured with your own API keys, only the plain-text content of the post or page being analyzed is transmitted to these APIs for analysis. No database credentials, admin details, passwords, or personal user data are ever sent.
 
 To provide its complete auditing capabilities, the plugin may perform outgoing HTTP requests to the following external services:
 1. **Google PageSpeed Insights API**: Used (optionally, only if PageSpeed API key is set or requested) to query Core Web Vitals performance scores.
@@ -97,30 +108,23 @@ Yes, but only for specific, transparent operations:
 
 == Changelog ==
 
-= 2.1.3 =
-* Añadido panel de SEO Estructural para visualización de esquemas jerárquicos (Heading Outline) y cálculo local de densidad semántica.
-* Añadido simulador interactivo de Google SERP con previsualización responsive para dispositivos móviles y de escritorio.
-* Implementada estimación heurística local para métricas de Core Web Vitals (LCP, CLS, FCP) sin necesidad de API key externa.
-* Agregado soporte para clave unificada de API de IA (ai_api_key) compatible de forma cruzada con OpenAI, Claude y Gemini.
-* Incorporación de integración de tendencias de contenido (ContentTrendsService) con autocompletado de sugerencias de Google y distribución GEO.
-* Modulado y encolado de scripts JS de administración dividiéndolos por áreas de responsabilidad (AEO, CWV, imágenes, keywords, links, etc.).
-* Actualizada identidad de marca integrando la mascota oficial del Baloa Owl animado.
+= 2.2.0 =
+* Decoupled PRO and Free features, moving all proprietary PRO code into src/Pro.
+* Added ContentQualityAnalyzer for content quality and readability checks.
+* Modularized AJAX handlers and removed licensing configuration from the Free core plugin.
+* Centralized Baloa assets and established cleaner folder structures.
 
 = 2.1.2 =
-* Corregido problema de inicialización asíncrona de los scripts de la interfaz del plugin que provocaba que las vistas premium se quedaran en blanco.
-* Añadido soporte de serialización y badges de puntuación para el módulo de Autoridad Temática (entities).
+* Centralized licensing configuration and verification into the PRO version.
+* Removed license settings fields from the Free version admin interface.
 
 = 2.1.1 =
-* Corregidos conflictos de solapamiento visual en las pestañas de administración y navegación del dashboard.
-* Solucionados problemas de caché persistente de activos JS forzando cache busting.
+* Removed local test keys and constants, enforcing secure license verification.
+* Refactored dashboard navigation layout using dynamic WordPress filters, improving separation between Free and PRO modules.
 
 = 2.1.0 =
-* Añadidos archivos Javascript modulares para la administración de módulos específicos (AEO, CWV, imágenes, keywords, links, etc.).
-* Soporte integrado para nuevos proveedores de IA (Claude, Gemini y OpenAI actualizado).
-* Incorporación de nuevos servicios del lado del servidor como ContentTrendsService y GrammarService.
-* Implementación de motor avanzado para auto-corrección estructural (StructuralParser, StructuralFixerService, SolutionService).
-* Refactorización y robustecimiento de seguridad en AJAX handlers y templates de configuración.
-* Compatibilidad del autoloader con PHP 7.x y optimización del script de generación de ZIPs de distribución.
+* Completed migration from jQuery DOM manipulation to Alpine.js state-driven rendering for Baloa SEO Auditor dashboard.
+* Resolved Alpine.js dashboard initialization reference errors and script enqueuing race conditions.
 
 = 2.0.0 =
 * Restructured codebase using Clean Architecture & Domain-Driven Design (DDD) patterns for better maintainability and decoupled layers.
@@ -198,6 +202,18 @@ Yes, but only for specific, transparent operations:
 * Scheduled analysis with email alerts
 
 == Upgrade Notice ==
+
+= 2.2.0 =
+Physical separation of Free and PRO code, optimized AJAX endpoints, and added content quality checks.
+
+= 2.1.2 =
+Centralized licensing configuration and settings into the PRO version.
+
+= 2.1.1 =
+Enforced secure license checks and decoupled dashboard navigation via dynamic hook filters.
+
+= 2.1.0 =
+Complete migration to Alpine.js state-driven rendering and initialization race condition fixes.
 
 = 2.0.0 =
 Major upgrade implementing Clean Architecture, GEO analysis, modular AJAX handlers, and enhanced security hardening.

@@ -1,7 +1,23 @@
 /* global BALOA, jQuery */
-window.BALOA_Admin = window.BALOA_Admin || {};
 jQuery(function ($) {
+  if (typeof window.BALOA_Admin === 'undefined') return;
+
   const admin = window.BALOA_Admin;
+
+  // Custom click handler on Sidebar Nav Item for "entities"
+  $('.nav-item[data-module="entities"]').on('click', function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    $('.nav-item').removeClass('active');
+    $(this).addClass('active');
+    $('#view-sitemap').hide();
+    $('#view-recommendations').hide();
+    $('#view-resumen').hide();
+    $('#view-entities').fadeIn('fast');
+    admin.state.activeModule = 'entities';
+    
+    admin.renderEntitiesMap();
+  });
 
   admin.renderEntitiesMap = function () {
     const $container = $('#baloa-entities-map-container');
@@ -9,128 +25,89 @@ jQuery(function ($) {
 
     const res = admin.state.lastDashboardResult;
     if (!res) {
-      $container.html('<div style="grid-column: span 2; text-align:center; padding:40px; color:var(--text-muted);">Realiza un análisis primero para ver el mapa de autoridad temática.</div>');
+      $container.html('<div style="text-align:center; padding:40px; color:var(--text-muted);">Realiza un análisis primero para ver el mapa de autoridad temática.</div>');
       return;
     }
 
-    // Grab entities details from the Pro entities analyzer key
-    const entities = res.entities || {};
-    const details = entities.details || {};
+    const keyword = res.keyword || {};
+    const details = keyword.details || {};
+    const entities = details.entities || {};
 
-    if (!details.niche) {
-      $container.html('<div style="grid-column: span 2; text-align:center; padding:40px; color:var(--text-muted);">No se detectaron datos de entidades semánticas para esta página.</div>');
+    if (!entities.niche) {
+      $container.html('<div style="text-align:center; padding:40px; color:var(--text-muted);">No se detectaron datos de entidades semánticas para esta página.</div>');
       return;
     }
 
-    const present = details.present || [];
-    const missing = details.missing || [];
-    const nicheName = details.niche_name || 'Nicho General';
-    const coveragePct = Math.round((details.coverage || 0) * 100);
-    const owlTips = details.all_owl_tips || {};
+    const present = entities.present || [];
+    const missing = entities.missing || [];
+    const nicheName = entities.niche_name || 'Nicho Desconocido';
+    const coveragePct = Math.round((entities.coverage || 0) * 100);
 
-    // 1. Update Niche Header
-    $('#baloa-entities-niche-badge').text('Nicho: ' + nicheName);
+    let html = '<div class="entities-summary-card" style="margin-bottom:20px; padding:20px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm); display:flex; justify-content:space-between; align-items:center;">' +
+                 '<div>' +
+                   '<h3 style="margin:0 0 4px 0; font-size:18px; font-weight:800; color:var(--text-primary);">Mapa de Autoridad Temática</h3>' +
+                   '<p style="margin:0; font-size:13px; color:var(--text-muted);">Nicho Detectado: <strong style="color:var(--primary);">' + admin.escHtml(nicheName) + '</strong></p>' +
+                 '</div>' +
+                 '<div style="display:flex; align-items:center; gap:12px;">' +
+                   '<div style="text-align:right;">' +
+                     '<div style="font-size:20px; font-weight:800; color:' + (coveragePct >= 60 ? 'var(--green)' : 'var(--orange)') + ';">' + coveragePct + '%</div>' +
+                     '<div style="font-size:11px; color:var(--text-muted);">Cobertura Semántica</div>' +
+                   '</div>' +
+                 '</div>' +
+               '</div>' +
+               '<div class="svg-wrapper" style="position:relative;">' +
+                 '<svg id="baloa-entities-svg" width="100%" height="480" viewBox="0 0 600 400" style="background:#111422; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; display:block; margin:0 auto;"></svg>' +
+               '</div>';
+    $container.html(html);
 
-    // 2. Update stability circle and score
-    $('#baloa-entities-stability-val').text(coveragePct);
-    $('#baloa-entities-stability-circle').attr('stroke-dasharray', coveragePct + ', 100');
+    const svg = $('#baloa-entities-svg');
+    const center = { x: 300, y: 200 };
+    const radius = 135;
+    
+    const allNodes = [];
+    present.forEach(t => allNodes.push({ name: t, type: 'present' }));
+    missing.forEach(t => allNodes.push({ name: t, type: 'missing' }));
 
-    let stabilityColor = 'var(--red)';
-    let stabilityText = 'Muro Críticamente Inestable ⚠️';
-    if (coveragePct >= 80) {
-      stabilityColor = 'var(--green)';
-      stabilityText = 'Muro Sólido & Estable ✓';
-    } else if (coveragePct >= 40) {
-      stabilityColor = 'var(--orange)';
-      stabilityText = 'Estabilidad Aceptable (Mejorable)';
-    }
+    let svgContent = '';
+    const totalNodes = allNodes.length;
 
-    $('#baloa-entities-stability-circle').attr('stroke', stabilityColor);
-    $('#baloa-entities-stability-status').text(stabilityText).css('color', stabilityColor);
+    // Draw lines (edges)
+    allNodes.forEach((node, i) => {
+      const angle = (2 * Math.PI * i) / totalNodes;
+      const x = center.x + radius * Math.cos(angle);
+      const y = center.y + radius * Math.sin(angle);
+      const color = node.type === 'present' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.3)';
+      const strokeDash = node.type === 'present' ? '' : 'stroke-dasharray="3,3"';
+      svgContent += '<line x1="' + center.x + '" y1="' + center.y + '" x2="' + x + '" y2="' + y + '" stroke="' + color + '" stroke-width="1.5" ' + strokeDash + ' />';
+    });
 
-    // 3. Render Wall Grid
-    const $grid = $('#baloa-entities-wall-grid');
-    $grid.empty();
+    // Draw Center Node (Niche name)
+    const shortNiche = nicheName.length > 15 ? nicheName.substring(0, 12) + '...' : nicheName;
+    svgContent += '<g>' +
+                    '<circle cx="' + center.x + '" cy="' + center.y + '" r="48" fill="#1e293b" stroke="#06b6d4" stroke-width="3" style="filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.3));" />' +
+                    '<text x="' + center.x + '" y="' + center.y + '" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle" dominant-baseline="middle">' + admin.escHtml(shortNiche) + '</text>' +
+                  '</g>';
 
-    const renderBrick = (name, isPresent) => {
-      const brick = $('<div>').text(name).css({
-        'padding': '14px 10px',
-        'border-radius': '6px',
-        'font-size': '11px',
-        'font-weight': 'bold',
-        'text-align': 'center',
-        'cursor': 'pointer',
-        'transition': 'all 0.2s ease',
-        'user-select': 'none'
-      });
+    // Draw Outer Nodes
+    allNodes.forEach((node, i) => {
+      const angle = (2 * Math.PI * i) / totalNodes;
+      const x = center.x + radius * Math.cos(angle);
+      const y = center.y + radius * Math.sin(angle);
 
-      if (isPresent) {
-        brick.css({
-          'background': 'linear-gradient(135deg, #10b981, #059669)',
-          'color': '#ffffff',
-          'border': '1px solid #047857',
-          'box-shadow': '0 2px 4px rgba(16, 185, 129, 0.2)'
-        });
-      } else {
-        brick.css({
-          'background': 'rgba(239, 68, 68, 0.05)',
-          'color': 'var(--text-muted)',
-          'border': '1px dashed rgba(239, 68, 68, 0.4)',
-        });
-      }
+      const isPresent = node.type === 'present';
+      const bgColor = isPresent ? '#10b981' : '#1e1e2e';
+      const strokeColor = isPresent ? '#34d399' : '#ef4444';
+      const textColor = isPresent ? '#fff' : '#9ca3af';
+      const strokeWidth = isPresent ? '2' : '1.5';
+      const strokeDash = isPresent ? '' : 'stroke-dasharray="2,2"';
+      const shortName = node.name.length > 10 ? node.name.substring(0, 8) + '..' : node.name;
 
-      // Hover dynamic states
-      brick.hover(
-        function() {
-          $(this).css({
-            'transform': 'translateY(-2px)',
-            'box-shadow': isPresent ? '0 4px 8px rgba(16, 185, 129, 0.3)' : '0 4px 8px rgba(239, 68, 68, 0.15)'
-          });
-        },
-        function() {
-          $(this).css({
-            'transform': 'none',
-            'box-shadow': isPresent ? '0 2px 4px rgba(16, 185, 129, 0.2)' : 'none'
-          });
-        }
-      );
+      svgContent += '<g title="' + admin.escHtml(node.name) + '">' +
+                      '<circle cx="' + x + '" cy="' + y + '" r="24" fill="' + bgColor + '" stroke="' + strokeColor + '" stroke-width="' + strokeWidth + '" ' + strokeDash + ' />' +
+                      '<text x="' + x + '" y="' + y + '" fill="' + textColor + '" font-size="8" font-weight="bold" text-anchor="middle" dominant-baseline="middle">' + admin.escHtml(shortName) + '</text>' +
+                    '</g>';
+    });
 
-      // Onclick event inside grid
-      brick.on('click', function() {
-        $grid.children().css('outline', 'none');
-        $(this).css('outline', '2px solid var(--accent-purple)');
-
-        const $detail = $('#baloa-entities-brick-detail');
-        $detail.empty();
-
-        if (isPresent) {
-          $detail.html(
-            '<div style="text-align:center; padding:12px;">' +
-              '<span style="font-size:24px; display:block; margin-bottom:8px;">🧱</span>' +
-              '<strong style="color:var(--green); font-size:14px; display:block; margin-bottom:6px;">Ladrillo Colocado: ' + admin.escHtml(name.toUpperCase()) + '</strong>' +
-              '<p style="color:var(--text-secondary); margin:0;">Este concepto ya está presente en tu artículo. Aporta solidez semántica al nicho.</p>' +
-            '</div>'
-          );
-        } else {
-          const tip = owlTips[name] || 'Integra este concepto en tu post para mejorar la relevancia temática general.';
-          $detail.html(
-            '<div>' +
-              '<strong style="color:var(--red); font-size:13px; display:block; margin-bottom:6px;">Ladrillo Faltante: ' + admin.escHtml(name.toUpperCase()) + '</strong>' +
-              '<p style="color:var(--text-secondary); line-height:1.4; margin-bottom:12px;">Google espera ver este término en una guía experta sobre el tema. Agrega este ladrillo para cerrar brechas de conocimiento.</p>' +
-              '<div style="padding:10px; background:rgba(245,158,11,0.08); border-left:3px solid var(--orange); border-radius:4px; font-style:italic; font-size:11px; color:var(--text-primary);">' +
-                admin.escHtml(tip) +
-              '</div>' +
-            '</div>'
-          );
-        }
-      });
-
-      $grid.append(brick);
-    };
-
-    // Render present bricks first
-    present.forEach(term => renderBrick(term, true));
-    // Render missing bricks next
-    missing.forEach(term => renderBrick(term, false));
+    svg.html(svgContent);
   };
 });

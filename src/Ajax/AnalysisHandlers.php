@@ -8,8 +8,6 @@ namespace BaloaStructureAuditorSEO\Ajax;
 
 use BaloaStructureAuditorSEO\Services\AnalysisService;
 use BaloaStructureAuditorSEO\Services\FetcherService;
-use BaloaStructureAuditorSEO\Pro\Services\SitemapReader;
-use BaloaStructureAuditorSEO\Pro\Services\HistoryService;
 use BaloaStructureAuditorSEO\Core\ResultPresenter;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -83,7 +81,7 @@ class AnalysisHandlers {
 
         $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
         if ( $post_id > 0 && \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium() && class_exists( '\BaloaStructureAuditorSEO\Pro\Services\HistoryService' ) ) {
-            HistoryService::save_snapshot( $post_id, $results, $keyword );
+            \BaloaStructureAuditorSEO\Pro\Services\HistoryService::save_snapshot( $post_id, $results, $keyword );
         }
 
         wp_send_json_success( $result_array );
@@ -107,7 +105,7 @@ class AnalysisHandlers {
             wp_send_json_error( [ 'message' => __( 'URL invalida o ausente.', 'baloa-structure-auditor-seo' ) ] );
         }
 
-        $result = SitemapReader::discover( $url );
+        $result = \BaloaStructureAuditorSEO\Pro\Services\SitemapReader::discover( $url );
 
         if ( $result['error'] ) {
             wp_send_json_error( [ 'message' => $result['error'] ] );
@@ -140,7 +138,7 @@ class AnalysisHandlers {
             if ( ! $url ) {
                 wp_send_json_error( [ 'message' => __( 'URL inválida o ausente.', 'baloa-structure-auditor-seo' ) ] );
             }
-            $result = SitemapReader::discover( $url );
+            $result = \BaloaStructureAuditorSEO\Pro\Services\SitemapReader::discover( $url );
             if ( $result['error'] ) {
                 wp_send_json_error( [ 'message' => $result['error'] ] );
             }

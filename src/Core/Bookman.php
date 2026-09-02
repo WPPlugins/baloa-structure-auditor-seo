@@ -460,46 +460,9 @@ class Bookman {
             // ==========================================
             // 7. ENLACES E IMÁGENES (links)
             // ==========================================
-            'links_internal_count' => [
-                'name' => __( 'Cantidad de enlaces internos', 'baloa-structure-auditor-seo' ),
-                'category' => 'links',
-                'short_definition' => __( 'Verifica que la página cuente con suficientes enlaces a otros contenidos de tu dominio.', 'baloa-structure-auditor-seo' ),
-                'full_definition' => __( 'Los enlaces internos interconectan diferentes páginas de un mismo sitio web. Permiten a los rastreadores rastrear todo el sitio, distribuyen la autoridad de enlace (PageRank interno) y crean una arquitectura de información lógica.', 'baloa-structure-auditor-seo' ),
-                'source_name' => 'Google Search Central - Enlaces Internos',
-                'source_url' => 'https://developers.google.com/search/docs/fundamentals/how-search-works#discovery',
-                'why_it_matters' => __( 'Un post sin enlaces internos (post huérfano) es muy difícil de descubrir para los buscadores. Incluir al menos 3 enlaces internos ayuda a guiar el rastreo y a mejorar la indexación del sitio.', 'baloa-structure-auditor-seo' ),
-                'example_good' => "<a href=\"/blog/seo-tecnico\">Guía de SEO Técnico</a>",
-                'example_bad' => "Texto plano sin ningún tipo de enlace a otras secciones de la web.",
-                'recommendation' => __( 'Agrega al menos 3 enlaces internos a otras páginas o artículos relevantes de tu propio sitio web.', 'baloa-structure-auditor-seo' )
-            ],
-            'links_external_count' => [
-                'name' => __( 'Presencia de enlaces externos', 'baloa-structure-auditor-seo' ),
-                'category' => 'links',
-                'short_definition' => __( 'Asegura que tu contenido enlace a fuentes de información externas relevantes.', 'baloa-structure-auditor-seo' ),
-                'full_definition' => __( 'Los enlaces externos apuntan a dominios diferentes al tuyo. Conectar tu contenido con fuentes externas de autoridad actúa como una citación en el ámbito académico.', 'baloa-structure-auditor-seo' ),
-                'source_name' => 'E-E-A-T and Link Quality (Google Search)',
-                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
-                'why_it_matters' => __( 'Enlazar a fuentes externas relevantes, estadísticas o estudios demuestra honestidad intelectual, mejora la experiencia del usuario y da credibilidad y señales contextuales claras a buscadores e inteligencias artificiales.', 'baloa-structure-auditor-seo' ),
-                'example_good' => "<a href=\"https://w3.org\" target=\"_blank\" rel=\"noopener\">Especificaciones W3C</a>",
-                'example_bad' => "Un artículo largo que menciona estadísticas sin enlazar a la fuente original.",
-                'recommendation' => __( 'Agrega al menos 1 o 2 enlaces externos de alta calidad hacia fuentes confiables o documentación oficial.', 'baloa-structure-auditor-seo' )
-            ],
-            'links_no_anchor_text' => [
-                'name' => __( 'Textos ancla vacíos o genéricos', 'baloa-structure-auditor-seo' ),
-                'category' => 'links',
-                'short_definition' => __( 'Flag para enlaces sin texto de anclaje descriptivo o vacíos.', 'baloa-structure-auditor-seo' ),
-                'full_definition' => __( 'El texto ancla es el conjunto de caracteres visibles que contienen el hipervínculo. Los buscadores lo utilizan para comprender el tema de la página de destino y es un factor clave en la accesibilidad.', 'baloa-structure-auditor-seo' ),
-                'source_name' => 'Google Search Central - Textos de Anclaje',
-                'source_url' => 'https://developers.google.com/search/docs/appearance/ranking-signals-links',
-                'why_it_matters' => __( 'Los textos ancla vacíos o con palabras como "haz clic aquí" no transmiten valor semántico. El texto debe describir claramente qué encontrará el lector tras hacer clic.', 'baloa-structure-auditor-seo' ),
-                'example_good' => "<a href=\"/planes\">Ver nuestros planes de precios</a>",
-                'example_bad' => "<a href=\"/planes\">Haz clic aquí</a>",
-                'recommendation' => __( 'Edita los enlaces de tu post para que el texto anclado sea descriptivo del destino, evitando anclas genéricas o vacías.', 'baloa-structure-auditor-seo' )
-            ],
             'links_broken_check' => [
                 'name' => __( 'Salud de enlaces externos (sin roturas 404)', 'baloa-structure-auditor-seo' ),
                 'category' => 'links',
-                'short_definition' => __( 'Busca enlaces caídos o rotos que apunten a páginas inexistentes.', 'baloa-structure-auditor-seo' ),
                 'short_definition' => __( 'Busca enlaces caídos o rotos que apunten a páginas inexistentes.', 'baloa-structure-auditor-seo' ),
                 'full_definition' => __( 'Analiza todos los enlaces salientes para verificar que respondan con un código HTTP de estado exitoso (200 OK) y no con un error de página no encontrada (404 Not Found).', 'baloa-structure-auditor-seo' ),
                 'source_name' => 'W3C Link Checker Guidelines',
@@ -824,6 +787,66 @@ class Bookman {
                 'example_good' => __( '[No se detectaron clichés típicos de IA]', 'baloa-structure-auditor-seo' ),
                 'example_bad' => __( 'Múltiples apariciones de frases vacías como "cabe destacar" o "en resumen".', 'baloa-structure-auditor-seo' ),
                 'recommendation' => __( 'Reemplaza estas frases cliché por conectores textuales más variados y directos.', 'baloa-structure-auditor-seo' )
+            ],
+            'quality_trusted_citations' => [
+                'name' => __( 'Citas externas de autoridad', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Verifica la presencia de enlaces externos a dominios de autoridad (.edu, .gov, etc.).', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Mide la cantidad de referencias a fuentes primarias confiables e imparciales para sustentar las afirmaciones del artículo.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google E-E-A-T Quality Guidelines',
+                'source_url' => 'https://static.googleusercontent.com/media/guidelines.raterhub.com/en//searchqualityevaluatorguidelines.pdf',
+                'why_it_matters' => __( 'Citar fuentes oficiales y enciclopédicas demuestra a los buscadores y a los LLMs recomendadores de geolocalización y AEO que el contenido es riguroso y verificable.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<a href="https://wikipedia.org/wiki/SEO">Wikipedia</a>',
+                'example_bad' => __( 'Enlaces externos únicamente a redes sociales o blogs de afiliados sin rigor.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Añade enlaces de valor a sitios de autoridad educativa o gubernamental.', 'baloa-structure-auditor-seo' )
+            ],
+            'quality_author_bio' => [
+                'name' => __( 'Firma e información de autor', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Comprueba si el artículo tiene un autor identificado y perfil enlazado.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Audita señales en el DOM que indiquen autoría humana e información sobre la experiencia y cualificaciones del creador del contenido.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Author markup',
+                'source_url' => 'https://developers.google.com/search/docs/appearance/structured-data/article#author-markup',
+                'why_it_matters' => __( 'La transparencia de quién escribe el contenido es uno de los pilares principales de E-E-A-T (Experiencia y Autoridad), lo que favorece el posicionamiento orgánico.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '<div class="author-bio"><a rel="author">Por Brian Baloa</a></div>',
+                'example_bad' => __( 'Contenido publicado de forma anónima sin firmas ni menciones de biografía.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Configura un cuadro de biografía del autor visible al pie de tus artículos.', 'baloa-structure-auditor-seo' )
+            ],
+            'quality_thin_content' => [
+                'name' => __( 'Contenido poco profundo', 'baloa-structure-auditor-seo' ),
+                'category' => 'readability',
+                'short_definition' => __( 'Verifica que el artículo cuente con una extensión de palabras mínima.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Mide la cantidad de palabras del cuerpo principal. Artículos de menos de 300 palabras suelen ser insuficientes para dar una respuesta exhaustiva.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Google Search Central - Thin Content',
+                'source_url' => 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
+                'why_it_matters' => __( 'El contenido poco profundo no aporta valor adicional y suele ser penalizado por las actualizaciones del algoritmo de contenido útil.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'Artículos estructurados de más de 800 palabras con cobertura temática completa.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Textos de 150 palabras con explicaciones superficiales y generalistas.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Desarrolla más el tema aportando datos originales y explicaciones detalladas.', 'baloa-structure-auditor-seo' )
+            ],
+            'quality_heading_ratio' => [
+                'name' => __( 'Estructura de muro de texto', 'baloa-structure-auditor-seo' ),
+                'category' => 'readability',
+                'short_definition' => __( 'Verifica la distribución equilibrada de encabezados respecto a la longitud del texto.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Mide la frecuencia con la que se utilizan subencabezados (H2, H3) para estructurar el contenido de forma visual.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'W3C Reading & Scanning Guidelines',
+                'source_url' => 'https://www.w3.org/WAI/tutorials/page-structure/headings/',
+                'why_it_matters' => __( 'Los bloques de texto continuos sin subencabezados ("muros de texto") dificultan la legibilidad móvil y el escaneo por parte de los LLMs.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'Encabezado temático cada 250 palabras organizando cada subtema.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Páginas con más de 800 palabras sin ningún H2 o H3 de apoyo.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Agrega encabezados intermedios para separar ideas y mejorar la retención del lector.', 'baloa-structure-auditor-seo' )
+            ],
+            'quality_ai_deep_audit' => [
+                'name' => __( 'Auditoría semántica avanzada por IA', 'baloa-structure-auditor-seo' ),
+                'category' => 'keyword',
+                'short_definition' => __( 'Verifica la disponibilidad del análisis cualitativo y semántico de IA.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Confirma que los proveedores de IA externa estén configurados para realizar la auditoría semántica cualitativa avanzada.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Claude & GPT API Context Integration',
+                'source_url' => 'https://api.anthropic.com/',
+                'why_it_matters' => __( 'Habilitar la IA permite recibir recomendaciones contextuales personalizadas y reescrituras de contenido en lugar de heurísticas locales.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'API Key configurada en ajustes con Claude o OpenAI activo.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Motor dinámico por defecto (BSA Expert Engine) operando sin credenciales externas.', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Ingresa tu clave de API en ajustes para activar el análisis semántico de IA.', 'baloa-structure-auditor-seo' )
             ]
         ];
 

@@ -34,7 +34,7 @@ class ResultPresenter {
             $results['llms']['score'] = ScoringEngine::calculate_score( $results['llms']['checks'] );
         }
 
-        $modules = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links', 'images', 'entities' ];
+        $modules = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'cwv', 'links' ];
 
         foreach ( $modules as $mod ) {
             if ( ! isset( $results[ $mod ] ) || ! is_array( $results[ $mod ] ) ) continue;

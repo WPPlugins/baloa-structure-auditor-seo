@@ -16,10 +16,6 @@ readonly class AnalysisResult {
 
     public string $url;
     public int $globalScore;
-    public int $seoScore;
-    public int $geoScore;
-    public int $uxScore;
-    public int $revenueScore;
     public ?ModuleResult $html;
     public ?ModuleResult $keyword;
     public ?ModuleResult $schema;
@@ -33,7 +29,6 @@ readonly class AnalysisResult {
     public ?ModuleResult $cwvDesktop;
     public ?ModuleResult $links;
     public ?ModuleResult $images;
-    public ?ModuleResult $entities;
     public string $strategy;
     public int $analyzedAt;
 
@@ -53,36 +48,26 @@ readonly class AnalysisResult {
         ?ModuleResult $cwvDesktop,
         ?ModuleResult $links,
         ?ModuleResult $images,
-        ?ModuleResult $entities,
         string $strategy,
-        int $analyzedAt,
-        int $seoScore = 0,
-        int $geoScore = 0,
-        int $uxScore = 0,
-        int $revenueScore = 0
+        int $analyzedAt
     ) {
-        $this->url          = $url;
-        $this->globalScore  = $globalScore;
-        $this->html         = $html;
-        $this->keyword      = $keyword;
-        $this->schema       = $schema;
-        $this->readability  = $readability;
-        $this->metatags     = $metatags;
-        $this->llms         = $llms;
-        $this->aeo          = $aeo;
-        $this->geo          = $geo;
-        $this->cwv          = $cwv;
-        $this->cwvMobile    = $cwvMobile;
-        $this->cwvDesktop   = $cwvDesktop;
-        $this->links        = $links;
-        $this->images       = $images;
-        $this->entities     = $entities;
-        $this->strategy     = $strategy;
-        $this->analyzedAt   = $analyzedAt;
-        $this->seoScore     = $seoScore;
-        $this->geoScore     = $geoScore;
-        $this->uxScore      = $uxScore;
-        $this->revenueScore = $revenueScore;
+        $this->url         = $url;
+        $this->globalScore = $globalScore;
+        $this->html        = $html;
+        $this->keyword     = $keyword;
+        $this->schema      = $schema;
+        $this->readability = $readability;
+        $this->metatags    = $metatags;
+        $this->llms        = $llms;
+        $this->aeo         = $aeo;
+        $this->geo         = $geo;
+        $this->cwv         = $cwv;
+        $this->cwvMobile   = $cwvMobile;
+        $this->cwvDesktop  = $cwvDesktop;
+        $this->links       = $links;
+        $this->images      = $images;
+        $this->strategy    = $strategy;
+        $this->analyzedAt = $analyzedAt;
     }
 
     /**
@@ -94,10 +79,6 @@ readonly class AnalysisResult {
         $result = [
             'url'         => $this->url,
             'global_score' => $this->globalScore,
-            'seo_score'   => $this->seoScore,
-            'geo_score'   => $this->geoScore,
-            'ux_score'    => $this->uxScore,
-            'revenue_score' => $this->revenueScore,
             'strategy'    => $this->strategy,
             'analyzed_at' => $this->analyzedAt,
         ];
@@ -142,9 +123,6 @@ readonly class AnalysisResult {
         if ( $this->images !== null ) {
             $result['images'] = $this->images->toArray();
         }
-        if ( $this->entities !== null ) {
-            $result['entities'] = $this->entities->toArray();
-        }
 
         return $result;
     }
@@ -172,13 +150,8 @@ readonly class AnalysisResult {
             cwvDesktop:  isset( $data['cwv_desktop'] ) ? ModuleResult::fromArray( $data['cwv_desktop'] ) : null,
             links:       isset( $data['links'] ) ? ModuleResult::fromArray( $data['links'] ) : null,
             images:      isset( $data['images'] ) ? ModuleResult::fromArray( $data['images'] ) : null,
-            entities:    isset( $data['entities'] ) ? ModuleResult::fromArray( $data['entities'] ) : null,
             strategy:    $data['strategy'] ?? 'direct',
             analyzedAt:  $data['analyzed_at'] ?? time(),
-            seoScore:     $data['seo_score'] ?? 0,
-            geoScore:     $data['geo_score'] ?? 0,
-            uxScore:      $data['ux_score'] ?? 0,
-            revenueScore: $data['revenue_score'] ?? 0,
         );
     }
 }
