@@ -12,10 +12,6 @@ use BaloaStructureAuditorSEO\Admin\MetaBox;
 use BaloaStructureAuditorSEO\Admin\AdminPage;
 use BaloaStructureAuditorSEO\Ajax\Handlers;
 use BaloaStructureAuditorSEO\Api\RestController;
-use BaloaStructureAuditorSEO\Pro\Services\SchedulerService;
-use BaloaStructureAuditorSEO\Pro\Services\AutoFixService;
-use BaloaStructureAuditorSEO\Pro\Services\StructuralFixerService;
-use BaloaStructureAuditorSEO\Pro\Services\FAQSchemaService;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -56,6 +52,9 @@ class HookRegistry {
             
             // Core Web Vitals RUM, AI crawler, and semantic schema hooks
             self::register_pro_services();
+
+            // Premium AJAX Handlers
+            self::register_pro_ajax_handlers();
 
             // Register dynamic menu filters for PRO
             add_filter( 'baloa_structure_auditor_seo_dashboard_navigation', [ __CLASS__, 'add_pro_dashboard_navigation' ] );
@@ -148,10 +147,10 @@ class HookRegistry {
 
     private static function register_cron(): void {
         add_action( \BALOA_STRUCTURE_AUDITOR_SEO_CRON_HOOK, function () {
-            if ( ! class_exists( SchedulerService::class ) ) {
+            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\SchedulerService' ) ) {
                 return;
             }
-            SchedulerService::process_scheduled_posts();
+            \BaloaStructureAuditorSEO\Pro\Services\SchedulerService::process_scheduled_posts();
         } );
     }
 
@@ -175,28 +174,28 @@ class HookRegistry {
 
     private static function register_autofix(): void {
         add_action( 'plugins_loaded', function () {
-            if ( ! class_exists( AutoFixService::class ) ) {
+            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\AutoFixService' ) ) {
                 return;
             }
-            AutoFixService::register_hooks();
+            \BaloaStructureAuditorSEO\Pro\Services\AutoFixService::register_hooks();
         }, 20 );
     }
 
     private static function register_structural_fixer(): void {
         add_action( 'plugins_loaded', function () {
-            if ( ! class_exists( StructuralFixerService::class ) ) {
+            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\StructuralFixerService' ) ) {
                 return;
             }
-            StructuralFixerService::register_hooks();
+            \BaloaStructureAuditorSEO\Pro\Services\StructuralFixerService::register_hooks();
         }, 20 );
     }
 
     private static function register_faq_schema(): void {
         add_action( 'plugins_loaded', function () {
-            if ( ! class_exists( FAQSchemaService::class ) ) {
+            if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\FAQSchemaService' ) ) {
                 return;
             }
-            FAQSchemaService::register_hooks();
+            \BaloaStructureAuditorSEO\Pro\Services\FAQSchemaService::register_hooks();
         }, 20 );
     }
 
@@ -262,5 +261,36 @@ class HookRegistry {
         }
 
         return $new_nav;
+    }
+
+    private static function register_pro_ajax_handlers(): void {
+        add_action( 'plugins_loaded', function () {
+            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class ) ) {
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_history', [ \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class, 'get_history' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_ai_recommendations', [ \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class, 'get_ai_recommendations' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_save_ai_provider', [ \BaloaStructureAuditorSEO\Pro\Ajax\AIHandlers::class, 'save_ai_provider' ] );
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class ) ) {
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_autofix_info', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'autofix_info' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_execute_autofix', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'execute_autofix' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_applied_fixes', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'get_applied_fixes' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_revert_single_fix', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'revert_single_fix' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_revert_all_fixes', [ \BaloaStructureAuditorSEO\Pro\Ajax\AutofixHandlers::class, 'revert_all_fixes' ] );
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class ) ) {
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_batch_create', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'batch_create' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_batch_analyze_url', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'batch_analyze_url' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_batch_status', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'batch_status' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_export_batch_csv', [ \BaloaStructureAuditorSEO\Pro\Ajax\BatchHandlers::class, 'export_batch_csv' ] );
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\CompetitorHandlers::class ) ) {
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_competitor_gap', [ \BaloaStructureAuditorSEO\Pro\Ajax\CompetitorHandlers::class, 'analyze_competitors' ] );
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class ) ) {
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_export_report', [ \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class, 'export_report' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_get_solution', [ \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class, 'get_solution' ] );
+                add_action( 'wp_ajax_baloa_structure_auditor_seo_generate_action_plan', [ \BaloaStructureAuditorSEO\Pro\Ajax\ReportHandlers::class, 'generate_action_plan' ] );
+            }
+        }, 20 );
     }
 }

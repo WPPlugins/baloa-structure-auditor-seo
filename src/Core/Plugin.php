@@ -60,6 +60,8 @@ class Plugin {
         $is_reversion = ( str_contains( $hook, 'baloa-reversion' ) );
         $is_editor    = in_array( $hook, [ 'post.php', 'post-new.php' ], true );
 
+        $is_premium   = $this->get_license()->is_premium();
+
         if ( ! $is_dashboard && ! $is_editor && ! $is_glossary && ! $is_settings && ! $is_reversion ) {
             return;
         }
@@ -106,7 +108,7 @@ class Plugin {
             true
         );
 
-        if ( $is_dashboard || $is_editor ) {
+        if ( $is_premium && ( $is_dashboard || $is_editor ) ) {
             wp_enqueue_script(
                 'baloa-admin-autofix',
                 BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-autofix.js',
@@ -149,13 +151,15 @@ class Plugin {
                 true
             );
 
-            wp_enqueue_script(
-                'baloa-admin-ai',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-ai.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+            if ( $is_premium ) {
+                wp_enqueue_script(
+                    'baloa-admin-ai',
+                    BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-ai.js',
+                    [ 'baloa-structure-auditor-seo-admin' ],
+                    BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
+                    true
+                );
+            }
 
             wp_enqueue_script(
                 'baloa-admin-social',
@@ -173,13 +177,15 @@ class Plugin {
                 true
             );
 
-            wp_enqueue_script(
-                'baloa-admin-competitors',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-competitors.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+            if ( $is_premium ) {
+                wp_enqueue_script(
+                    'baloa-admin-competitors',
+                    BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-competitors.js',
+                    [ 'baloa-structure-auditor-seo-admin' ],
+                    BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
+                    true
+                );
+            }
         }
 
 

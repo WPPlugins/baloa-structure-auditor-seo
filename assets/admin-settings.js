@@ -1,6 +1,6 @@
 jQuery(document).ready(function($) {
     var isPremium = window.BALOA && window.BALOA.is_premium;
-    var sections = isPremium ? ['license', 'api', 'analysis', 'ui'] : ['api', 'analysis', 'ui'];
+    var sections = isPremium ? ['license', 'api', 'analysis', 'ui'] : ['analysis', 'ui'];
     var form = $('.baloa-settings-form');
     
     // Obtener los elementos hijos del formulario (excepto inputs ocultos de settings_fields y el submit)
@@ -29,7 +29,7 @@ jQuery(document).ready(function($) {
     if (isPremium) {
         $('#tab-baloa-settings-license').show();
     } else {
-        $('#tab-baloa-settings-api').show();
+        $('#tab-baloa-settings-analysis').show();
     }
     
     // Manejador del click de pestañas

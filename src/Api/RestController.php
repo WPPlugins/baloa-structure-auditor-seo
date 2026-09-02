@@ -10,7 +10,6 @@ namespace BaloaStructureAuditorSEO\Api;
 
 use BaloaStructureAuditorSEO\Core\Capabilities;
 use BaloaStructureAuditorSEO\Services\AnalysisService;
-use BaloaStructureAuditorSEO\Pro\Services\HistoryService;
 use BaloaStructureAuditorSEO\Services\FetcherService;
 use BaloaStructureAuditorSEO\Core\ResultPresenter;
 
@@ -179,7 +178,7 @@ class RestController {
 
         $post_id = $request->get_param( 'post_id' );
 
-        $history = HistoryService::get_history( $post_id );
+        $history = \BaloaStructureAuditorSEO\Pro\Services\HistoryService::get_history( $post_id );
 
         return new \WP_REST_Response( [
             'success'  => true,

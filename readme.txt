@@ -5,7 +5,7 @@ Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
 Tested up to:      7.0
 Requires PHP:      8.1
-Stable tag:        2.1.1
+Stable tag:        2.1.2
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,21 +17,27 @@ Core Web Vitals, and AI visibility checks for modern search engines.
 Baloa Structure Auditor for SEO is a technical SEO audit tool built for developers,
 agencies, and advanced WordPress users who need more than basic meta tag checks.
 
-= Core Features =
+= Core Features (Free Version) =
 
-* **HTML Structure Analysis** — Heading hierarchy, semantic issues, content structure
-* **Schema.org Validator** — JSON-LD and microdata validation with rich result checks
-* **Meta Tags Inspector** — Title, description, OG, Twitter Cards, canonical, robots
-* **Core Web Vitals** — Mobile and desktop scores via PageSpeed API
-* **AEO Optimization** — Answer Engine Optimization for featured snippets and AI answers
-* **GEO / LLM Visibility** — Checks for AI crawler access, llms.txt, and AI-readiness
-* **Links Analyzer** — Internal/external links, broken link detection, image alt text
-* **Readability Analysis** — Content readability scoring adapted for SEO context
-* **Keyword Analyzer** — Keyword presence, density, and positioning checks
-* **Score History** — Track SEO score evolution over time per post
-* **Batch Analysis** — Analyze multiple URLs at once from the dashboard
-* **REST API** — Integrate analysis into CI/CD and external workflows
-* **Scheduled Analysis** — Automatic periodic re-analysis with email alerts
+* **HTML Structure Analysis** — Heading hierarchy, semantic issues, and content structure.
+* **Schema.org Inspector** — Basic JSON-LD structure audits and metadata checks.
+* **Meta Tags Inspector** — Title, description, OG, Twitter Cards, canonical, and robots tags.
+* **Links & Image Alt Analyzer** — Internal/external links, broken link detection, and alt tags.
+* **Readability Analysis** — Content readability scoring adapted for SEO context.
+* **Keyword Analyzer** — Keyword presence, density, and positioning checks.
+* **Local Expert Recommendations** — Smart local diagnostic checks computed entirely on your server.
+
+= Premium Features (Available in PRO) =
+
+* **One-Click Auto-Fixes** — Instant automatic fixing of structural and metadata issues.
+* **AI Recommendations Panel ("TIP IA")** — Advanced integration with OpenAI, Claude, and Gemini APIs.
+* **GEO & LLM Optimization** — Checks for AI crawler access, llms.txt generation, and Generative Engine Optimization.
+* **AEO Analyzer** — Answer Engine Optimization for featured snippets and AI visibility.
+* **Semantic Schema Graphing** — Dynamic Schema.org JSON-LD generation with entity networks.
+* **Auditing History** — Track and compare technical SEO score evolution over time.
+* **Sitemap Batch Analyzer** — Audit multiple URLs at once from your XML sitemaps in the background.
+* **Scheduled Re-Analysis** — Periodic automatic auditing of your content with email alerts.
+* **Changes & Reversion Control** — Single-click rollback of all applied optimizations.
 
 = Why Baloa Structure Auditor for SEO? =
 
@@ -47,9 +53,9 @@ Particularly relevant for:
 
 = Privacy, Local Execution & External Connections =
 
-We highly value your data privacy. The advanced AI Recommendations Panel ("TIP IA") operates entirely locally by default on your WordPress server using our pre-configured expert diagnostic matrices and the Bookman local catalog database. No data is sent to external services under this default configuration.
+We highly value your data privacy. The Free version operates 100% locally on your WordPress server. All local diagnostic tips from our local rules database are processed locally without sending any data to external servers.
 
-For advanced features, the plugin offers optional integration with external AI cloud providers (OpenAI GPT-4o, Anthropic Claude 3.5 Sonnet, and Google Gemini 1.5 Pro). If you choose to configure these providers with your own API keys, outgoing HTTP requests will be performed. Only the plain-text content of the post or page being analyzed is transmitted to these APIs for analysis. No database credentials, admin details, passwords, or personal user data are ever sent.
+In the PRO version, optional integration with cloud AI services (OpenAI GPT-4o, Anthropic Claude 3.5 Sonnet, and Google Gemini 1.5 Pro) is available. If configured with your own API keys, only the plain-text content of the post or page being analyzed is transmitted to these APIs for analysis. No database credentials, admin details, passwords, or personal user data are ever sent.
 
 To provide its complete auditing capabilities, the plugin may perform outgoing HTTP requests to the following external services:
 1. **Google PageSpeed Insights API**: Used (optionally, only if PageSpeed API key is set or requested) to query Core Web Vitals performance scores.
@@ -96,6 +102,10 @@ Yes, but only for specific, transparent operations:
 4. Target URL Fetching: The plugin fetches the HTML of target URLs (using standard WordPress HTTP APIs) to audit and evaluate their structures locally.
 
 == Changelog ==
+
+= 2.1.2 =
+* Centralized licensing configuration and verification into the PRO version.
+* Removed license settings fields from the Free version admin interface.
 
 = 2.1.1 =
 * Removed local test keys and constants, enforcing secure license verification.
@@ -181,6 +191,9 @@ Yes, but only for specific, transparent operations:
 * Scheduled analysis with email alerts
 
 == Upgrade Notice ==
+
+= 2.1.2 =
+Centralized licensing configuration and settings into the PRO version.
 
 = 2.1.1 =
 Enforced secure license checks and decoupled dashboard navigation via dynamic hook filters.
