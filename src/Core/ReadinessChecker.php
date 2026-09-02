@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Core\ReadinessChecker
  * 
@@ -154,11 +156,8 @@ class ReadinessChecker {
      */
     private static function check_ssl_verify(): array {
         $fetcher_file = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'src/Services/FetcherService.php';
-        $has_sslverify = false;
-        if ( file_exists( $fetcher_file ) ) {
-            $content = file_get_contents( $fetcher_file );
-            $has_sslverify = strpos( $content, "'sslverify'" ) !== false;
-        }
+        $content = file_get_contents( $fetcher_file );
+        $has_sslverify = strpos( $content, "'sslverify'" ) !== false;
 
         return [
             'status' => $has_sslverify ? 'pass' : 'fail',
@@ -173,17 +172,13 @@ class ReadinessChecker {
         $src_dir = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'src/';
         $found = false;
 
-        if ( is_dir( $src_dir ) ) {
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator( $src_dir, \FilesystemIterator::SKIP_DOTS )
-            );
-            foreach ( $iterator as $file ) {
-                if ( $file->isFile() && $file->getExtension() === 'php' ) {
-                    $content = @file_get_contents( $file->getPathname() );
-                    if ( $content && preg_match( '/\b(var_dump|print_r|error_log)\s*\(/', $content ) ) {
-                        $found = true;
-                        break;
-                    }
+        $iterator = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $src_dir ) );
+        foreach ( $iterator as $file ) {
+            if ( $file->isFile() && $file->getExtension() === 'php' ) {
+                $content = file_get_contents( $file->getPathname() );
+                if ( preg_match( '/\b(var_dump|print_r|error_log)\s*\(/', $content ) ) {
+                    $found = true;
+                    break;
                 }
             }
         }
@@ -199,11 +194,8 @@ class ReadinessChecker {
      */
     private static function check_ajax_nonce(): array {
         $handlers_file = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'src/Ajax/Handlers.php';
-        $has_nonce = false;
-        if ( file_exists( $handlers_file ) ) {
-            $content = file_get_contents( $handlers_file );
-            $has_nonce = strpos( $content, 'check_ajax_referer' ) !== false;
-        }
+        $content = file_get_contents( $handlers_file );
+        $has_nonce = strpos( $content, 'check_ajax_referer' ) !== false;
 
         return [
             'status' => $has_nonce ? 'pass' : 'fail',
@@ -220,15 +212,11 @@ class ReadinessChecker {
 
         if ( is_dir( $templates_dir ) ) {
             $files = glob( $templates_dir . '*.php' );
-            if ( $files ) {
-                foreach ( $files as $file ) {
-                    if ( file_exists( $file ) ) {
-                        $content = @file_get_contents( $file );
-                        if ( $content && preg_match( '/<\?php\s+echo\s+\$[^;]+;/', $content ) ) {
-                            $escaped = false;
-                            break;
-                        }
-                    }
+            foreach ( $files as $file ) {
+                $content = file_get_contents( $file );
+                if ( preg_match( '/<\?php\s+echo\s+\$[^;]+;/', $content ) ) {
+                    $escaped = false;
+                    break;
                 }
             }
         }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BSAS\Services\ReportService
  * Generates an ultra-compact, print-to-PDF ready HTML report page
@@ -19,46 +21,67 @@ class ReportService {
      * @return string Renders the full HTML document.
      */
     public static function render( array $results, string $url ): string {
+        $data = self::prepare_report_data( $results, $url );
+
+        ob_start();
+        self::render_html( $data );
+        return ob_get_clean();
+    }
+
+    private static function prepare_report_data( array $results, string $url ): array {
         $locale = function_exists( 'determine_locale' ) ? determine_locale() : ( function_exists( 'get_locale' ) ? get_locale() : 'es_ES' );
         $lang   = strtolower( substr( (string) $locale, 0, 2 ) );
         $date     = function_exists( 'wp_date' ) ? wp_date( 'd/m/Y H:i' ) : gmdate( 'd/m/Y H:i' );
         $domain   = wp_parse_url( $url, PHP_URL_HOST ) ?? $url;
-        $keyword  = $results['keyword']['keyword'] ?? '—';
+        $keyword  = '—';
 
-        $scores = [
+        $scores = self::build_scores( $results );
+        $valid_scores = array_filter( $scores, fn($s) => $s !== null );
+        $global = count( $valid_scores ) > 0 ? (int) round( array_sum( $valid_scores ) / count( $valid_scores ) ) : 0;
+
+        $sections_data = self::build_sections_data();
+        $all_issues = [];
+        $all_warnings = [];
+        $all_passed = [];
+        self::collect_all_items( $sections_data, $results, $all_issues, $all_warnings, $all_passed );
+
+        return compact( 'lang', 'date', 'domain', 'keyword', 'scores', 'global', 'all_issues', 'all_warnings', 'all_passed', 'url' );
+    }
+
+    private static function build_scores( array $results ): array {
+        return [
             __( 'Estructura HTML', 'baloa-structure-auditor-seo' ) => $results['html']['score']        ?? null,
-            __( 'Keyword Scoring', 'baloa-structure-auditor-seo' ) => $results['keyword']['score']     ?? null,
+            __( 'EEAT', 'baloa-structure-auditor-seo' )            => $results['eeat']['score']         ?? null,
             __( 'Schema.org', 'baloa-structure-auditor-seo' )      => $results['schema']['score']      ?? null,
             __( 'Legibilidad', 'baloa-structure-auditor-seo' )     => $results['readability']['score'] ?? null,
             __( 'Metatags', 'baloa-structure-auditor-seo' )        => $results['metatags']['score']    ?? null,
             __( 'Enlaces e Imágenes', 'baloa-structure-auditor-seo' ) => $results['links']['score']     ?? null,
         ];
+    }
 
-        $valid_scores = array_filter( $scores, fn($s) => $s !== null );
-        $global = count( $valid_scores ) > 0
-            ? (int) round( array_sum( $valid_scores ) / count( $valid_scores ) )
-            : 0;
-
-        $sections_data = [
-            [ 'title' => __( 'Estructura HTML', 'baloa-structure-auditor-seo' ),  'data' => $results['html']        ?? null ],
-            [ 'title' => __( 'Keyword Scoring', 'baloa-structure-auditor-seo' ), 'data' => $results['keyword']      ?? null ],
-            [ 'title' => __( 'Schema.org', 'baloa-structure-auditor-seo' ),      'data' => $results['schema']       ?? null ],
-            [ 'title' => __( 'Legibilidad', 'baloa-structure-auditor-seo' ),     'data' => $results['readability']  ?? null ],
-            [ 'title' => __( 'Metatags', 'baloa-structure-auditor-seo' ),       'data' => $results['metatags']     ?? null ],
-            [ 'title' => __( 'Enlaces e Imágenes', 'baloa-structure-auditor-seo' ),  'data' => $results['links']    ?? null ],
+    private static function build_sections_data(): array {
+        return [
+            [ 'title' => __( 'Estructura HTML', 'baloa-structure-auditor-seo' ),  'key' => 'html' ],
+            [ 'title' => __( 'EEAT', 'baloa-structure-auditor-seo' ),               'key' => 'eeat' ],
+            [ 'title' => __( 'Schema.org', 'baloa-structure-auditor-seo' ),      'key' => 'schema' ],
+            [ 'title' => __( 'Legibilidad', 'baloa-structure-auditor-seo' ),     'key' => 'readability' ],
+            [ 'title' => __( 'Metatags', 'baloa-structure-auditor-seo' ),       'key' => 'metatags' ],
+            [ 'title' => __( 'Enlaces e Imágenes', 'baloa-structure-auditor-seo' ),  'key' => 'links' ],
         ];
+    }
 
-        $all_issues   = [];
-        $all_warnings = [];
-        $all_passed   = [];
+    private static function collect_all_items( array $sections_data, array $results, array &$all_issues, array &$all_warnings, array &$all_passed ): void {
         foreach ( $sections_data as $sec ) {
-            if ( ! $sec['data'] || isset( $sec['data']['error'] ) ) continue;
-            foreach ( $sec['data']['issues']   ?? [] as $i ) { $all_issues[]   = [ 'section' => $sec['title'], 'text' => $i ]; }
-            foreach ( $sec['data']['warnings'] ?? [] as $w ) { $all_warnings[] = [ 'section' => $sec['title'], 'text' => $w ]; }
-            foreach ( $sec['data']['passed']   ?? [] as $p ) { $all_passed[]   = [ 'section' => $sec['title'], 'text' => $p ]; }
+            $data = $results[ $sec['key'] ] ?? null;
+            if ( ! $data || isset( $data['error'] ) ) continue;
+            foreach ( $data['issues']   ?? [] as $i ) { $all_issues[]   = [ 'section' => $sec['title'], 'text' => $i ]; }
+            foreach ( $data['warnings'] ?? [] as $w ) { $all_warnings[] = [ 'section' => $sec['title'], 'text' => $w ]; }
+            foreach ( $data['passed']   ?? [] as $p ) { $all_passed[]   = [ 'section' => $sec['title'], 'text' => $p ]; }
         }
+    }
 
-        ob_start();
+    private static function render_html( array $data ): void {
+        extract( $data );
         ?>
 <!DOCTYPE html>
 <html lang="<?php echo esc_attr( $lang ?: 'es' ); ?>">
@@ -258,7 +281,6 @@ wp_print_scripts( 'baloa-pdf-report-js' );
 </body>
 </html>
         <?php
-        return ob_get_clean();
     }
 
     private static function score_hex( int $score ): string {

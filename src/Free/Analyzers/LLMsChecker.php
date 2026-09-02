@@ -1,0 +1,219 @@
+<?php
+/**
+ * BaloaStructureAuditorSEO\Free\Analyzers\LLMsChecker
+ *
+ * Verifies presence and quality of llms.txt (GEO standard) and robots.txt.
+ *
+ * @package SEO_Structure_Inspector
+ * @since   2.2.0
+ */
+
+declare(strict_types=1);
+
+namespace BaloaStructureAuditorSEO\Free\Analyzers;
+
+use BaloaStructureAuditorSEO\Core\Http;
+use BaloaStructureAuditorSEO\Core\ScoringEngine;
+use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
+use BaloaStructureAuditorSEO\Core\DTO\ModuleResult;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class LLMsChecker extends BaseAnalyzer {
+
+	const AI_CRAWLERS = [
+		'GPTBot'          => 'OpenAI / ChatGPT',
+		'ClaudeBot'       => 'Anthropic / Claude',
+		'Google-Extended' => 'Google Gemini / AI Overviews',
+		'PerplexityBot'   => 'Perplexity AI',
+		'Applebot'        => 'Apple / Siri',
+		'FacebookBot'     => 'Meta AI',
+		'Bytespider'      => 'ByteDance / TikTok AI',
+		'CCBot'           => 'Common Crawl (datasets IA)',
+		'anthropic-ai'    => 'Anthropic crawler',
+		'cohere-ai'       => 'Cohere AI',
+	];
+
+	public static function analyze( string $html, string $url = '', array $context = [] ): array|ModuleResult {
+		return self::analyze_basic( $html, $url, $context );
+	}
+
+	public static function analyze_basic( string $html, string $url = '', array $context = [] ): ModuleResult {
+		$page_url = ! empty( $url ) ? $url : $html;
+		$base_url = self::get_base_url( $page_url );
+		$checks  = [];
+		$details = [];
+
+		self::check_llms_files( $base_url, $checks, $details );
+		self::check_robots_txt( $base_url, $checks, $details );
+
+		return ScoringEngine::build_result( $checks, $details );
+	}
+
+	private static function check_llms_files( string $base_url, array &$checks, array &$details ): void {
+		$llms      = self::fetch_file( $base_url . '/llms.txt' );
+		$llms_full = self::fetch_file( $base_url . '/llms-full.txt' );
+
+		$details['llms_found']      = $llms['found'];
+		$details['llms_full_found'] = $llms_full['found'];
+		$details['llms_preview']    = $llms['found'] ? mb_substr( $llms['body'], 0, 400 ) : null;
+
+		if ( ! $llms['found'] ) {
+			$checks[] = [ 'id' => 'llms_txt_present', 'severity' => 'error', 'category' => 'geo', 'message' => '/llms.txt ausente', 'recommendation' => 'Crea un archivo /llms.txt en la raiz de tu sitio. Es el estandar GEO para guiar a los LLMs (ChatGPT, Claude, Perplexity) sobre el contenido de tu sitio. Ver spec en https://llmstxt.org' ];
+		} else {
+			$checks[] = [ 'id' => 'llms_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms.txt encontrado' ];
+			foreach ( self::validate_llms_structure( $llms['body'] ) as $c ) {
+				$checks[] = $c;
+			}
+		}
+
+		if ( ! $llms_full['found'] ) {
+			$checks[] = [ 'id' => 'llms_full_txt_present', 'severity' => 'warning', 'category' => 'geo', 'message' => '/llms-full.txt ausente (opcional pero recomendado)', 'recommendation' => 'Crea /llms-full.txt con el contenido completo de tu sitio en formato markdown. Permite a los LLMs acceder a todo tu contenido en una sola peticion, mejorando la probabilidad de ser citado.' ];
+		} else {
+			$checks[] = [ 'id' => 'llms_full_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms-full.txt encontrado' ];
+		}
+	}
+
+	private static function check_robots_txt( string $base_url, array &$checks, array &$details ): void {
+		$robots = self::fetch_file( $base_url . '/robots.txt' );
+		$details['robots_found'] = $robots['found'];
+
+		if ( ! $robots['found'] ) {
+			$checks[] = [ 'id' => 'robots_txt_present', 'severity' => 'error', 'category' => 'seo', 'message' => '/robots.txt ausente', 'recommendation' => 'Crea un /robots.txt. Es fundamental para controlar que crawlers (incluyendo los de IA) pueden acceder a tu sitio.', 'supports_autofix' => false ];
+			return;
+		}
+
+		$checks[] = [ 'id' => 'robots_txt_present', 'severity' => 'pass', 'category' => 'seo', 'message' => '/robots.txt encontrado' ];
+		$results  = self::check_ai_crawlers( $robots['body'] );
+		$details['crawler_status'] = $results;
+
+		self::process_crawler_rules( $results, $checks );
+	}
+
+	private static function process_crawler_rules( array $results, array &$checks ): void {
+		foreach ( $results['allowed'] as $bot ) {
+			$checks[] = [ 'id' => 'crawler_allowed_' . self::slug( $bot ), 'severity' => 'pass', 'category' => 'geo', 'message' => "AI crawler permitido: {$bot}" ];
+		}
+		foreach ( $results['explicit_blocked'] as $bot ) {
+			$checks[] = [ 'id' => 'crawler_blocked_' . self::slug( $bot ), 'severity' => 'warning', 'category' => 'geo', 'message' => "AI crawler bloqueado explícitamente: {$bot}", 'recommendation' => "El crawler {$bot} tiene una regla Disallow explícita en robots.txt. Si no es intencional, elimina o ajusta la regla para ese User-agent.", 'context' => [ 'bot' => $bot ], 'supports_autofix' => false ];
+		}
+		if ( ! empty( $results['wildcard_blocked'] ) ) {
+			$checks[] = self::build_consolidated_crawler_warning( $results['wildcard_blocked'] );
+		}
+		foreach ( $results['unlisted'] as $bot ) {
+			$checks[] = [ 'id' => 'crawler_unlisted_' . self::slug( $bot ), 'severity' => 'warning', 'category' => 'geo', 'message' => "AI crawler sin regla explícita: {$bot}", 'recommendation' => "Agrega una regla explícita para {$bot} en robots.txt. Sin regla, el comportamiento depende del wildcard (*). Es recomendable ser explícito para tener control total.", 'context' => [ 'bot' => $bot ], 'supports_autofix' => false ];
+		}
+	}
+
+	private static function validate_llms_structure( string $content ): array {
+		$checks = [];
+		self::check_llms_h1( $content, $checks );
+		self::check_llms_desc( $content, $checks );
+		self::check_llms_sections( $content, $checks );
+		self::check_llms_links( $content, $checks );
+		self::check_llms_length_metric( $content, $checks );
+		return $checks;
+	}
+
+	private static function check_llms_h1( string $content, array &$checks ): void {
+		$checks[] = preg_match( '/^#\s+.+/m', $content )
+			? [ 'id' => 'llms_has_h1', 'severity' => 'pass', 'category' => 'geo', 'message' => 'llms.txt tiene titulo H1' ]
+			: [ 'id' => 'llms_has_h1', 'severity' => 'error', 'category' => 'geo', 'message' => 'llms.txt sin titulo H1 (requerido por especificacion)', 'recommendation' => 'La primera linea de llms.txt debe ser un H1 con el nombre del sitio: "# Mi Sitio Web"' ];
+	}
+
+	private static function check_llms_desc( string $content, array &$checks ): void {
+		$checks[] = ( preg_match( '/^>\s*.+/m', $content ) || preg_match( '/^[^#>\n].{20,}/m', $content ) )
+			? [ 'id' => 'llms_has_description', 'severity' => 'pass', 'category' => 'geo', 'message' => 'llms.txt tiene descripcion del sitio' ]
+			: [ 'id' => 'llms_has_description', 'severity' => 'warning', 'category' => 'geo', 'message' => 'llms.txt sin descripcion del sitio', 'recommendation' => 'Agrega una descripcion despues del H1, preferiblemente como blockquote (>). Ejemplo: "> Blog tecnico sobre SEO y desarrollo web."' ];
+	}
+
+	private static function check_llms_sections( string $content, array &$checks ): void {
+		$checks[] = preg_match( '/^##\s+.+/m', $content )
+			? [ 'id' => 'llms_has_sections', 'severity' => 'pass', 'category' => 'geo', 'message' => 'llms.txt tiene secciones H2' ]
+			: [ 'id' => 'llms_has_sections', 'severity' => 'warning', 'category' => 'geo', 'message' => 'llms.txt sin secciones H2', 'recommendation' => 'Organiza el contenido en secciones con ## (H2). Ejemplo: "## Articulos", "## Servicios", "## Documentacion".' ];
+	}
+
+	private static function check_llms_links( string $content, array &$checks ): void {
+		$checks[] = preg_match( '/\[.+\]\(https?:\/\/.+\)/m', $content )
+			? [ 'id' => 'llms_has_links', 'severity' => 'pass', 'category' => 'geo', 'message' => 'llms.txt contiene links a recursos' ]
+			: [ 'id' => 'llms_has_links', 'severity' => 'warning', 'category' => 'geo', 'message' => 'llms.txt sin links — los LLMs no pueden navegar a tu contenido', 'recommendation' => 'Agrega links en formato markdown: "[Titulo del articulo](https://tudominio.com/articulo)".' ];
+	}
+
+	private static function check_llms_length_metric( string $content, array &$checks ): void {
+		$words = str_word_count( $content );
+		$checks[] = ( $words >= 50 )
+			? [ 'id' => 'llms_length', 'severity' => 'pass', 'category' => 'geo', 'message' => "llms.txt con contenido suficiente ({$words} palabras)", 'context' => [ 'words' => $words ] ]
+			: [ 'id' => 'llms_length', 'severity' => 'warning', 'category' => 'geo', 'message' => "llms.txt muy corto ({$words} palabras)", 'recommendation' => 'Expande el llms.txt con mas contexto sobre tu sitio, sus secciones principales y los temas que cubre. Cuanto mas contexto, mejor para los LLMs.', 'context' => [ 'words' => $words ] ];
+	}
+
+	private static function check_ai_crawlers( string $robots_content ): array {
+		$allowed = []; $explicit_blocked = []; $wildcard_blocked = []; $unlisted = [];
+		$content_lower  = mb_strtolower( $robots_content );
+		$wildcard_block = (bool) preg_match( '/user-agent:\s*\*.*?disallow:\s*\//si', $content_lower );
+
+		foreach ( self::AI_CRAWLERS as $bot => $label ) {
+			$display = "{$bot} ({$label})";
+			if ( preg_match( '/user-agent:\s*' . preg_quote( mb_strtolower( $bot ), '/' ) . '.*?(?=user-agent:|$)/si', $content_lower, $match ) ) {
+				if ( preg_match( '/disallow:\s*\//i', $match[0] ) ) {
+					$explicit_blocked[] = $display;
+				} else {
+					$allowed[] = $display;
+				}
+			} else {
+				if ( $wildcard_block ) {
+					$wildcard_blocked[] = $display;
+				} else {
+					$unlisted[] = $display;
+				}
+			}
+		}
+		return compact( 'allowed', 'explicit_blocked', 'wildcard_blocked', 'unlisted' );
+	}
+
+	private static function build_consolidated_crawler_warning( array $bots ): array {
+		$count = count( $bots );
+		$allow_lines = [];
+		foreach ( self::AI_CRAWLERS as $bot_ua => $label ) {
+			$display = "{$bot_ua} ({$label})";
+			if ( in_array( $display, $bots, true ) ) {
+				$allow_lines[] = "User-agent: {$bot_ua}\nAllow: /\n";
+			}
+		}
+		$allow_directives = implode( "\n", $allow_lines );
+		$bot_names = implode( ', ', $bots );
+
+		return [
+			'id'             => 'ai_crawlers_wildcard_blocked',
+			'severity'       => 'warning',
+			'category'       => 'geo',
+			'message'        => "{$count} crawlers de IA bloqueados por regla wildcard (*) en robots.txt",
+			'recommendation' => "Tu robots.txt contiene una regla \"User-agent: * / Disallow: /\" que bloquea a {$count} crawlers de IA de forma indirecta: {$bot_names}. Para permitirles el acceso, agrega reglas Allow explícitas en tu archivo robots.txt. IMPORTANTE: Este plugin NO modifica el robots.txt automáticamente por seguridad. Copia las directivas mostradas a continuación y pégalas manualmente en tu archivo robots.txt.",
+			'context'        => [ 'blocked_bots' => $bots, 'blocked_count' => $count, 'allow_directives' => $allow_directives ],
+			'supports_autofix' => false,
+		];
+	}
+
+	private static function fetch_file( string $url ): array {
+		$response = wp_remote_get( $url, Http::args( [
+			'timeout' => 8,
+			'headers' => [ 'User-Agent' => 'Baloa-Structure-Auditor-SEO/1.0' ],
+		] ) );
+		if ( is_wp_error( $response ) ) {
+			\BaloaStructureAuditorSEO\Core\Logger::debug( "LLMsChecker: HTTP error fetching {$url}: " . $response->get_error_message() );
+			return [ 'found' => false, 'body' => '' ];
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = (string) wp_remote_retrieve_body( $response );
+		if ( $code !== 200 ) {
+			\BaloaStructureAuditorSEO\Core\Logger::debug( "LLMsChecker: HTTP {$code} fetching {$url}" );
+			return [ 'found' => false, 'body' => '' ];
+		}
+		return [ 'found' => ! empty( trim( $body ) ), 'body' => $body ];
+	}
+
+	private static function slug( string $text ): string {
+		return strtolower( preg_replace( '/[^a-z0-9]+/i', '_', $text ) );
+	}
+}

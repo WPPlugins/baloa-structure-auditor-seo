@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Free\Analyzers\SchemaChecker
  *
@@ -79,10 +81,9 @@ class SchemaChecker extends BaseAnalyzer {
             $entries = isset( $data['@graph'] ) ? $data['@graph'] : [ $data ];
 
             foreach ( $entries as $entry ) {
-                // @type can be string or array â€” normalize
                 $raw_type            = $entry['@type'] ?? 'Desconocido';
                 $type_display        = is_array( $raw_type ) ? implode( ', ', $raw_type ) : (string) $raw_type;
-                $type_for_validation = is_array( $raw_type ) ? ( $raw_type[0] ?? 'Desconocido' ) : $raw_type;
+                $type_for_validation = \BaloaStructureAuditorSEO\Services\JsonLdExtractor::normalize_type( $raw_type );
 
                 $validation = self::validate_schema( $entry, $type_for_validation );
                 $details['schemas'][] = $validation;
@@ -164,7 +165,6 @@ class SchemaChecker extends BaseAnalyzer {
             'type'    => $type,
             'fields'  => array_keys( $data ),
             'missing' => $missing,
-            'raw'     => $data,
         ];
     }
 

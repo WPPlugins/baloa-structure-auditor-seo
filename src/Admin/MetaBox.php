@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Admin\MetaBox
  * Meta box â€” appears inside the post/page editor.

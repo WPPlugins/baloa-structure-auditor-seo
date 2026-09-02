@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Free\Analyzers\ReadabilityAnalyzer
  *
@@ -47,7 +49,6 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         $long_paragraphs = self::long_paragraphs( $paragraphs );
         $transitions     = self::transition_word_ratio( $sentences );
 
-        $checks  = [];
         $details = [
             'flesch'          => $flesch,
             'flesch_label'    => self::flesch_label( $flesch ),
@@ -60,132 +61,68 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
             ],
         ];
 
-        // â”€â”€ 1. Flesch score â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        $flesch_label = self::flesch_label( $flesch );
-
-        if ( $flesch >= 60 ) {
-            $checks[] = [
-                'id'       => 'readability_flesch',
-                'severity' => 'pass',
-                'category' => 'seo',
-                'message'  => "Legibilidad Flesch: {$flesch}/100 — {$flesch_label}",
-                'context'  => [ 'score' => $flesch ],
-            ];
-        } elseif ( $flesch >= 40 ) {
-            $checks[] = [
-                'id'             => 'readability_flesch',
-                'severity'       => 'warning',
-                'category'       => 'seo',
-                'message'        => "Flesch {$flesch}/100 — texto moderadamente difícil ({$flesch_label})",
-                'recommendation' => 'Simplifica el texto: usa oraciones más cortas, evita jerga innecesaria y prefiere vocabulario común. Un texto más legible mejora el tiempo de permanencia y es más fácil de procesar por LLMs.',
-                'context'        => [ 'score' => $flesch ],
-            ];
-        } else {
-            $checks[] = [
-                'id'             => 'readability_flesch',
-                'severity'       => 'error',
-                'category'       => 'seo',
-                'message'        => "Flesch {$flesch}/100 — texto muy difícil de leer ({$flesch_label})",
-                'recommendation' => 'El contenido es demasiado complejo. Divide oraciones largas, usa listas para información densa, y reduce el uso de palabras técnicas sin explicación. Los LLMs priorizan contenido claro y bien estructurado para sus respuestas.',
-                'context'        => [ 'score' => $flesch ],
-            ];
-        }
-
-        // â”€â”€ 2. Long sentences â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        $long_pct = count( $sentences ) > 0
-            ? round( count( $long_sentences ) / count( $sentences ) * 100 )
-            : 0;
-
-        if ( $long_pct <= 25 ) {
-            $checks[] = [
-                'id'       => 'readability_long_sentences',
-                'severity' => 'pass',
-                'category' => 'seo',
-                'message'  => "Oraciones largas: {$long_pct}% (dentro del limite recomendado 25%)",
-                'context'  => [ 'percent' => $long_pct ],
-            ];
-        } else {
-            $checks[] = [
-                'id'             => 'readability_long_sentences',
-                'severity'       => 'warning',
-                'category'       => 'seo',
-                'message'        => "Oraciones largas (>20 palabras): {$long_pct}% — supera el 25% recomendado",
-                'recommendation' => 'Divide las oraciones largas en dos. Las oraciones cortas mejoran la legibilidad, el SEO y la probabilidad de ser usadas en featured snippets y respuestas de IA.',
-                'context'        => [ 'percent' => $long_pct, 'samples' => array_slice( $long_sentences, 0, 2 ) ],
-            ];
-        }
-
-        // â”€â”€ 3. Passive voice â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        $passive_pct = count( $sentences ) > 0
-            ? round( count( $passive ) / count( $sentences ) * 100 )
-            : 0;
-
-        if ( $passive_pct <= 10 ) {
-            $checks[] = [
-                'id'       => 'readability_passive_voice',
-                'severity' => 'pass',
-                'category' => 'seo',
-                'message'  => "Voz pasiva: {$passive_pct}% de oraciones (aceptable 10%)",
-                'context'  => [ 'percent' => $passive_pct ],
-            ];
-        } else {
-            $checks[] = [
-                'id'             => 'readability_passive_voice',
-                'severity'       => 'warning',
-                'category'       => 'seo',
-                'message'        => "Voz pasiva: {$passive_pct}% de oraciones — supera el 10% recomendado",
-                'recommendation' => 'Reescribe las oraciones en voz activa. Ejemplo: en lugar de "El artículo fue escrito por..." usa "escribió el artículo". La voz activa es más directa y fácil de procesar para lectores y LLMs.',
-                'context'        => [ 'percent' => $passive_pct, 'samples' => array_slice( $passive, 0, 2 ) ],
-            ];
-        }
-
-        // â”€â”€ 4. Long paragraphs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        $long_p_count = count( $long_paragraphs );
-
-        if ( $long_p_count === 0 ) {
-            $checks[] = [
-                'id'       => 'readability_long_paragraphs',
-                'severity' => 'pass',
-                'category' => 'seo',
-                'message'  => 'Sin parrafos excesivamente largos (>150 palabras)',
-            ];
-        } else {
-            $checks[] = [
-                'id'             => 'readability_long_paragraphs',
-                'severity'       => 'warning',
-                'category'       => 'geo',
-                'message'        => "{$long_p_count} párrafo(s) con más de 150 palabras",
-                'recommendation' => 'Divide los párrafos largos en bloques más pequeños. Los LLMs extraen mejor la información de párrafos de 40-80 palabras. Los párrafos cortos también mejoran la chunkability del contenido para AI Overviews.',
-                'context'        => [ 'count' => $long_p_count ],
-            ];
-        }
-
-        // â”€â”€ 5. Transition words â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        $trans_pct = $transitions['ratio'];
-
-        if ( $trans_pct >= 30 ) {
-            $checks[] = [
-                'id'       => 'readability_transitions',
-                'severity' => 'pass',
-                'category' => 'seo',
-                'message'  => "Palabras de transicion: {$trans_pct}% de oraciones (buen flujo de lectura)",
-                'context'  => [ 'percent' => $trans_pct ],
-            ];
-        } else {
-            $checks[] = [
-                'id'             => 'readability_transitions',
-                'severity'       => 'warning',
-                'category'       => 'seo',
-                'message'        => "Palabras de transición: {$trans_pct}% de oraciones — por debajo del 30% recomendado",
-                'recommendation' => 'Agrega conectores: "sin embargo", "además", "por lo tanto", "en consecuencia", "por ejemplo". Mejoran la cohesión del texto y facilitan la lectura secuencial por parte de los LLMs.',
-                'context'        => [ 'percent' => $trans_pct ],
-            ];
-        }
+        $checks = self::run_all_checks( $flesch, $sentences, $long_sentences, $passive, $long_paragraphs, $transitions );
 
         return ScoringEngine::build_result( $checks, $details );
     }
 
-    // â”€â”€ Text extraction â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    private static function run_all_checks( int $flesch, array $sentences, array $long_sentences, array $passive, array $long_paragraphs, array $transitions ): array {
+        return array_merge(
+            self::check_flesch( $flesch ),
+            self::check_long_sentences( $sentences, $long_sentences ),
+            self::check_passive_voice( $sentences, $passive ),
+            self::check_long_paragraphs( $long_paragraphs ),
+            self::check_transitions( $transitions )
+        );
+    }
+
+    private static function check_flesch( int $flesch ): array {
+        $flesch_label = self::flesch_label( $flesch );
+
+        if ( $flesch >= 60 ) {
+            return [ [ 'id' => 'readability_flesch', 'severity' => 'pass', 'category' => 'seo', 'message' => "Legibilidad Flesch: {$flesch}/100 — {$flesch_label}", 'context' => [ 'score' => $flesch ] ] ];
+        }
+        if ( $flesch >= 40 ) {
+            return [ [ 'id' => 'readability_flesch', 'severity' => 'warning', 'category' => 'seo', 'message' => "Flesch {$flesch}/100 — texto moderadamente difícil ({$flesch_label})", 'recommendation' => 'Simplifica el texto: usa oraciones más cortas, evita jerga innecesaria y prefiere vocabulario común. Un texto más legible mejora el tiempo de permanencia y es más fácil de procesar por LLMs.', 'context' => [ 'score' => $flesch ] ] ];
+        }
+        return [ [ 'id' => 'readability_flesch', 'severity' => 'error', 'category' => 'seo', 'message' => "Flesch {$flesch}/100 — texto muy difícil de leer ({$flesch_label})", 'recommendation' => 'El contenido es demasiado complejo. Divide oraciones largas, usa listas para información densa, y reduce el uso de palabras técnicas sin explicación. Los LLMs priorizan contenido claro y bien estructurado para sus respuestas.', 'context' => [ 'score' => $flesch ] ] ];
+    }
+
+    private static function check_long_sentences( array $sentences, array $long_sentences ): array {
+        $long_pct = count( $sentences ) > 0 ? round( count( $long_sentences ) / count( $sentences ) * 100 ) : 0;
+
+        if ( $long_pct <= 25 ) {
+            return [ [ 'id' => 'readability_long_sentences', 'severity' => 'pass', 'category' => 'seo', 'message' => "Oraciones largas: {$long_pct}% (dentro del limite recomendado 25%)", 'context' => [ 'percent' => $long_pct ] ] ];
+        }
+        return [ [ 'id' => 'readability_long_sentences', 'severity' => 'warning', 'category' => 'seo', 'message' => "Oraciones largas (>20 palabras): {$long_pct}% — supera el 25% recomendado", 'recommendation' => 'Divide las oraciones largas en dos. Las oraciones cortas mejoran la legibilidad, el SEO y la probabilidad de ser usadas en featured snippets y respuestas de IA.', 'context' => [ 'percent' => $long_pct, 'samples' => array_slice( $long_sentences, 0, 2 ) ] ] ];
+    }
+
+    private static function check_passive_voice( array $sentences, array $passive ): array {
+        $passive_pct = count( $sentences ) > 0 ? round( count( $passive ) / count( $sentences ) * 100 ) : 0;
+
+        if ( $passive_pct <= 10 ) {
+            return [ [ 'id' => 'readability_passive_voice', 'severity' => 'pass', 'category' => 'seo', 'message' => "Voz pasiva: {$passive_pct}% de oraciones (aceptable 10%)", 'context' => [ 'percent' => $passive_pct ] ] ];
+        }
+        return [ [ 'id' => 'readability_passive_voice', 'severity' => 'warning', 'category' => 'seo', 'message' => "Voz pasiva: {$passive_pct}% de oraciones — supera el 10% recomendado", 'recommendation' => 'Reescribe las oraciones en voz activa. Ejemplo: en lugar de "El artículo fue escrito por..." usa "escribió el artículo". La voz activa es más directa y fácil de procesar para lectores y LLMs.', 'context' => [ 'percent' => $passive_pct, 'samples' => array_slice( $passive, 0, 2 ) ] ] ];
+    }
+
+    private static function check_long_paragraphs( array $long_paragraphs ): array {
+        $long_p_count = count( $long_paragraphs );
+
+        if ( $long_p_count === 0 ) {
+            return [ [ 'id' => 'readability_long_paragraphs', 'severity' => 'pass', 'category' => 'seo', 'message' => 'Sin parrafos excesivamente largos (>150 palabras)' ] ];
+        }
+        return [ [ 'id' => 'readability_long_paragraphs', 'severity' => 'warning', 'category' => 'geo', 'message' => "{$long_p_count} párrafo(s) con más de 150 palabras", 'recommendation' => 'Divide los párrafos largos en bloques más pequeños. Los LLMs extraen mejor la información de párrafos de 40-80 palabras. Los párrafos cortos también mejoran la chunkability del contenido para AI Overviews.', 'context' => [ 'count' => $long_p_count ] ] ];
+    }
+
+    private static function check_transitions( array $transitions ): array {
+        $trans_pct = $transitions['ratio'];
+
+        if ( $trans_pct >= 30 ) {
+            return [ [ 'id' => 'readability_transitions', 'severity' => 'pass', 'category' => 'seo', 'message' => "Palabras de transicion: {$trans_pct}% de oraciones (buen flujo de lectura)", 'context' => [ 'percent' => $trans_pct ] ] ];
+        }
+        return [ [ 'id' => 'readability_transitions', 'severity' => 'warning', 'category' => 'seo', 'message' => "Palabras de transición: {$trans_pct}% de oraciones — por debajo del 30% recomendado", 'recommendation' => 'Agrega conectores: "sin embargo", "además", "por lo tanto", "en consecuencia", "por ejemplo". Mejoran la cohesión del texto y facilitan la lectura secuencial por parte de los LLMs.', 'context' => [ 'percent' => $trans_pct ] ] ];
+    }
 
     private static function extract_body_text( \DOMDocument $dom ): string {
         $remove_tags = [ 'script', 'style', 'nav', 'header', 'footer', 'aside' ];
@@ -210,8 +147,6 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         return $paragraphs;
     }
 
-    // â”€â”€ Text helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
     private static function split_sentences( string $text ): array {
         $sentences = preg_split( '/(?<=[.!?])\s+/', $text, -1, PREG_SPLIT_NO_EMPTY );
         return array_values( array_filter( $sentences, fn( $s ) => str_word_count( $s ) > 2 ) );
@@ -227,8 +162,6 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         $vowels = preg_match_all( '/[aeiouáéíóú]/u', $word );
         return max( 1, (int) $vowels );
     }
-
-    // â”€â”€ Flesch (Fernandez-Huerta for Spanish) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private static function flesch_score( string $text, array $sentences, array $words ): int {
         $word_count     = count( $words );
@@ -259,8 +192,6 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
             default      => 'Muy difícil',
         };
     }
-
-    // â”€â”€ Analyzers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private static function long_sentences( array $sentences ): array {
         return array_values( array_filter( $sentences, fn( $s ) => str_word_count( $s ) > 20 ) );

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Infrastructure\Licensing\LocalLicenseProvider
  * 
@@ -12,14 +14,6 @@ use BaloaStructureAuditorSEO\Core\Contracts\LicenseProviderInterface;
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 class LocalLicenseProvider implements LicenseProviderInterface {
-
-    /**
-     * Allowed test keys.
-     */
-    private const VALID_KEYS = [
-        'SI-PRO-LOCAL-TEST',
-        'PRO-DEV'
-    ];
 
     /**
      * Cache local status to avoid repeating lookups.
@@ -36,19 +30,13 @@ class LocalLicenseProvider implements LicenseProviderInterface {
             return $this->cached_premium;
         }
 
-        // Allow bypassing via local constant for dev environments
         if ( defined( 'BALOA_STRUCTURE_AUDITOR_SEO_PRO_ENABLED' ) && \BALOA_STRUCTURE_AUDITOR_SEO_PRO_ENABLED ) {
             $this->cached_premium = true;
             return true;
         }
 
-        $key = (string) get_option( 'baloa_structure_auditor_seo_license_key', '' );
-        $key = strtoupper( trim( $key ) );
-
-        $is_valid = in_array( $key, self::VALID_KEYS, true );
-        $this->cached_premium = $is_valid;
-
-        return $is_valid;
+        $this->cached_premium = false;
+        return false;
     }
 
     /**

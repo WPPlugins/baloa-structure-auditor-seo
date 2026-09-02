@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Admin\SettingsPresenter
  * Presenter class handling the HTML rendering for plugin settings fields and panels.
@@ -149,13 +151,21 @@ class SettingsPresenter {
 					<h2 style="font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin: 0; color: var(--text-primary);"><?php esc_html_e( 'Configuración General', 'baloa-structure-auditor-seo' ); ?></h2>
 				</header>
 
-				<div class="content" style="padding: 24px; overflow-y: auto; max-height: calc(100vh - 80px);">
+				<div class="content">
 					
 					<!-- Pestañas de Navegación Modular -->
 					<div class="baloa-settings-tabs">
-						<button type="button" class="baloa-tab-btn active" data-tab="license"><?php esc_html_e( '🎫 Licencia', 'baloa-structure-auditor-seo' ); ?></button>
-						<button type="button" class="baloa-tab-btn" data-tab="api"><?php esc_html_e( '🔑 APIs y Claves', 'baloa-structure-auditor-seo' ); ?></button>
-						<button type="button" class="baloa-tab-btn" data-tab="analysis"><?php esc_html_e( '🔧 Opciones de Análisis', 'baloa-structure-auditor-seo' ); ?></button>
+						<?php
+						$is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium();
+						if ( $is_premium ) :
+							?>
+							<button type="button" class="baloa-tab-btn active" data-tab="license"><?php esc_html_e( '🎫 Licencia', 'baloa-structure-auditor-seo' ); ?></button>
+							<button type="button" class="baloa-tab-btn" data-tab="api"><?php esc_html_e( '🔑 APIs y Claves', 'baloa-structure-auditor-seo' ); ?></button>
+							<button type="button" class="baloa-tab-btn" data-tab="analysis"><?php esc_html_e( '🔧 Opciones de Análisis', 'baloa-structure-auditor-seo' ); ?></button>
+						<?php else : ?>
+							<button type="button" class="baloa-tab-btn active" data-tab="api"><?php esc_html_e( '🔑 APIs y Claves', 'baloa-structure-auditor-seo' ); ?></button>
+							<button type="button" class="baloa-tab-btn" data-tab="analysis"><?php esc_html_e( '🔧 Opciones de Análisis', 'baloa-structure-auditor-seo' ); ?></button>
+						<?php endif; ?>
 						<button type="button" class="baloa-tab-btn" data-tab="ui"><?php esc_html_e( '🎨 Aspecto e Interfaz', 'baloa-structure-auditor-seo' ); ?></button>
 					</div>
 
@@ -209,7 +219,7 @@ class SettingsPresenter {
 			name="baloa_structure_auditor_seo_license_key"
 			value="<?php echo esc_attr( $license_key ); ?>"
 			class="regular-text"
-			placeholder="<?php esc_attr_e( 'Clave de Licencia (ej. SI-PRO-LOCAL-TEST)', 'baloa-structure-auditor-seo' ); ?>"
+			placeholder="<?php esc_attr_e( 'Clave de Licencia', 'baloa-structure-auditor-seo' ); ?>"
 			style="font-family: monospace; letter-spacing: 0.5px;"
 		/>
 		<div style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
@@ -227,7 +237,7 @@ class SettingsPresenter {
 			<?php endif; ?>
 		</div>
 		<p class="description">
-			<?php esc_html_e( 'Introduce tu clave de licencia para activar características como Auto-Fix, análisis automatizados por CRON, exportación de PDF, diagnóstico AEO/LLMs y batch-analysis. Para desarrollo y pruebas locales, puedes usar la clave SI-PRO-LOCAL-TEST.', 'baloa-structure-auditor-seo' ); ?>
+			<?php esc_html_e( 'Introduce tu clave de licencia para activar características como Auto-Fix, análisis automatizados por CRON, exportación de PDF, diagnóstico AEO/LLMs y batch-analysis.', 'baloa-structure-auditor-seo' ); ?>
 		</p>
 		<?php
 	}
@@ -241,64 +251,44 @@ class SettingsPresenter {
 		);
 	}
 
+	public static function render_field_openai_key( array $args ): void {
+		self::render_text_input(
+			'openai_api_key',
+			'password',
+			'sk-proj-...',
+			__( 'Necesario si deseas usar OpenAI GPT-4o para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
+		);
+	}
+
+	public static function render_field_gemini_key( array $args ): void {
+		self::render_text_input(
+			'gemini_api_key',
+			'password',
+			'AIzaSy...',
+			__( 'Necesario si deseas usar Google Gemini 1.5 Pro para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
+		);
+	}
+
+	public static function render_field_claude_key( array $args ): void {
+		self::render_text_input(
+			'claude_api_key',
+			'password',
+			'sk-ant-...',
+			__( 'Necesario si deseas usar Anthropic Claude 3.5 Sonnet para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
+		);
+	}
+
 	public static function render_field_ai_provider( array $args ): void {
 		self::render_select(
 			'ai_provider',
 			[
-				'default' => __( '🤖 BSA Expert Engine (Local y Gratis)', 'baloa-structure-auditor-seo' ),
-				'openai'  => __( '🔮 OpenAI GPT', 'baloa-structure-auditor-seo' ),
-				'gemini'  => __( '♊ Google Gemini', 'baloa-structure-auditor-seo' ),
-				'claude'  => __( '🦉 Anthropic Claude', 'baloa-structure-auditor-seo' ),
+				'default' => __( '🤖 BSA Expert Engine (Local)', 'baloa-structure-auditor-seo' ),
+				'openai'  => __( '🔮 OpenAI GPT-4o', 'baloa-structure-auditor-seo' ),
+				'gemini'  => __( '♊ Google Gemini 1.5 Pro', 'baloa-structure-auditor-seo' ),
+				'claude'  => __( '🦉 Anthropic Claude 3.5 Sonnet', 'baloa-structure-auditor-seo' ),
 			],
 			__( 'Elige el motor de IA predeterminado para el análisis del grupo de expertos.', 'baloa-structure-auditor-seo' )
 		);
-	}
-
-	public static function render_field_ai_api_key( array $args ): void {
-		self::render_text_input(
-			'ai_api_key',
-			'password',
-			'sk-...',
-			__( 'Clave de acceso de la API seleccionada.', 'baloa-structure-auditor-seo' )
-		);
-		?>
-		<script>
-		document.addEventListener('DOMContentLoaded', function() {
-			var providerSelect = document.querySelector('select[name="baloa_structure_auditor_seo_options[ai_provider]"]');
-			var keyInput = document.querySelector('input[name="baloa_structure_auditor_seo_options[ai_api_key]"]');
-			if (!providerSelect || !keyInput) return;
-			var keyRow = keyInput.closest('tr');
-			if (!keyRow) return;
-
-			function updateApiKeyField() {
-				var provider = providerSelect.value;
-				if (provider === 'default' || !provider) {
-					keyRow.style.display = 'none';
-				} else {
-					keyRow.style.display = '';
-					var placeholder = 'Introduce tu clave de API...';
-					var desc = '';
-					if (provider === 'openai') {
-						placeholder = 'sk-proj-...';
-						desc = '<?php echo esc_js( __( 'Introduce tu API Key de OpenAI GPT (ej: sk-proj-...)', 'baloa-structure-auditor-seo' ) ); ?>';
-					} else if (provider === 'gemini') {
-						placeholder = 'AIzaSy...';
-						desc = '<?php echo esc_js( __( 'Introduce tu API Key de Google Gemini (ej: AIzaSy...)', 'baloa-structure-auditor-seo' ) ); ?>';
-					} else if (provider === 'claude') {
-						placeholder = 'sk-ant-...';
-						desc = '<?php echo esc_js( __( 'Introduce tu API Key de Anthropic Claude (ej: sk-ant-...)', 'baloa-structure-auditor-seo' ) ); ?>';
-					}
-					keyInput.setAttribute('placeholder', placeholder);
-					var descEl = keyRow.querySelector('.description');
-					if (descEl) descEl.textContent = desc;
-				}
-			}
-
-			providerSelect.addEventListener('change', updateApiKeyField);
-			updateApiKeyField();
-		});
-		</script>
-		<?php
 	}
 
 	public static function render_field_enable_cwv( array $args ): void {
@@ -332,14 +322,6 @@ class SettingsPresenter {
 			'enable_structural_fixes',
 			__( 'Habilitar auto-corrección estructural dinámica en el frontend.', 'baloa-structure-auditor-seo' ),
 			__( 'Si se activa, el plugin reescribirá dinámicamente la salida HTML (Output Buffering) para solucionar problemas de falta de etiquetas semánticas (header, main, footer), múltiples H1 y viewport meta ausente.', 'baloa-structure-auditor-seo' )
-		);
-	}
-
-	public static function render_field_self_healing_mode( array $args ): void {
-		self::render_checkbox(
-			'self_healing_mode',
-			__( 'Habilitar modo Autocuración Permanente (Self-Healing) en base de datos.', 'baloa-structure-auditor-seo' ),
-			__( 'Si se activa, los Auto-fixes permitidos modificarán permanentemente el contenido de las entradas y páginas en la base de datos de forma segura, guardando copias de seguridad de las versiones anteriores para permitir su reversión quirúrgica.', 'baloa-structure-auditor-seo' )
 		);
 	}
 
@@ -412,22 +394,6 @@ class SettingsPresenter {
 		);
 	}
 
-	public static function render_field_enable_auto_faq_schema( array $args ): void {
-		self::render_checkbox(
-			'enable_auto_faq_schema',
-			__( 'Habilitar inyección automática de marcado FAQPage en cualquier post singular', 'baloa-structure-auditor-seo' ),
-			__( 'Escanea de forma autónoma el contenido de tus artículos en busca de preguntas y respuestas para inyectar Schema.org JSON-LD automáticamente en el frontend.', 'baloa-structure-auditor-seo' )
-		);
-	}
-
-	public static function render_field_enable_heading_hierarchy_fixes( array $args ): void {
-		self::render_checkbox(
-			'enable_heading_hierarchy_fixes',
-			__( 'Habilitar corrección automática dinámica de encabezados', 'baloa-structure-auditor-seo' ),
-			__( 'Corrige de forma reversible la jerarquía de tus encabezados (H1-H6) en el búfer de salida al renderizar el post, asegurando un SEO óptimo sin modificar la base de datos.', 'baloa-structure-auditor-seo' )
-		);
-	}
-
 	public static function render_field_enable_telemetry( array $args ): void {
 		self::render_checkbox(
 			'enable_telemetry',
@@ -437,6 +403,10 @@ class SettingsPresenter {
 	}
 
 	public static function render_field_ai_crawler_control( array $args ): void {
+		if ( ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\AIControlService' ) ) {
+			return;
+		}
+
 		$agents = \BaloaStructureAuditorSEO\Pro\Services\AIControlService::get_configured_agents();
 		?>
 		<table class="wp-list-table widefat fixed striped" style="max-width: 600px; border-radius: 6px; border: 1px solid var(--border-color); overflow: hidden; margin-top: 8px;">

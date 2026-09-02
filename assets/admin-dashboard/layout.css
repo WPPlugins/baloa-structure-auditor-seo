@@ -1,0 +1,179 @@
+/**
+ * SEO Structure Inspector - Dashboard Layout
+ * Base structural styles: variables, reset, root, sidebar, main, topbar, content
+ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-hover: #f1f5f9;
+  --border: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-blue: #4f46e5;
+  --accent-purple: #7e22ce;
+  --accent-purple-bright: #a855f7;
+  --green: #10b981;
+  --green-dim: #059669;
+  --orange: #f59e0b;
+  --red: #ef4444;
+  --cyan: #06b6d4;
+  --score-critical: #ef4444;
+  --score-warning: #f59e0b;
+  --score-good: #10b981;
+  --score-info: #3b82f6;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --font-mono: Consolas, Monaco, monospace;
+  --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+.seoi-dashboard-root[data-theme="dark"] {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #111422;
+  --bg-card: #181b2b;
+  --bg-hover: #21263d;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-blue: #4f8ef7;
+}
+
+@media (prefers-color-scheme: dark) {
+  .seoi-dashboard-root[data-theme="auto"] {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111422;
+    --bg-card: #181b2b;
+    --bg-hover: #21263d;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-subtle: rgba(255, 255, 255, 0.04);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #4f8ef7;
+  }
+}
+
+body.toplevel_page_baloa-structure-auditor-seo #wpcontent,
+body.toplevel_page_baloa-structure-auditor-seo #wpbody-content,
+body.seo-auditor_page_baloa-glossary #wpcontent,
+body.seo-auditor_page_baloa-glossary #wpbody-content,
+body.seo-auditor_page_baloa-settings #wpcontent,
+body.seo-auditor_page_baloa-settings #wpbody-content,
+body.seo-auditor_page_baloa-reversion #wpcontent,
+body.seo-auditor_page_baloa-reversion #wpbody-content {
+  padding-left: 0;
+  padding-bottom: 0;
+}
+
+body.toplevel_page_baloa-structure-auditor-seo #wpbody-content > .notice,
+body.seo-auditor_page_baloa-glossary #wpbody-content > .notice,
+body.seo-auditor_page_baloa-settings #wpbody-content > .notice,
+body.seo-auditor_page_baloa-reversion #wpbody-content > .notice {
+  margin: 8px 16px 0;
+}
+
+body.toplevel_page_baloa-structure-auditor-seo #wpfooter,
+body.seo-auditor_page_baloa-glossary #wpfooter,
+body.seo-auditor_page_baloa-settings #wpfooter,
+body.seo-auditor_page_baloa-reversion #wpfooter {
+  display: none;
+}
+
+body.toplevel_page_baloa-structure-auditor-seo,
+body.seo-auditor_page_baloa-glossary,
+body.seo-auditor_page_baloa-settings,
+body.seo-auditor_page_baloa-reversion {
+  background: var(--bg-primary);
+}
+
+.seoi-dashboard-root {
+  display: flex;
+  min-height: 820px;
+  width: 100%;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: 14px;
+}
+
+.sidebar {
+  width: fit-content;
+  min-width: 260px;
+  max-width: 300px;
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0;
+  gap: 4px;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-secondary);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.content::-webkit-scrollbar { width: 5px; }
+.content::-webkit-scrollbar-track { background: transparent; }
+.content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+@media (max-width: 768px) {
+  .seoi-dashboard-root { flex-direction: column; }
+  .sidebar {
+    width: 100%;
+    min-width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .sidebar::-webkit-scrollbar { height: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .main {
+    overflow: visible;
+  }
+  .topbar {
+    flex-wrap: wrap;
+  }
+  .content { padding: 16px; }
+}

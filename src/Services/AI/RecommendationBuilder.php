@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Services\AI\RecommendationBuilder
  *
@@ -136,7 +138,7 @@ class RecommendationBuilder {
                     'role'       => 'ui_ux',
                     'role_label' => __( 'Consultor UI-UX', 'baloa-structure-auditor-seo' ),
                 ];
-            case 'keyword':
+            case 'eeat':
             case 'schema':
             case 'metatags':
             case 'llms':

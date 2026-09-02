@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Core\Plugin
  * Main bootstrap class for Baloa Structure Auditor for SEO.
@@ -54,271 +56,133 @@ class Plugin {
             return;
         }
 
-        $is_dashboard = ( 'toplevel_page_baloa-structure-auditor-seo' === $hook );
-        $is_glossary  = ( str_contains( $hook, 'baloa-glossary' ) );
-        $is_settings  = ( str_contains( $hook, 'baloa-settings' ) );
-        $is_reversion = ( str_contains( $hook, 'baloa-reversion' ) );
-        $is_editor    = in_array( $hook, [ 'post.php', 'post-new.php' ], true );
-
-        if ( ! $is_dashboard && ! $is_editor && ! $is_glossary && ! $is_settings && ! $is_reversion ) {
+        $context = self::resolve_asset_context( $hook );
+        if ( null === $context ) {
             return;
         }
 
-        if ( $is_editor ) {
-            wp_enqueue_style(
-                'baloa-structure-auditor-seo-admin',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.css',
-                [],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION
-            );
+        self::enqueue_context_styles( $context );
+        self::enqueue_alpine_and_admin_scripts();
+        self::enqueue_context_scripts( $context );
+
+        wp_localize_script( 'baloa-structure-auditor-seo-admin', 'BALOA', self::build_localized_data( $context ) );
+    }
+
+    private static function resolve_asset_context( string $hook ): ?array {
+        $is_dashboard = ( 'toplevel_page_baloa-structure-auditor-seo' === $hook );
+        $is_glossary  = str_contains( $hook, 'baloa-glossary' );
+        $is_settings  = str_contains( $hook, 'baloa-settings' );
+        $is_reversion = str_contains( $hook, 'baloa-reversion' );
+        $is_editor    = in_array( $hook, [ 'post.php', 'post-new.php' ], true );
+
+        if ( ! $is_dashboard && ! $is_editor && ! $is_glossary && ! $is_settings && ! $is_reversion ) {
+            return null;
         }
 
-        $admin_script_dependencies = [];
+        return compact( 'is_dashboard', 'is_glossary', 'is_settings', 'is_reversion', 'is_editor' );
+    }
 
-        if ( $is_dashboard || $is_glossary || $is_settings || $is_reversion ) {
-            wp_enqueue_style(
-                'baloa-structure-auditor-seo-dashboard',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-dashboard.css',
-                [],
-                filemtime( BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'assets/admin-dashboard.css' )
-            );
-            wp_enqueue_script(
-                'baloa-alpine',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/js/alpine.min.js',
-                [],
-                '3.14.8',
-                true
-            );
+    private static function enqueue_context_styles( array $ctx ): void {
+        if ( $ctx['is_editor'] ) {
+            wp_enqueue_style( 'baloa-structure-auditor-seo-admin', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.css', [], BALOA_STRUCTURE_AUDITOR_SEO_VERSION );
+        }
+        if ( $ctx['is_dashboard'] || $ctx['is_glossary'] || $ctx['is_settings'] || $ctx['is_reversion'] ) {
+            $dash_url = BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-dashboard/';
+            $dash_dir = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'assets/admin-dashboard/';
+            wp_enqueue_style( 'baloa-dashboard-layout', $dash_url . 'layout.css', [], filemtime( $dash_dir . 'layout.css' ) );
+            wp_enqueue_style( 'baloa-dashboard-components', $dash_url . 'components.css', [ 'baloa-dashboard-layout' ], filemtime( $dash_dir . 'components.css' ) );
+            wp_enqueue_style( 'baloa-dashboard-pages', $dash_url . 'pages.css', [ 'baloa-dashboard-components' ], filemtime( $dash_dir . 'pages.css' ) );
+        }
+    }
 
-            $admin_script_dependencies[] = 'baloa-alpine';
+    private static function enqueue_alpine_and_admin_scripts(): void {
+        wp_enqueue_script( 'alpinejs', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/js/alpine.min.js', [], '3.14.1', false );
+        add_filter( 'script_loader_tag', static function ( $tag, $handle ) {
+            if ( 'alpinejs' === $handle && ! str_contains( $tag, 'defer' ) ) {
+                return str_replace( ' src=', ' defer src=', $tag );
+            }
+            return $tag;
+        }, 10, 2 );
+
+        wp_enqueue_script( 'baloa-structure-auditor-seo-admin', BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js', [ 'alpinejs' ], BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
+    }
+
+    private static function enqueue_context_scripts( array $ctx ): void {
+        $is_premium = self::get_instance()->get_license()->is_premium();
+
+        if ( $is_premium && ( $ctx['is_dashboard'] || $ctx['is_editor'] ) ) {
+            self::enqueue_script( 'baloa-admin-autofix', 'admin-autofix.js', [ 'baloa-structure-auditor-seo-admin' ] );
         }
 
-        wp_enqueue_script(
-            'baloa-structure-auditor-seo-admin',
-            BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin.js',
-            $admin_script_dependencies,
-            BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-            true
-        );
-
-        if ( $is_dashboard || $is_editor ) {
-            wp_enqueue_script(
-                'baloa-admin-autofix',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-autofix.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+        if ( $ctx['is_dashboard'] ) {
+            self::enqueue_dashboard_scripts( $is_premium );
         }
 
-        if ( $is_dashboard ) {
-            wp_enqueue_script(
-                'baloa-admin-dashboard',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-dashboard.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+        self::enqueue_page_specific_scripts( $ctx );
+    }
 
-            wp_enqueue_script(
-                'baloa-admin-problems',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-problems.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-optimizer',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-optimizer.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-sitemap',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-sitemap.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-ai',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-ai.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-social',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-social.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-serp',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-serp.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-schema',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-schema.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-readability',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-readability.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-structural',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-structural.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-links',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-links.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-images',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-images.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-keyword',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-keyword.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-aeo',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-aeo.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-cwv',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-cwv.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-llms',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-llms.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-entities',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-entities.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-
-            wp_enqueue_script(
-                'baloa-admin-competitors',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-competitors.js',
-                [ 'baloa-structure-auditor-seo-admin' ],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+    private static function enqueue_dashboard_scripts( bool $is_premium ): void {
+        $deps = [ 'baloa-structure-auditor-seo-admin' ];
+        foreach ( [ 'baloa-admin-dashboard', 'baloa-admin-problems', 'baloa-admin-optimizer', 'baloa-admin-sitemap', 'baloa-admin-social' ] as $handle ) {
+            $file = str_replace( 'baloa-', '', $handle );
+            self::enqueue_script( $handle, $file . '.js', $deps );
         }
 
-        if ( $is_settings ) {
-            wp_enqueue_script(
-                'baloa-admin-settings',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-settings.js',
-                [],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
-        }
+        self::enqueue_script( 'baloa-admin-ai', 'admin-ai.js', $deps );
 
-        if ( $is_glossary ) {
-            wp_enqueue_script(
-                'baloa-admin-glossary',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-glossary.js',
-                [],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+        if ( $is_premium ) {
+            self::enqueue_script( 'baloa-admin-entities', 'admin-entities.js', $deps );
+            self::enqueue_script( 'baloa-admin-competitors', 'admin-competitors.js', $deps );
         }
+    }
 
-        if ( $is_reversion ) {
-            wp_enqueue_script(
-                'baloa-admin-reversion',
-                BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/admin-reversion.js',
-                [],
-                BALOA_STRUCTURE_AUDITOR_SEO_VERSION,
-                true
-            );
+    private static function enqueue_page_specific_scripts( array $ctx ): void {
+        if ( $ctx['is_settings'] ) {
+            self::enqueue_script( 'baloa-admin-settings', 'admin-settings.js', [ 'alpinejs' ] );
         }
+        if ( $ctx['is_glossary'] ) {
+            self::enqueue_script( 'baloa-admin-glossary', 'admin-glossary.js', [ 'alpinejs' ] );
+        }
+        if ( $ctx['is_reversion'] ) {
+            self::enqueue_script( 'baloa-admin-reversion', 'admin-reversion.js', [ 'alpinejs' ] );
+        }
+    }
 
+    private static function enqueue_script( string $handle, string $file, array $deps ): void {
+        wp_enqueue_script( $handle, BALOA_STRUCTURE_AUDITOR_SEO_URL . 'assets/' . $file, $deps, BALOA_STRUCTURE_AUDITOR_SEO_VERSION, true );
+    }
+
+    private static function build_localized_data( array $ctx ): array {
         $post_id = get_the_ID();
-        $reversion_strings = [];
 
-        if ( $is_reversion ) {
-            $reversion_strings = [
-                'scanning_fixes'        => __( 'Escaneando cambios activos...', 'baloa-structure-auditor-seo' ),
-                'structural_active'     => __( 'Activo (Frontend)', 'baloa-structure-auditor-seo' ),
-                'structural_inactive'   => __( 'Inactivo', 'baloa-structure-auditor-seo' ),
-                'no_fixes'              => __( 'No hay correcciones o anulaciones activas en la base de datos.', 'baloa-structure-auditor-seo' ),
-                'url_override'          => __( 'URL Override', 'baloa-structure-auditor-seo' ),
-                'post_meta'             => __( 'Post Meta', 'baloa-structure-auditor-seo' ),
-                'undo'                  => __( 'Deshacer', 'baloa-structure-auditor-seo' ),
-                'communication_error'   => __( 'Error de comunicación con el servidor.', 'baloa-structure-auditor-seo' ),
-                'confirm_single_revert' => __( '¿Estás seguro de que deseas eliminar permanentemente todas las mejoras de SEO inyectadas en "', 'baloa-structure-auditor-seo' ),
-                'deleting'              => __( 'Eliminando...', 'baloa-structure-auditor-seo' ),
-                'connection_error'      => __( 'Error de conexión.', 'baloa-structure-auditor-seo' ),
-                'confirm_bulk_purge'    => __( '¡ADVERTENCIA CRÍTICA!\n\nEstás a punto de eliminar de forma masiva y definitiva ABSOLUTAMENTE TODAS las correcciones de SEO aplicadas en este sitio.\n\nEsta acción no se puede deshacer y devolverá la base de datos a su estado original predeterminado. ¿Deseas continuar?', 'baloa-structure-auditor-seo' ),
-                'purging_db'            => __( 'Purgando base de datos...', 'baloa-structure-auditor-seo' ),
-                'purge_all_btn'         => __( 'Purgar Todas las Correcciones', 'baloa-structure-auditor-seo' )
-            ];
-        }
-
-        wp_localize_script( 'baloa-structure-auditor-seo-admin', 'BALOA', [
+        return [
             'ajax_url'   => admin_url( 'admin-ajax.php' ),
             'nonce'      => wp_create_nonce( 'baloa_structure_auditor_seo_nonce' ),
             'post_url'   => $post_id ? get_permalink( $post_id ) : '',
             'post_id'    => $post_id ?: 0,
             'home_url'   => untrailingslashit( home_url() ),
-            'plugin_url' => BALOA_STRUCTURE_AUDITOR_SEO_URL,
             'is_premium' => self::get_instance()->get_license()->is_premium(),
-            'reversion'  => $reversion_strings,
-        ] );
+            'reversion'  => $ctx['is_reversion'] ? self::get_reversion_strings() : [],
+        ];
+    }
+
+    private static function get_reversion_strings(): array {
+        return [
+            'scanning_fixes'        => __( 'Escaneando cambios activos...', 'baloa-structure-auditor-seo' ),
+            'structural_active'     => __( 'Activo (Frontend)', 'baloa-structure-auditor-seo' ),
+            'structural_inactive'   => __( 'Inactivo', 'baloa-structure-auditor-seo' ),
+            'no_fixes'              => __( 'No hay correcciones o anulaciones activas en la base de datos.', 'baloa-structure-auditor-seo' ),
+            'url_override'          => __( 'URL Override', 'baloa-structure-auditor-seo' ),
+            'post_meta'             => __( 'Post Meta', 'baloa-structure-auditor-seo' ),
+            'undo'                  => __( 'Deshacer', 'baloa-structure-auditor-seo' ),
+            'communication_error'   => __( 'Error de comunicación con el servidor.', 'baloa-structure-auditor-seo' ),
+            'confirm_single_revert' => __( '¿Estás seguro de que deseas eliminar permanentemente todas las mejoras de SEO inyectadas en "', 'baloa-structure-auditor-seo' ),
+            'deleting'              => __( 'Eliminando...', 'baloa-structure-auditor-seo' ),
+            'connection_error'      => __( 'Error de conexión.', 'baloa-structure-auditor-seo' ),
+            'confirm_bulk_purge'    => __( '¡ADVERTENCIA CRÍTICA!\n\nEstás a punto de eliminar de forma masiva y definitiva ABSOLUTAMENTE TODAS las correcciones de SEO aplicadas en este sitio.\n\nEsta acción no se puede deshacer y devolverá la base de datos a su estado original predeterminado. ¿Deseas continuar?', 'baloa-structure-auditor-seo' ),
+            'purging_db'            => __( 'Purgando base de datos...', 'baloa-structure-auditor-seo' ),
+            'purge_all_btn'         => __( 'Purgar Todas las Correcciones', 'baloa-structure-auditor-seo' ),
+        ];
     }
 
     /**
@@ -344,25 +208,6 @@ class Plugin {
         if ( ! wp_next_scheduled( BALOA_STRUCTURE_AUDITOR_SEO_CRON_HOOK ) ) {
             wp_schedule_event( time(), 'hourly', BALOA_STRUCTURE_AUDITOR_SEO_CRON_HOOK );
         }
-        self::create_revisions_table();
-    }
-
-    private static function create_revisions_table(): void {
-        global $wpdb;
-        $table_name = $wpdb->prefix . 'baloa_revisions';
-        $charset_collate = $wpdb->get_charset_collate();
-        $sql = "CREATE TABLE $table_name (
-            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-            post_id bigint(20) unsigned NOT NULL,
-            meta_key varchar(255) DEFAULT NULL,
-            old_value longtext DEFAULT NULL,
-            new_value longtext DEFAULT NULL,
-            created_at datetime DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY  (id),
-            KEY post_id (post_id)
-        ) $charset_collate;";
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta( $sql );
     }
 
     public static function deactivate(): void {

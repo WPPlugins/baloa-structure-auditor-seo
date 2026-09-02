@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Services\AI\DefaultAIProvider
  *
@@ -29,7 +31,7 @@ class DefaultAIProvider implements AIProviderInterface {
      * @return bool
      */
     public function is_configured(): bool {
-        return true; // Always ready to serve local expert rules
+        return true;
     }
 
     /**
@@ -42,7 +44,6 @@ class DefaultAIProvider implements AIProviderInterface {
     public function get_recommendations( string $url, array $context = [] ): array {
         $analysis_results = $context['analysis_results'] ?? null;
 
-        // If no results in context, attempt to pull from recent transients
         if ( ! $analysis_results ) {
             $user_id = get_current_user_id();
             $analysis_cache_key = 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . md5( $url );
@@ -66,9 +67,6 @@ class DefaultAIProvider implements AIProviderInterface {
     private function build_dynamic_recommendations( string $url, array $analysis_results ): array {
         if ( ! class_exists( AnalysisContextExtractor::class ) ) {
             require_once __DIR__ . '/AnalysisContextExtractor.php';
-        }
-        if ( ! class_exists( RecommendationBuilder::class ) ) {
-            require_once __DIR__ . '/RecommendationBuilder.php';
         }
 
         $failed_checks = AnalysisContextExtractor::extract_failed_checks( $analysis_results );
@@ -101,7 +99,6 @@ class DefaultAIProvider implements AIProviderInterface {
             }
         }
 
-        // Sort by severity (critical/error first, then warning, then info)
         usort( $recommendations, function ( $a, $b ) {
             $order = [ 'critical' => 1, 'warning' => 2, 'info' => 3 ];
             $a_val = $order[ $a['severity'] ] ?? 99;

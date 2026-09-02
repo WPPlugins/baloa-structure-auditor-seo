@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Ajax\AnalysisHandlers
  * AJAX handlers for single URL analysis and resource discovery.
@@ -8,8 +10,6 @@ namespace BaloaStructureAuditorSEO\Ajax;
 
 use BaloaStructureAuditorSEO\Services\AnalysisService;
 use BaloaStructureAuditorSEO\Services\FetcherService;
-use BaloaStructureAuditorSEO\Pro\Services\SitemapReader;
-use BaloaStructureAuditorSEO\Pro\Services\HistoryService;
 use BaloaStructureAuditorSEO\Core\ResultPresenter;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -69,7 +69,13 @@ class AnalysisHandlers {
 
             $results = AnalysisService::analyze( $html, $url, $keyword, $api_key );
         } catch ( \Throwable $e ) {
-            \BaloaStructureAuditorSEO\Core\Logger::error( 'analyze_url failed', [ 'message' => $e->getMessage() ] );
+            \BaloaStructureAuditorSEO\Core\Logger::error( 'analyze_url failed', [
+                'class'   => get_class( $e ),
+                'message' => $e->getMessage(),
+                'file'    => $e->getFile(),
+                'line'    => $e->getLine(),
+                'trace'   => $e->getTraceAsString(),
+            ] );
             wp_send_json_error( [ 'message' => __( 'Error interno durante el análisis.', 'baloa-structure-auditor-seo' ) ] );
         }
         $result_array = $results->toArray();
@@ -82,8 +88,8 @@ class AnalysisHandlers {
         set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . md5( $url ), $result_array, 2 * HOUR_IN_SECONDS );
 
         $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-        if ( $post_id > 0 && \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium() && class_exists( '\BaloaStructureAuditorSEO\Pro\Services\HistoryService' ) ) {
-            HistoryService::save_snapshot( $post_id, $results, $keyword );
+        if ( $post_id > 0 && class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
+            \BaloaStructureAuditorSEO\Services\HistoryService::save_snapshot( $post_id, $results, $keyword );
         }
 
         wp_send_json_success( $result_array );
@@ -107,7 +113,7 @@ class AnalysisHandlers {
             wp_send_json_error( [ 'message' => __( 'URL invalida o ausente.', 'baloa-structure-auditor-seo' ) ] );
         }
 
-        $result = SitemapReader::discover( $url );
+        $result = \BaloaStructureAuditorSEO\Pro\Services\SitemapReader::discover( $url );
 
         if ( $result['error'] ) {
             wp_send_json_error( [ 'message' => $result['error'] ] );
@@ -140,7 +146,7 @@ class AnalysisHandlers {
             if ( ! $url ) {
                 wp_send_json_error( [ 'message' => __( 'URL inválida o ausente.', 'baloa-structure-auditor-seo' ) ] );
             }
-            $result = SitemapReader::discover( $url );
+            $result = \BaloaStructureAuditorSEO\Pro\Services\SitemapReader::discover( $url );
             if ( $result['error'] ) {
                 wp_send_json_error( [ 'message' => $result['error'] ] );
             }
@@ -192,114 +198,89 @@ class AnalysisHandlers {
      * Private helper to detect if target is WordPress and fetch posts/pages.
      */
     private static function detect_wordpress_and_get_posts( string $url, string $html ): array {
-        $data = [
-            'is_wordpress' => false,
-            'is_local'     => false,
-            'posts'        => [],
-            'pages'        => []
-        ];
-
-        $home_host = wp_parse_url( home_url(), PHP_URL_HOST );
+        $data = [ 'is_wordpress' => false, 'is_local' => false, 'posts' => [], 'pages' => [] ];
         $target_host = wp_parse_url( $url, PHP_URL_HOST );
 
-        if ( $home_host === $target_host ) {
-            $data['is_wordpress'] = true;
-            $data['is_local']     = true;
-
-            $posts = get_posts([
-                'numberposts' => 3,
-                'post_type'   => 'post',
-                'post_status' => 'publish',
-            ]);
-            if ( is_array( $posts ) ) {
-                foreach ( $posts as $p ) {
-                    $data['posts'][] = [
-                        'id'    => $p->ID,
-                        'title' => get_the_title( $p ),
-                        'url'   => get_permalink( $p )
-                    ];
-                }
-            }
-
-            $pages = get_posts([
-                'numberposts' => 3,
-                'post_type'   => 'page',
-                'post_status' => 'publish',
-            ]);
-            if ( is_array( $pages ) ) {
-                foreach ( $pages as $pg ) {
-                    $data['pages'][] = [
-                        'id'    => $pg->ID,
-                        'title' => get_the_title( $pg ),
-                        'url'   => get_permalink( $pg )
-                    ];
-                }
-            }
-
-            return $data;
+        if ( wp_parse_url( home_url(), PHP_URL_HOST ) === $target_host ) {
+            return self::get_local_wordpress_data( $data );
         }
 
-        $has_wp_generator = (strpos($html, '<meta name="generator" content="WordPress') !== false);
-        $has_wp_paths = (strpos($html, '/wp-content/') !== false || strpos($html, '/wp-includes/') !== false);
-
-        if ( $has_wp_generator || $has_wp_paths ) {
-            $data['is_wordpress'] = true;
-        } else {
-            $api_url = rtrim( $url, '/' ) . '/wp-json/wp/v2/posts';
-            $response = wp_remote_head( $api_url, [ 'timeout' => 1.5 ] );
-            if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response ) === 200 ) {
-                $data['is_wordpress'] = true;
-            }
-        }
+        $data['is_wordpress'] = self::detect_remote_wordpress( $url, $html );
 
         if ( $data['is_wordpress'] && $target_host ) {
-            $transient_key = 'baloa_structure_auditor_seo_wp_ext_' . md5( $target_host );
-            $cached = get_transient( $transient_key );
-
-            if ( is_array( $cached ) ) {
-                $data['posts'] = $cached['posts'] ?? [];
-                $data['pages'] = $cached['pages'] ?? [];
-                return $data;
-            }
-
-            $posts_url = rtrim( $url, '/' ) . '/wp-json/wp/v2/posts?per_page=3&_fields=id,title,link';
-            $posts_response = wp_remote_get( $posts_url, [ 'timeout' => 2.0 ] );
-            if ( ! is_wp_error( $posts_response ) && wp_remote_retrieve_response_code( $posts_response ) === 200 ) {
-                $posts_body = json_decode( wp_remote_retrieve_body( $posts_response ), true );
-                if ( is_array( $posts_body ) ) {
-                    foreach ( $posts_body as $p ) {
-                        $title = is_array( $p['title'] ) ? ($p['title']['rendered'] ?? '') : ($p['title'] ?? '');
-                        $data['posts'][] = [
-                            'id'    => $p['id'] ?? 0,
-                            'title' => html_entity_decode( $title ),
-                            'url'   => $p['link'] ?? ''
-                        ];
-                    }
-                }
-            }
-
-            $pages_url = rtrim( $url, '/' ) . '/wp-json/wp/v2/pages?per_page=3&_fields=id,title,link';
-            $pages_response = wp_remote_get( $pages_url, [ 'timeout' => 2.0 ] );
-            if ( ! is_wp_error( $pages_response ) && wp_remote_retrieve_response_code( $pages_response ) === 200 ) {
-                $pages_body = json_decode( wp_remote_retrieve_body( $pages_response ), true );
-                if ( is_array( $pages_body ) ) {
-                    foreach ( $pages_body as $pg ) {
-                        $title = is_array( $pg['title'] ) ? ($pg['title']['rendered'] ?? '') : ($pg['title'] ?? '');
-                        $data['pages'][] = [
-                            'id'    => $pg['id'] ?? 0,
-                            'title' => html_entity_decode( $title ),
-                            'url'   => $pg['link'] ?? ''
-                        ];
-                    }
-                }
-            }
-
-            set_transient( $transient_key, [
-                'posts' => $data['posts'],
-                'pages' => $data['pages']
-            ], HOUR_IN_SECONDS );
+            $data = self::get_remote_wordpress_data( $data, $url, $target_host );
         }
 
         return $data;
+    }
+
+    private static function get_local_wordpress_data( array $data ): array {
+        $data['is_wordpress'] = true;
+        $data['is_local']     = true;
+        $data['posts']        = self::fetch_local_post_type( 'post' );
+        $data['pages']        = self::fetch_local_post_type( 'page' );
+        return $data;
+    }
+
+    private static function fetch_local_post_type( string $post_type ): array {
+        $items = get_posts( [ 'numberposts' => 3, 'post_type' => $post_type, 'post_status' => 'publish' ] );
+        $result = [];
+        if ( ! is_array( $items ) ) {
+            return $result;
+        }
+        foreach ( $items as $item ) {
+            $result[] = [ 'id' => $item->ID, 'title' => get_the_title( $item ), 'url' => get_permalink( $item ) ];
+        }
+        return $result;
+    }
+
+    private static function detect_remote_wordpress( string $url, string $html ): bool {
+        if ( str_contains( $html, '<meta name="generator" content="WordPress' ) ) {
+            return true;
+        }
+        if ( str_contains( $html, '/wp-content/' ) || str_contains( $html, '/wp-includes/' ) ) {
+            return true;
+        }
+        $api_url  = rtrim( $url, '/' ) . '/wp-json/wp/v2/posts';
+        $response = wp_remote_head( $api_url, [ 'timeout' => 1.5 ] );
+        return ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response ) === 200;
+    }
+
+    private static function get_remote_wordpress_data( array $data, string $url, string $target_host ): array {
+        $transient_key = 'baloa_structure_auditor_seo_wp_ext_' . md5( $target_host );
+        $cached = get_transient( $transient_key );
+
+        if ( is_array( $cached ) ) {
+            $data['posts'] = $cached['posts'] ?? [];
+            $data['pages'] = $cached['pages'] ?? [];
+            return $data;
+        }
+
+        $data['posts'] = self::fetch_remote_post_type( $url, 'posts' );
+        $data['pages'] = self::fetch_remote_post_type( $url, 'pages' );
+
+        set_transient( $transient_key, [ 'posts' => $data['posts'], 'pages' => $data['pages'] ], HOUR_IN_SECONDS );
+
+        return $data;
+    }
+
+    private static function fetch_remote_post_type( string $url, string $type ): array {
+        $rest_url = rtrim( $url, '/' ) . '/wp-json/wp/v2/' . $type . '?per_page=3&_fields=id,title,link';
+        $response = wp_remote_get( $rest_url, [ 'timeout' => 2.0 ] );
+
+        if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
+            return [];
+        }
+
+        $body   = json_decode( wp_remote_retrieve_body( $response ), true );
+        $result = [];
+        if ( ! is_array( $body ) ) {
+            return $result;
+        }
+        foreach ( $body as $item ) {
+            $title    = is_array( $item['title'] ) ? ( $item['title']['rendered'] ?? '' ) : ( $item['title'] ?? '' );
+            $result[] = [ 'id' => $item['id'] ?? 0, 'title' => html_entity_decode( $title ), 'url' => $item['link'] ?? '' ];
+        }
+        return $result;
     }
 }

@@ -1,5 +1,4 @@
 <?php
-// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals
 /**
  * BaloaStructureAuditorSEO\Templates\ReversionPage
  * Reversion / Rollback Control Panel Template.
@@ -10,7 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Fetch user preferred UI theme for consistency
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $bsa_options = get_option( 'baloa_structure_auditor_seo_options', [] );
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $bsa_theme   = $bsa_options['ui_theme'] ?? 'dark';
 ?>
 <div class="seoi-dashboard-root" data-theme="<?php echo esc_attr( $bsa_theme ); ?>">
@@ -53,7 +54,7 @@ $bsa_theme   = $bsa_options['ui_theme'] ?? 'dark';
             </div>
             <div class="logo-text">
                 <strong>BALOA</strong>
-                <span>Structure Auditor</span>
+                <span><?php echo esc_html__( 'Structure Auditor', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
         </div>
 
@@ -82,7 +83,7 @@ $bsa_theme   = $bsa_options['ui_theme'] ?? 'dark';
             </h2>
         </header>
 
-        <div class="content" style="padding: 24px; overflow-y: auto; max-height: calc(100vh - 80px);">
+        <div class="content">
             <div class="baloa-reversion-container" style="max-width: 1000px; margin: 0 auto;">
                 
                 <!-- Information Alert Box -->

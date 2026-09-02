@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Core\ScoringEngine
  *
@@ -206,18 +208,9 @@ class ScoringEngine {
      * @return int Global score 0-100.
      */
     public static function calculate_global_score( AnalysisResult $result ): int {
-        // Get weights from Settings (allows Pro versions to customize)
-        $settings_weights = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'module_weights' );
-        
-        // Allow filtering of module weights via hook
-        $weights = apply_filters( 'baloa_structure_auditor_seo_module_weights', $settings_weights );
-
-        $weighted_sum = 0.0;
-        $total_weight = 0.0;
-
         $modules = [
             'html'        => $result->html,
-            'keyword'     => $result->keyword,
+            'eeat'        => $result->eeat,
             'schema'      => $result->schema,
             'readability' => $result->readability,
             'metatags'    => $result->metatags,
@@ -225,26 +218,37 @@ class ScoringEngine {
             'aeo'         => $result->aeo,
             'geo'         => $result->geo,
             'cwv'         => $result->cwv,
-            'cwvMobile'   => $result->cwvMobile,
-            'cwvDesktop'  => $result->cwvDesktop,
+            'cwv_mobile'  => $result->cwvMobile,
+            'cwv_desktop' => $result->cwvDesktop,
             'links'       => $result->links,
         ];
 
+        return self::calculate_global_score_from_modules( $modules );
+    }
+
+    /**
+     * Calculate global score from module results array using module weights.
+     * Excludes skipped modules and modules with errors.
+     *
+     * @param array $modules Array of ModuleResult objects keyed by module name.
+     * @return int Global score 0-100.
+     */
+    public static function calculate_global_score_from_modules( array $modules ): int {
+        $settings_weights = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'module_weights' );
+        $weights = apply_filters( 'baloa_structure_auditor_seo_module_weights', $settings_weights );
+
+        $weighted_sum = 0.0;
+        $total_weight = 0.0;
+
         foreach ( $modules as $name => $module ) {
-            // Skip null modules (not analyzed)
-            if ( $module === null ) {
+            if ( ! $module instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult ) {
                 continue;
             }
-
-            // Skip modules with errors or skipped status
             if ( $module->skipped || $module->error !== null ) {
                 continue;
             }
 
-            // Special handling for CWV: use average of mobile and desktop if both available
-            if ( $name === 'cwvMobile' || $name === 'cwvDesktop' ) {
-                // Skip individual CWV results when both are available
-                // We'll calculate the average separately
+            if ( 'cwv_mobile' === $name || 'cwv_desktop' === $name ) {
                 continue;
             }
 
@@ -253,74 +257,26 @@ class ScoringEngine {
             $total_weight += $weight;
         }
 
-        // Calculate average of mobile and desktop CWV if both are available
-        if ( $result->cwvMobile !== null && ! $result->cwvMobile->skipped && $result->cwvMobile->error === null &&
-             $result->cwvDesktop !== null && ! $result->cwvDesktop->skipped && $result->cwvDesktop->error === null ) {
-            $cwv_avg = ( $result->cwvMobile->score + $result->cwvDesktop->score ) / 2;
+        $cwv_mobile  = $modules['cwv_mobile'] ?? null;
+        $cwv_desktop = $modules['cwv_desktop'] ?? null;
+        $cwv         = $modules['cwv'] ?? null;
+
+        if ( $cwv_mobile instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult && ! $cwv_mobile->skipped && $cwv_mobile->error === null &&
+             $cwv_desktop instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult && ! $cwv_desktop->skipped && $cwv_desktop->error === null ) {
+            $cwv_avg = ( $cwv_mobile->score + $cwv_desktop->score ) / 2;
             $weight = $weights['cwv'] ?? 1.0;
             $weighted_sum += $cwv_avg * $weight;
             $total_weight += $weight;
-        } elseif ( $result->cwv !== null && ! $result->cwv->skipped && $result->cwv->error === null ) {
-            // Fallback to single CWV result if mobile/desktop not available
+        } elseif ( $cwv instanceof \BaloaStructureAuditorSEO\Core\DTO\ModuleResult && ! $cwv->skipped && $cwv->error === null ) {
             $weight = $weights['cwv'] ?? 1.0;
-            $weighted_sum += $result->cwv->score * $weight;
+            $weighted_sum += $cwv->score * $weight;
             $total_weight += $weight;
         }
 
-        if ( $total_weight === 0.0 ) return 0;
+        if ( $total_weight === 0.0 ) {
+            return 0;
+        }
+
         return (int) round( $weighted_sum / $total_weight );
-    }
-
-    /**
-     * Calculate 4 multidimensional scores (seo, geo, ux, revenue) from all modules.
-     *
-     * @param AnalysisResult $result Complete analysis result.
-     * @return array{seo: int, geo: int, ux: int, revenue: int}
-     */
-    public static function calculate_multidimensional_scores( AnalysisResult $result ): array {
-        $dimensions = [ 'seo' => [ 'earned' => 0.0, 'total' => 0.0 ], 'geo' => [ 'earned' => 0.0, 'total' => 0.0 ], 'ux' => [ 'earned' => 0.0, 'total' => 0.0 ], 'revenue' => [ 'earned' => 0.0, 'total' => 0.0 ] ];
-        $modules = [ $result->html, $result->keyword, $result->schema, $result->readability, $result->metatags, $result->llms, $result->aeo, $result->geo, $result->cwv, $result->cwvMobile, $result->cwvDesktop, $result->links, $result->images ];
-        foreach ( $modules as $module ) {
-            if ( $module !== null && ! $module->skipped && $module->error === null ) {
-                self::accumulate_module_scores( $module->checks, $dimensions );
-            }
-        }
-        return self::finalize_multidimensional_scores( $dimensions );
-    }
-
-    private static function accumulate_module_scores( array $checks, array &$dimensions ): void {
-        foreach ( $checks as $check ) {
-            $severity = $check['severity'] ?? 'warning';
-            if ( $severity === 'info' ) {
-                continue;
-            }
-            $base_weight = match ( $severity ) {
-                'pass'    => self::WEIGHT_PASS,
-                'warning' => self::WEIGHT_WARNING,
-                'error'   => self::WEIGHT_ERROR,
-                default   => self::WEIGHT_WARNING,
-            };
-            $weights = \BaloaStructureAuditorSEO\Core\CheckCatalog::get_impact_weights( $check['id'] ?? '' );
-            foreach ( [ 'seo', 'geo', 'ux', 'revenue' ] as $dim ) {
-                $dim_weight = (float) ( $weights[ $dim ] ?? 0.0 );
-                if ( $dim_weight > 0.0 ) {
-                    $weight = (float) $base_weight * $dim_weight;
-                    $dimensions[ $dim ]['total'] += $weight;
-                    if ( $severity === 'pass' ) {
-                        $dimensions[ $dim ]['earned'] += $weight;
-                    }
-                }
-            }
-        }
-    }
-
-    private static function finalize_multidimensional_scores( array $dimensions ): array {
-        $scores = [];
-        foreach ( $dimensions as $dim => $data ) {
-            $scores[ $dim ] = $data['total'] > 0.0
-                ? (int) round( ( $data['earned'] / $data['total'] ) * 100 )
-                : 100;
-        }
-        return $scores;
     }
 }

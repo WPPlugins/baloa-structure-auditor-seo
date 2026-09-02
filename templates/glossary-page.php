@@ -52,12 +52,12 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
             </div>
             <div class="logo-text">
                 <strong>SEO</strong>
-                <span>Glossary</span>
+                <span><?php echo esc_html__( 'Glossary', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
         </div>
 
         <a class="nav-item active" href="#" data-glossary-cat="all">
-            <span class="nav-left"><span class="nav-icon">📖</span> Todos los campos</span>
+            <span class="nav-left"><span class="nav-icon">📖</span> <?php echo esc_html__( 'Todos los campos', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
         
         <div class="nav-divider"></div>
@@ -77,10 +77,10 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
         <div class="nav-divider"></div>
 
         <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-structure-auditor-seo' ) ); ?>">
-            <span class="nav-left"><span class="nav-icon">📊</span> Panel de Control</span>
+            <span class="nav-left"><span class="nav-icon">📊</span> <?php echo esc_html__( 'Panel de Control', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
         <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-settings' ) ); ?>">
-            <span class="nav-left"><span class="nav-icon">⚙️</span> Configuración</span>
+            <span class="nav-left"><span class="nav-icon">⚙️</span> <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
     </aside>
 
@@ -89,19 +89,19 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
         <!-- TOPBAR SEARCH -->
         <header class="topbar baloa-glossary-topbar">
             <div class="url-input-wrap baloa-glossary-search-wrap">
-                <input id="baloa-glossary-search" class="url-input baloa-glossary-search-input" type="text" placeholder="🔍 Buscar término, palabra clave o fuente (ej. alt, canonical, H1...)" />
+                <input id="baloa-glossary-search" class="url-input baloa-glossary-search-input" type="text" placeholder="<?php echo esc_attr__( '🔍 Buscar término, palabra clave o fuente (ej. alt, canonical, H1...)', 'baloa-structure-auditor-seo' ); ?>" />
             </div>
             <div class="topbar-meta baloa-glossary-topbar-meta">
-                <?php echo esc_html( count( $baloa_structure_auditor_seo_terms ) ); ?> campos auditados
+                <?php echo esc_html( count( $baloa_structure_auditor_seo_terms ) ); ?> <?php echo esc_html__( 'campos auditados', 'baloa-structure-auditor-seo' ); ?>
             </div>
         </header>
 
         <div class="content baloa-glossary-content">
             <!-- HEADER HERO -->
             <div class="glossary-hero baloa-glossary-hero">
-                <h1 class="baloa-glossary-hero-title">Glosario Técnico de Inspección</h1>
+                <h1 class="baloa-glossary-hero-title"><?php echo esc_html__( 'Glosario Técnico de Inspección', 'baloa-structure-auditor-seo' ); ?></h1>
                 <p class="baloa-glossary-hero-desc">
-                    Explora el significado riguroso de cada métrica y prueba que ejecuta nuestro analizador web. Consulta fuentes oficiales del sector y revisa ejemplos de maquetación correctos para mejorar tu visibilidad en buscadores y sistemas de IA.
+                    <?php echo esc_html__( 'Explora el significado riguroso de cada métrica y prueba que ejecuta nuestro analizador web. Consulta fuentes oficiales del sector y revisa ejemplos de maquetación correctos para mejorar tu visibilidad en buscadores y sistemas de IA.', 'baloa-structure-auditor-seo' ); ?>
                 </p>
             </div>
 
@@ -122,7 +122,7 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
                                 </span>
                                 <div>
                                     <h2 class="baloa-glossary-card-title"><?php echo esc_html( $term['name'] ); ?></h2>
-                                    <span class="baloa-glossary-card-id">ID: <?php echo esc_html( $id ); ?></span>
+                                    <span class="baloa-glossary-card-id"><?php echo esc_html__( 'ID:', 'baloa-structure-auditor-seo' ); ?> <?php echo esc_html( $id ); ?></span>
                                 </div>
                             </div>
                             
@@ -132,7 +132,7 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
                                 </span>
                                 <?php if ( ! empty( $term['source_name'] ) ) : ?>
                                     <a href="<?php echo esc_url( $term['source_url'] ); ?>" target="_blank" class="source-badge baloa-glossary-source-badge">
-                                        Fuente: <?php echo esc_html( $term['source_name'] ); ?> ↗
+                                        <?php echo esc_html__( 'Fuente:', 'baloa-structure-auditor-seo' ); ?> <?php echo esc_html( $term['source_name'] ); ?> ↗
                                     </a>
                                 <?php endif; ?>
                             </div>
@@ -142,7 +142,7 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
                         <div class="card-body-wrap baloa-glossary-card-body">
                             <!-- DEFINITIONS -->
                             <div class="definition-block">
-                                <h4 class="baloa-glossary-section-label">Definición y Concepto</h4>
+                                <h4 class="baloa-glossary-section-label"><?php echo esc_html__( 'Definición y Concepto', 'baloa-structure-auditor-seo' ); ?></h4>
                                 <div class="seosi-bookman-text">
                                     <strong><?php echo esc_html( $term['short_definition'] ); ?></strong>
                                     <p class="baloa-glossary-def-p"><?php echo esc_html( $term['full_definition'] ); ?></p>
@@ -150,7 +150,7 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
                             </div>
 
                             <div class="why-block baloa-glossary-why-block">
-                                <h4 class="baloa-glossary-why-label">¿Por qué es vital para SEO / IA?</h4>
+                                <h4 class="baloa-glossary-why-label"><?php echo esc_html__( '¿Por qué es vital para SEO / IA?', 'baloa-structure-auditor-seo' ); ?></h4>
                                 <p class="baloa-glossary-why-text">
                                     <?php echo esc_html( $term['why_it_matters'] ); ?>
                                 </p>
@@ -159,14 +159,14 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
                             <!-- VISUAL EXAMPLES (COLLAPSIBLE) -->
                             <div class="examples-collapsible baloa-glossary-examples-wrap">
                                 <button type="button" class="btn-toggle-examples baloa-glossary-toggle-btn">
-                                    <span>👁️ Ver Ejemplos Código (Paso vs Fallo)</span>
+                                    <span>👁️ <?php echo esc_html__( 'Ver Ejemplos Código (Paso vs Fallo)', 'baloa-structure-auditor-seo' ); ?></span>
                                 </button>
 
                                 <div class="examples-panel baloa-glossary-examples-panel">
                                     <!-- BAD EXAMPLE -->
                                     <div class="baloa-glossary-example-bad-wrap">
                                         <div class="baloa-glossary-example-bad-label">
-                                            ❌ CÓDIGO INCORRECTO / MEJORABLE
+                                            ❌ <?php echo esc_html__( 'CÓDIGO INCORRECTO / MEJORABLE', 'baloa-structure-auditor-seo' ); ?>
                                         </div>
                                         <pre class="baloa-glossary-code-bad"><?php echo esc_html( $term['example_bad'] ); ?></pre>
                                     </div>
@@ -174,7 +174,7 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
                                     <!-- GOOD EXAMPLE -->
                                     <div class="baloa-glossary-example-good-wrap">
                                         <div class="baloa-glossary-example-good-label">
-                                            ✅ ESTRUCTURA CORRECTA / OPTIMIZADA
+                                            ✅ <?php echo esc_html__( 'ESTRUCTURA CORRECTA / OPTIMIZADA', 'baloa-structure-auditor-seo' ); ?>
                                         </div>
                                         <pre class="baloa-glossary-code-good"><?php echo esc_html( $term['example_good'] ); ?></pre>
                                     </div>
@@ -188,8 +188,8 @@ $baloa_structure_auditor_seo_theme      = $baloa_structure_auditor_seo_options['
             <!-- NO RESULTS STATE -->
             <div id="glossary-no-results" class="baloa-glossary-no-results">
                 <span class="baloa-glossary-no-results-icon">🔍</span>
-                <h3 class="baloa-glossary-no-results-title">No se encontraron términos</h3>
-                <p class="baloa-glossary-no-results-desc">Prueba con otra palabra clave o selecciona otra categoría en el menú lateral.</p>
+                <h3 class="baloa-glossary-no-results-title"><?php echo esc_html__( 'No se encontraron términos', 'baloa-structure-auditor-seo' ); ?></h3>
+                <p class="baloa-glossary-no-results-desc"><?php echo esc_html__( 'Prueba con otra palabra clave o selecciona otra categoría en el menú lateral.', 'baloa-structure-auditor-seo' ); ?></p>
             </div>
         </div>
     </div>

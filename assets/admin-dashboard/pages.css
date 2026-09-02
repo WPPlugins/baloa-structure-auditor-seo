@@ -1,0 +1,583 @@
+/**
+ * SEO Structure Inspector - Page-specific Styles
+ * Glossary, Settings, Reversion pages and scope dropdown
+ */
+
+/* ═══════════════════════════════════════════════════
+   GLOSSARY PAGE
+   ═══════════════════════════════════════════════════ */
+
+.sidebar [data-glossary-cat].active {
+  background: linear-gradient(90deg, rgba(79, 142, 247, 0.15) 0%, rgba(155, 114, 232, 0.05) 100%) !important;
+  color: #fff !important;
+  border-left: 3px solid #4f8ef7 !important;
+  padding-left: 13px !important;
+}
+
+.glossary-card {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease,
+              box-shadow 0.25s ease !important;
+}
+
+.glossary-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(79, 142, 247, 0.3) !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+.baloa-bookman-text {
+  font-family: 'Bookman Old Style', 'Bookman', 'URW Bookman L', 'Georgia', serif !important;
+}
+
+.source-badge {
+  transition: background 0.2s, border-color 0.2s !important;
+}
+
+.source-badge:hover {
+  background: rgba(79, 142, 247, 0.2) !important;
+  border-color: rgba(79, 142, 247, 0.4) !important;
+}
+
+.btn-toggle-examples {
+  transition: all 0.2s ease !important;
+}
+
+.btn-toggle-examples:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.btn-toggle-examples.active {
+  background: rgba(79, 142, 247, 0.08) !important;
+  color: #4f8ef7 !important;
+}
+
+@media (max-width: 992px) {
+  .baloa-glossary-root .main { padding-left: 0; }
+}
+
+.baloa-glossary-topbar { justify-content: space-between !important; }
+.baloa-glossary-search-wrap { max-width: 500px; width: 100%; }
+.baloa-glossary-search-input { font-family: inherit !important; font-size: 14px !important; }
+
+.baloa-glossary-topbar-meta {
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  background: rgba(79, 142, 247, 0.1) !important;
+  color: var(--accent-blue) !important;
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(79, 142, 247, 0.2) !important;
+}
+
+.baloa-glossary-content {
+  padding: 24px !important;
+  overflow-y: auto !important;
+  min-height: 0 !important;
+}
+
+.baloa-glossary-hero {
+  background: linear-gradient(135deg, rgba(79,142,247,0.08) 0%, rgba(155,114,232,0.08) 100%) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 24px !important;
+  margin-bottom: 24px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
+}
+
+.baloa-glossary-hero-title {
+  font-family: var(--font-main) !important;
+  font-size: 28px !important;
+  margin: 0 0 8px 0 !important;
+  background: linear-gradient(90deg, var(--text-primary), var(--text-secondary)) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.baloa-glossary-hero-desc {
+  font-family: 'Bookman Old Style', 'Bookman', 'Georgia', serif !important;
+  font-size: 15px !important;
+  color: var(--text-secondary) !important;
+  margin: 0 !important;
+  line-height: 1.5 !important;
+  max-width: 800px !important;
+}
+
+.baloa-glossary-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 20px !important;
+}
+
+.baloa-glossary-card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  padding: 20px !important;
+  transition: all 0.25s ease !important;
+}
+
+.baloa-glossary-card-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 16px !important;
+}
+
+.baloa-glossary-card-head-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.baloa-glossary-card-head-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.baloa-glossary-card-icon {
+  font-size: 20px !important;
+  background: var(--bg-secondary) !important;
+  width: 36px !important;
+  height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--border) !important;
+}
+
+.baloa-glossary-card-title {
+  font-family: var(--font-main) !important;
+  font-size: 18px !important;
+  margin: 0 !important;
+  color: var(--text-primary) !important;
+}
+
+.baloa-glossary-card-id {
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  color: var(--text-muted) !important;
+  text-transform: uppercase !important;
+}
+
+.baloa-glossary-cat-badge {
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  background: var(--bg-secondary) !important;
+  color: var(--text-secondary) !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--border) !important;
+}
+
+.baloa-glossary-source-badge {
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  background: rgba(79, 142, 247, 0.1) !important;
+  color: var(--accent-blue) !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  text-decoration: none !important;
+  border: 1px solid rgba(79, 142, 247, 0.15) !important;
+}
+
+.baloa-glossary-card-body {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 16px !important;
+}
+
+.baloa-glossary-section-label {
+  font-family: var(--font-main) !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  color: var(--text-muted) !important;
+  margin: 0 0 6px 0 !important;
+  letter-spacing: 0.05em !important;
+}
+
+.baloa-glossary-def-p {
+  margin: 8px 0 0 0 !important;
+  color: var(--text-secondary) !important;
+}
+
+.baloa-glossary-why-block {
+  background: var(--bg-secondary) !important;
+  padding: 12px 16px !important;
+  border-left: 3px solid var(--accent-purple) !important;
+  border-radius: 4px !important;
+}
+
+.baloa-glossary-why-label {
+  font-family: var(--font-main) !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  color: var(--accent-purple) !important;
+  margin: 0 0 6px 0 !important;
+  letter-spacing: 0.05em !important;
+}
+
+.baloa-glossary-why-text {
+  font-family: 'Bookman Old Style', 'Bookman', 'URW Bookman L', 'Georgia', serif !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  color: var(--text-secondary) !important;
+  margin: 0 !important;
+}
+
+.baloa-glossary-examples-wrap { margin-top: 8px !important; }
+
+.baloa-glossary-toggle-btn {
+  background: transparent !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  padding: 6px 12px !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.baloa-glossary-examples-panel {
+  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.baloa-glossary-example-bad-wrap {
+  background: rgba(239, 68, 68, 0.03) !important;
+  border: 1px solid rgba(239, 68, 68, 0.15) !important;
+  border-radius: 6px !important;
+  padding: 12px 14px !important;
+}
+
+.baloa-glossary-example-bad-label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  color: var(--red) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  font-weight: bold !important;
+  margin-bottom: 8px !important;
+}
+
+.baloa-glossary-code-bad {
+  margin: 0 !important;
+  background: #0c0d14 !important;
+  border-radius: 4px !important;
+  padding: 10px !important;
+  overflow-x: auto !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11.5px !important;
+  color: #f87171 !important;
+  max-height: 150px !important;
+  line-height: 1.4 !important;
+}
+
+.baloa-glossary-example-good-wrap {
+  background: rgba(34, 197, 94, 0.03) !important;
+  border: 1px solid rgba(34, 197, 94, 0.15) !important;
+  border-radius: 6px !important;
+  padding: 12px 14px !important;
+}
+
+.baloa-glossary-example-good-label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  color: var(--green) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  font-weight: bold !important;
+  margin-bottom: 8px !important;
+}
+
+.baloa-glossary-code-good {
+  margin: 0 !important;
+  background: #0c0d14 !important;
+  border-radius: 4px !important;
+  padding: 10px !important;
+  overflow-x: auto !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11.5px !important;
+  color: #4ade80 !important;
+  max-height: 150px !important;
+  line-height: 1.4 !important;
+}
+
+.baloa-glossary-no-results {
+  display: none;
+  text-align: center !important;
+  color: var(--text-muted) !important;
+  padding: 60px 40px !important;
+  background: var(--bg-card) !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--border) !important;
+  margin-top: 20px !important;
+}
+
+.baloa-glossary-no-results-icon { font-size: 32px !important; }
+
+.baloa-glossary-no-results-title {
+  font-family: var(--font-main) !important;
+  font-size: 18px !important;
+  margin: 12px 0 6px 0 !important;
+  color: var(--text-primary) !important;
+}
+
+.baloa-glossary-no-results-desc { margin: 0 !important; font-size: 13px !important; }
+
+/* ═══════════════════════════════════════════════════
+   SETTINGS PAGE
+   ═══════════════════════════════════════════════════ */
+
+.baloa-settings-form-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-top: 0;
+  border-top-left-radius: 0;
+}
+
+.baloa-settings-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 0;
+  padding: 0 4px;
+}
+
+.baloa-tab-btn {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  color: var(--text-secondary);
+  padding: 10px 20px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: all 0.15s ease;
+  position: relative;
+  top: 1px;
+}
+
+.baloa-tab-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.baloa-tab-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border);
+  border-bottom-color: var(--bg-card);
+  font-weight: 600;
+}
+
+.baloa-tab-content {
+  display: none;
+}
+
+.baloa-settings-form { font-family: var(--font-main); }
+
+.baloa-settings-form h2 {
+  font-family: var(--font-main);
+  font-size: 16px;
+  font-weight: 700;
+  margin: 24px 0 12px 0;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.baloa-settings-form h2:first-of-type { margin-top: 0; }
+
+.baloa-settings-form p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.baloa-settings-form-card .form-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+}
+
+.baloa-settings-form-card .form-table th {
+  width: 250px;
+  padding: 16px 10px 16px 0;
+  vertical-align: top;
+  text-align: left;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.baloa-settings-form-card .form-table td {
+  padding: 12px 0;
+  vertical-align: middle;
+}
+
+.baloa-settings-form-card input[type="text"],
+.baloa-settings-form-card input[type="number"],
+.baloa-settings-form-card input[type="email"],
+.baloa-settings-form-card select {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  outline: none;
+  transition: all 0.2s ease;
+  min-height: 38px;
+}
+
+.baloa-settings-form-card input[type="text"]:focus,
+.baloa-settings-form-card input[type="number"]:focus,
+.baloa-settings-form-card input[type="email"]:focus,
+.baloa-settings-form-card select:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+.baloa-settings-form-card input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  border-radius: 4px;
+  cursor: pointer;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+  vertical-align: middle;
+  transition: all 0.15s ease;
+}
+
+.baloa-settings-form-card input[type="checkbox"]:checked {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.baloa-settings-form-card input[type="checkbox"]:checked::before {
+  content: '✓';
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.baloa-settings-form-card .description {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted) !important;
+  line-height: 1.4;
+}
+
+.baloa-settings-form-card .description code {
+  font-family: var(--font-mono);
+  background: var(--bg-secondary);
+  color: var(--accent-purple-bright);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+/* ═══════════════════════════════════════════════════
+   SCOPE DROPDOWN (shared across pages)
+   ═══════════════════════════════════════════════════ */
+
+.baloa-scope-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.scope-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-right: none;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius) 0 0 var(--radius);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s;
+  white-space: nowrap;
+}
+
+.scope-dropdown-trigger:hover { background: var(--bg-card); }
+
+.scope-dropdown-trigger:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  z-index: 10;
+}
+
+.url-input-wrap .url-input {
+  border-radius: 0 var(--radius) var(--radius) 0 !important;
+  border-left: 1px solid var(--border) !important;
+  flex: 1;
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.scope-dropdown-menu {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  width: 280px;
+  z-index: 999;
+  display: none;
+  padding: 6px;
+  animation: baloa-slide-down 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scope-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  color: var(--text-secondary);
+}
+
+/* ═══════════════════════════════════════════════════
+   KEYFRAMES
+   ═══════════════════════════════════════════════════ */
+
+@keyframes baloa-slide-down {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

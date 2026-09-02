@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * BaloaStructureAuditorSEO\Admin\Settings
  * Plugin settings management using WordPress Settings API.
@@ -29,206 +31,95 @@ class Settings {
 	 * Registers the options, sections, and fields for the plugin settings.
 	 */
 	public static function register_settings(): void {
-		register_setting(
-			self::OPTION_GROUP,
-			self::OPTION_NAME,
-			[
-				'sanitize_callback' => [ __CLASS__, 'sanitize_options' ],
-				'default'           => self::get_defaults(),
-			]
-		);
+		$is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium();
 
-		register_setting(
-			self::OPTION_GROUP,
-			'baloa_structure_auditor_seo_license_key',
-			[
+		self::register_core_settings( $is_premium );
+		self::register_sections( $is_premium );
+		self::register_fields( $is_premium );
+	}
+
+	private static function register_core_settings( bool $is_premium ): void {
+		register_setting( self::OPTION_GROUP, self::OPTION_NAME, [
+			'sanitize_callback' => [ __CLASS__, 'sanitize_options' ],
+			'default'           => self::get_defaults(),
+		] );
+
+		if ( $is_premium ) {
+			register_setting( self::OPTION_GROUP, 'baloa_structure_auditor_seo_license_key', [
 				'sanitize_callback' => 'sanitize_text_field',
 				'default'           => '',
-			]
-		);
-
-		register_setting(
-			self::OPTION_GROUP,
-			'baloa_structure_auditor_seo_ai_crawler_options',
-			[
+			] );
+			register_setting( self::OPTION_GROUP, 'baloa_structure_auditor_seo_ai_crawler_options', [
 				'sanitize_callback' => [ __CLASS__, 'sanitize_ai_crawler_options' ],
 				'default'           => [],
-			]
-		);
+			] );
+		}
+	}
 
-		// Sections
-		add_settings_section(
-			'baloa_structure_auditor_seo_section_license',
-			__( 'Licencia de Producto', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_section_license' ],
-			'baloa-settings'
-		);
+	private static function register_sections( bool $is_premium ): void {
+		if ( $is_premium ) {
+			add_settings_section( 'baloa_structure_auditor_seo_section_license', __( 'Licencia de Producto', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_license' ], 'baloa-settings' );
+		}
+		add_settings_section( 'baloa_structure_auditor_seo_section_api', __( 'Configuración de API', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_api' ], 'baloa-settings' );
+		add_settings_section( 'baloa_structure_auditor_seo_section_analysis', __( 'Opciones de Análisis', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_analysis' ], 'baloa-settings' );
+		add_settings_section( 'baloa_structure_auditor_seo_section_ui', __( 'Aspecto e Interfaz', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_section_ui' ], 'baloa-settings' );
+	}
 
-		add_settings_section(
-			'baloa_structure_auditor_seo_section_api',
-			__( 'Configuración de API', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_section_api' ],
-			'baloa-settings'
-		);
+	private static function register_fields( bool $is_premium ): void {
+		self::register_license_fields( $is_premium );
+		self::register_api_fields( $is_premium );
+		self::register_analysis_fields( $is_premium );
+		self::register_ui_fields();
+	}
 
-		add_settings_section(
-			'baloa_structure_auditor_seo_section_analysis',
-			__( 'Opciones de Análisis', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_section_analysis' ],
-			'baloa-settings'
-		);
+	private static function register_license_fields( bool $is_premium ): void {
+		if ( ! $is_premium ) {
+			return;
+		}
+		add_settings_field( 'baloa_structure_auditor_seo_license_key_field', __( 'Clave de Licencia PRO', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_field_license_key' ], 'baloa-settings', 'baloa_structure_auditor_seo_section_license' );
+	}
 
-		add_settings_section(
-			'baloa_structure_auditor_seo_section_ui',
-			__( 'Aspecto e Interfaz', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_section_ui' ],
-			'baloa-settings'
-		);
+	private static function register_api_fields( bool $is_premium ): void {
+		add_settings_field( 'baloa_structure_auditor_seo_pagespeed_api_key', __( 'Google PageSpeed API Key', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_field_pagespeed_key' ], 'baloa-settings', 'baloa_structure_auditor_seo_section_api' );
 
-		// Fields
-		add_settings_field(
-			'baloa_structure_auditor_seo_license_key_field',
-			__( 'Clave de Licencia PRO', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_license_key' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_license'
-		);
+		if ( ! $is_premium ) {
+			return;
+		}
+		$ai_fields = [
+			'baloa_structure_auditor_seo_openai_api_key'  => [ __( 'OpenAI API Key (GPT-4o)', 'baloa-structure-auditor-seo' ), 'render_field_openai_key' ],
+			'baloa_structure_auditor_seo_gemini_api_key'  => [ __( 'Google Gemini API Key (1.5 Pro)', 'baloa-structure-auditor-seo' ), 'render_field_gemini_key' ],
+			'baloa_structure_auditor_seo_claude_api_key'  => [ __( 'Anthropic Claude API Key (3.5 Sonnet)', 'baloa-structure-auditor-seo' ), 'render_field_claude_key' ],
+			'baloa_structure_auditor_seo_ai_provider'     => [ __( 'Motor de IA Predeterminado', 'baloa-structure-auditor-seo' ), 'render_field_ai_provider' ],
+		];
+		foreach ( $ai_fields as $id => [ $label, $method ] ) {
+			add_settings_field( $id, $label, [ SettingsPresenter::class, $method ], 'baloa-settings', 'baloa_structure_auditor_seo_section_api' );
+		}
+	}
 
-		add_settings_field(
-			'baloa_structure_auditor_seo_pagespeed_api_key',
-			__( 'Google PageSpeed API Key', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_pagespeed_key' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_api'
-		);
+	private static function register_analysis_fields( bool $is_premium ): void {
+		add_settings_field( 'baloa_structure_auditor_seo_enable_cwv', __( 'Habilitar Core Web Vitals', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_field_enable_cwv' ], 'baloa-settings', 'baloa_structure_auditor_seo_section_analysis' );
+		add_settings_field( 'baloa_structure_auditor_seo_timeout', __( 'Timeout de solicitud (segundos)', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_field_timeout' ], 'baloa-settings', 'baloa_structure_auditor_seo_section_analysis' );
 
-		add_settings_field(
-			'baloa_structure_auditor_seo_ai_provider',
-			__( 'Motor de IA Predeterminado', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_ai_provider' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_api'
-		);
+		if ( ! $is_premium ) {
+			return;
+		}
+		$premium_fields = [
+			'baloa_structure_auditor_seo_enable_structural_fixes'      => [ __( 'Habilitar Correcciones Estructurales', 'baloa-structure-auditor-seo' ), 'render_field_enable_structural_fixes' ],
+			'baloa_structure_auditor_seo_structural_fixes_strategy'    => [ __( 'Estrategia de Corrección', 'baloa-structure-auditor-seo' ), 'render_field_structural_fixes_strategy' ],
+			'baloa_structure_auditor_seo_structural_header_selectors'  => [ __( 'Selectores de Cabecera (Header)', 'baloa-structure-auditor-seo' ), 'render_field_structural_header_selectors' ],
+			'baloa_structure_auditor_seo_structural_main_selectors'    => [ __( 'Selectores de Contenido Principal (Main)', 'baloa-structure-auditor-seo' ), 'render_field_structural_main_selectors' ],
+			'baloa_structure_auditor_seo_structural_footer_selectors'  => [ __( 'Selectores de Pie de Página (Footer)', 'baloa-structure-auditor-seo' ), 'render_field_structural_footer_selectors' ],
+			'baloa_structure_auditor_seo_faq_page'                     => [ __( 'Página de FAQ (FAQPage Schema)', 'baloa-structure-auditor-seo' ), 'render_field_faq_page' ],
+			'baloa_structure_auditor_seo_enable_telemetry'             => [ __( 'Habilitar Telemetría RUM', 'baloa-structure-auditor-seo' ), 'render_field_enable_telemetry' ],
+			'baloa_structure_auditor_seo_ai_crawler_control'           => [ __( 'Control de Rastreadores de IA', 'baloa-structure-auditor-seo' ), 'render_field_ai_crawler_control' ],
+		];
+		foreach ( $premium_fields as $id => [ $label, $method ] ) {
+			add_settings_field( $id, $label, [ SettingsPresenter::class, $method ], 'baloa-settings', 'baloa_structure_auditor_seo_section_analysis' );
+		}
+	}
 
-		add_settings_field(
-			'baloa_structure_auditor_seo_ai_api_key',
-			__( 'Clave de API de IA (API Key)', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_ai_api_key' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_api'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_enable_cwv',
-			__( 'Habilitar Core Web Vitals', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_enable_cwv' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_timeout',
-			__( 'Timeout de solicitud (segundos)', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_timeout' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_enable_structural_fixes',
-			__( 'Habilitar Correcciones Estructurales', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_enable_structural_fixes' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_self_healing_mode',
-			__( 'Habilitar Modo Autocuración', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_self_healing_mode' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_structural_fixes_strategy',
-			__( 'Estrategia de Corrección', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_structural_fixes_strategy' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_structural_header_selectors',
-			__( 'Selectores de Cabecera (Header)', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_structural_header_selectors' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_structural_main_selectors',
-			__( 'Selectores de Contenido Principal (Main)', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_structural_main_selectors' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_structural_footer_selectors',
-			__( 'Selectores de Pie de Página (Footer)', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_structural_footer_selectors' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_faq_page',
-			__( 'Página de FAQ (FAQPage Schema)', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_faq_page' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_enable_auto_faq_schema',
-			__( 'Esquema FAQ Automático', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_enable_auto_faq_schema' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_enable_heading_hierarchy_fixes',
-			__( 'Corregir Jerarquía de Encabezados', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_enable_heading_hierarchy_fixes' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_enable_telemetry',
-			__( 'Habilitar Telemetría RUM', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_enable_telemetry' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_ai_crawler_control',
-			__( 'Control de Rastreadores de IA', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_ai_crawler_control' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_analysis'
-		);
-
-		add_settings_field(
-			'baloa_structure_auditor_seo_ui_theme',
-			__( 'Tema de la Interfaz', 'baloa-structure-auditor-seo' ),
-			[ SettingsPresenter::class, 'render_field_ui_theme' ],
-			'baloa-settings',
-			'baloa_structure_auditor_seo_section_ui'
-		);
+	private static function register_ui_fields(): void {
+		add_settings_field( 'baloa_structure_auditor_seo_ui_theme', __( 'Tema de la Interfaz', 'baloa-structure-auditor-seo' ), [ SettingsPresenter::class, 'render_field_ui_theme' ], 'baloa-settings', 'baloa_structure_auditor_seo_section_ui' );
 	}
 
 	/**
@@ -263,9 +154,6 @@ class Settings {
 		$sanitized['timeout']                   = max( 5, min( 60, $sanitized['timeout'] ) );
 
 		$sanitized['enable_telemetry']          = isset( $input['enable_telemetry'] ) ? (bool) $input['enable_telemetry'] : false;
-		$sanitized['self_healing_mode']         = isset( $input['self_healing_mode'] ) ? (bool) $input['self_healing_mode'] : false;
-		$sanitized['enable_auto_faq_schema']    = isset( $input['enable_auto_faq_schema'] ) ? (bool) $input['enable_auto_faq_schema'] : false;
-		$sanitized['enable_heading_hierarchy_fixes'] = isset( $input['enable_heading_hierarchy_fixes'] ) ? (bool) $input['enable_heading_hierarchy_fixes'] : false;
 		$sanitized['enable_structural_fixes']   = isset( $input['enable_structural_fixes'] ) ? (bool) $input['enable_structural_fixes'] : false;
 		$sanitized['structural_fixes_strategy'] = sanitize_text_field( $input['structural_fixes_strategy'] ?? $defaults['structural_fixes_strategy'] );
 		if ( ! in_array( $sanitized['structural_fixes_strategy'], [ 'wrap', 'replace' ], true ) ) {
@@ -284,7 +172,6 @@ class Settings {
 		$sanitized['openai_api_key'] = sanitize_text_field( $input['openai_api_key'] ?? '' );
 		$sanitized['gemini_api_key'] = sanitize_text_field( $input['gemini_api_key'] ?? '' );
 		$sanitized['claude_api_key'] = sanitize_text_field( $input['claude_api_key'] ?? '' );
-		$sanitized['ai_api_key']     = sanitize_text_field( $input['ai_api_key'] ?? '' );
 
 		$sanitized['ai_provider'] = sanitize_text_field( $input['ai_provider'] ?? 'default' );
 		if ( ! in_array( $sanitized['ai_provider'], [ 'default', 'openai', 'gemini', 'claude' ], true ) ) {
@@ -331,9 +218,6 @@ class Settings {
 			'schedule_alert_threshold'    => 10,
 			'timeout'                     => 20,
 			'enable_telemetry'            => false,
-			'self_healing_mode'           => false,
-			'enable_auto_faq_schema'      => false,
-			'enable_heading_hierarchy_fixes' => false,
 			'enable_structural_fixes'     => false,
 			'structural_fixes_strategy'   => 'wrap',
 			'structural_header_selectors' => 'masthead, site-header, header-wrap',
@@ -344,11 +228,10 @@ class Settings {
 			'openai_api_key'              => '',
 			'gemini_api_key'              => '',
 			'claude_api_key'              => '',
-			'ai_api_key'                  => '',
 			'ai_provider'                 => 'default',
 			'module_weights'              => [
 				'html'        => 1.0,
-				'keyword'     => 1.0,
+				'eeat'        => 1.0,
 				'schema'      => 1.2,
 				'readability' => 0.8,
 				'metatags'    => 1.0,

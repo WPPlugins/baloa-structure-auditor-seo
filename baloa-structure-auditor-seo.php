@@ -4,7 +4,7 @@
  * Plugin URI:        https://www.tecnicoelho.com
  * Description:       Advanced SEO analysis with HTML structure, schema validation,
  *                    AEO/GEO optimization, Core Web Vitals, and AI visibility checks.
- * Version:           2.2.2
+ * Version:           2.5.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Brian Baloa (TecniCoelho)
@@ -15,10 +15,12 @@
  * Domain Path:       /languages
  */
 
+declare(strict_types=1);
+
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-// ── Constants ──────────────────────────────────────────────────────────
-define( 'BALOA_STRUCTURE_AUDITOR_SEO_VERSION',   '2.2.2' );
+// â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+define( 'BALOA_STRUCTURE_AUDITOR_SEO_VERSION',   '2.5.0' );
 define( 'BALOA_STRUCTURE_AUDITOR_SEO_DIR',       plugin_dir_path( __FILE__ ) );
 define( 'BALOA_STRUCTURE_AUDITOR_SEO_URL',       plugin_dir_url( __FILE__ ) );
 define( 'BALOA_STRUCTURE_AUDITOR_SEO_MIN_WP',    '6.0' );
@@ -27,16 +29,9 @@ define( 'BALOA_STRUCTURE_AUDITOR_SEO_CRON_HOOK', 'baloa_structure_auditor_seo_ru
 
 // ── Autoload ──────────────────────────────────────────────────────────
 spl_autoload_register( function ( $class ) {
-    $class = ltrim( $class, '\\' );
-    if ( strpos( $class, 'BaloaStructureAuditorSEO\\' ) === 0 ) {
-        // Ignorar sub-namespace PRO en el cargador base para evitar alertas falsas en debug.log
-        if ( strpos( $class, 'BaloaStructureAuditorSEO\\Pro\\' ) === 0 ) {
-            return;
-        }
+    if ( str_starts_with( $class, 'BaloaStructureAuditorSEO\\' ) ) {
         $relative_class = substr( $class, strlen( 'BaloaStructureAuditorSEO\\' ) );
-        $file = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'src/' . $relative_class . '.php';
-        $file = str_replace( '\\', '/', $file );
-        error_log( "BSA Autoload class: " . $class . " | Constructed file: " . $file . " | Exists: " . (file_exists($file) ? 'yes' : 'no') );
+        $file = BALOA_STRUCTURE_AUDITOR_SEO_DIR . 'src/' . str_replace( '\\', '/', $relative_class ) . '.php';
         if ( file_exists( $file ) ) {
             require_once $file;
         }

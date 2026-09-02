@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+jQuery(document).ready(function($) {
     var nonce = BALOA.nonce;
     var strings = BALOA.reversion || {
         scanning_fixes: 'Escaneando cambios activos...',
@@ -18,49 +18,29 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function loadFixes() {
-        const tableBodyFixes = document.getElementById('table-body-fixes');
-        if (tableBodyFixes) {
-            tableBodyFixes.innerHTML = '<tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">🔄 ' + strings.scanning_fixes + '</td></tr>';
-        }
+        $('#table-body-fixes').html('<tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">🔄 ' + strings.scanning_fixes + '</td></tr>');
         
-        const params = new URLSearchParams();
-        params.append('action', 'baloa_structure_auditor_seo_get_applied_fixes');
-        params.append('nonce', nonce);
-
-        fetch(window.ajaxurl || ajaxurl, {
-            method: 'POST',
-            body: params,
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        })
-        .then(r => r.json())
-        .then(res => {
+        $.post(ajaxurl, {
+            action: 'baloa_structure_auditor_seo_get_applied_fixes',
+            nonce: nonce
+        }, function(res) {
             if (res.success) {
                 var summary = res.data.summary;
                 var details = res.data.details;
 
                 // Update Overview counters
-                const statPosts = document.getElementById('stat-posts');
-                if (statPosts) statPosts.textContent = summary.posts_modified;
+                $('#stat-posts').text(summary.posts_modified);
+                $('#stat-urls').text(summary.url_overrides);
                 
-                const statUrls = document.getElementById('stat-urls');
-                if (statUrls) statUrls.textContent = summary.url_overrides;
-                
-                const statStructural = document.getElementById('stat-structural');
-                if (statStructural) {
-                    if (summary.structural_active) {
-                        statStructural.textContent = strings.structural_active;
-                        statStructural.style.color = 'var(--accent-green)';
-                    } else {
-                        statStructural.textContent = strings.structural_inactive;
-                        statStructural.style.color = 'var(--text-muted)';
-                    }
+                if (summary.structural_active) {
+                    $('#stat-structural').text(strings.structural_active).css('color', 'var(--accent-green)');
+                } else {
+                    $('#stat-structural').text(strings.structural_inactive).css('color', 'var(--text-muted)');
                 }
 
                 // Render detail table content
                 if (details.length === 0) {
-                    if (tableBodyFixes) {
-                        tableBodyFixes.innerHTML = '<tr><td colspan="4" style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px;">🎉 ' + strings.no_fixes + '</td></tr>';
-                    }
+                    $('#table-body-fixes').html('<tr><td colspan="4" style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px;">🎉 ' + strings.no_fixes + '</td></tr>');
                     return;
                 }
 
@@ -85,146 +65,106 @@ document.addEventListener('DOMContentLoaded', () => {
                     html += '</tr>';
                 });
 
-                if (tableBodyFixes) tableBodyFixes.innerHTML = html;
+                $('#table-body-fixes').html(html);
             } else {
-                if (tableBodyFixes) {
-                    tableBodyFixes.innerHTML = '<tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--accent-red); font-size: 13px;">❌ ' + res.data.message + '</td></tr>';
-                }
+                $('#table-body-fixes').html('<tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--accent-red); font-size: 13px;">❌ ' + res.data.message + '</td></tr>');
             }
-        })
-        .catch(() => {
-            if (tableBodyFixes) {
-                tableBodyFixes.innerHTML = '<tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--accent-red); font-size: 13px;">❌ ' + strings.communication_error + '</td></tr>';
-            }
+        }).fail(function() {
+            $('#table-body-fixes').html('<tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--accent-red); font-size: 13px;">❌ ' + strings.communication_error + '</td></tr>');
         });
     }
 
     // Load initial data list
     loadFixes();
 
-    const refreshBtn = document.getElementById('btn-refresh');
-    if (refreshBtn) {
-        refreshBtn.addEventListener('click', function() {
-            loadFixes();
-        });
-    }
+    $('#btn-refresh').on('click', function() {
+        loadFixes();
+    });
 
     // Revert single page/URL optimization
-    document.addEventListener('click', function(e) {
-        const revertBtn = e.target.closest('.btn-revert');
-        if (!revertBtn) return;
+    $(document).on('click', '.btn-revert', function(e) {
         e.preventDefault();
-
-        var type = revertBtn.getAttribute('data-type');
-        var target = revertBtn.getAttribute('data-target');
-        var postid = revertBtn.getAttribute('data-postid');
+        var $btn = $(this);
+        var type = $btn.data('type');
+        var target = $btn.data('target');
+        var postid = $btn.data('postid');
 
         if (!confirm(strings.confirm_single_revert + target + '"?')) {
             return;
         }
 
-        revertBtn.textContent = strings.deleting;
-        revertBtn.disabled = true;
+        $btn.text(strings.deleting).prop('disabled', true);
 
-        const params = new URLSearchParams();
-        params.append('action', 'baloa_structure_auditor_seo_revert_single_fix');
-        params.append('type', type);
-        params.append('target', target);
-        params.append('post_id', postid);
-        params.append('nonce', nonce);
-
-        fetch(window.ajaxurl || ajaxurl, {
-            method: 'POST',
-            body: params,
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        })
-        .then(r => r.json())
-        .then(res => {
+        $.post(ajaxurl, {
+            action: 'baloa_structure_auditor_seo_revert_single_fix',
+            type: type,
+            target: target,
+            post_id: postid,
+            nonce: nonce
+        }, function(res) {
             if (res.success) {
                 loadFixes();
             } else {
                 alert('Error: ' + res.data.message);
-                revertBtn.textContent = strings.undo;
-                revertBtn.disabled = false;
+                $btn.text(strings.undo).prop('disabled', false);
             }
-        })
-        .catch(() => {
+        }).fail(function() {
             alert(strings.connection_error);
-            revertBtn.textContent = strings.undo;
-            revertBtn.disabled = false;
+            $btn.text(strings.undo).prop('disabled', false);
         });
     });
 
     // Enable/Disable bulk purge button based on confirm code text match
-    const confirmPurgeInput = document.getElementById('input-confirm-purge');
-    const purgeAllBtn = document.getElementById('btn-purge-all');
-
-    if (confirmPurgeInput && purgeAllBtn) {
-        confirmPurgeInput.addEventListener('input', function() {
-            var val = confirmPurgeInput.value.trim().toLowerCase();
-            if (val === 'purgar') {
-                purgeAllBtn.disabled = false;
-                purgeAllBtn.style.cursor = 'pointer';
-                purgeAllBtn.style.opacity = '1';
-            } else {
-                purgeAllBtn.disabled = true;
-                purgeAllBtn.style.cursor = 'not-allowed';
-                purgeAllBtn.style.opacity = '0.4';
-            }
-        });
-    }
+    $('#input-confirm-purge').on('input', function() {
+        var val = $(this).val().trim().toLowerCase();
+        if (val === 'purgar') {
+            $('#btn-purge-all').prop('disabled', false).css({
+                'cursor': 'pointer',
+                'opacity': '1'
+            });
+        } else {
+            $('#btn-purge-all').prop('disabled', true).css({
+                'cursor': 'not-allowed',
+                'opacity': '0.4'
+            });
+        }
+    });
 
     // Execute Bulk Reset / Recovery operation
-    if (purgeAllBtn) {
-        purgeAllBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            const confirmPurgeInput = document.getElementById('input-confirm-purge');
-            var confirmText = confirmPurgeInput ? confirmPurgeInput.value.trim() : '';
-            const checkPurgeHistory = document.getElementById('check-purge-history');
-            var purgeHistory = checkPurgeHistory ? checkPurgeHistory.checked : false;
+    $('#btn-purge-all').on('click', function(e) {
+        e.preventDefault();
+        var confirmText = $('#input-confirm-purge').val().trim();
+        var purgeHistory = $('#check-purge-history').is(':checked');
 
-            if (confirmText.toLowerCase() !== 'purgar') {
-                return;
+        if (confirmText.toLowerCase() !== 'purgar') {
+            return;
+        }
+
+        if (!confirm(strings.confirm_bulk_purge)) {
+            return;
+        }
+
+        var $btn = $(this);
+        $btn.text(strings.purging_db).prop('disabled', true);
+
+        $.post(ajaxurl, {
+            action: 'baloa_structure_auditor_seo_revert_all_fixes',
+            confirm_code: confirmText,
+            purge_history: purgeHistory,
+            nonce: nonce
+        }, function(res) {
+            if (res.success) {
+                alert(res.data.message);
+                $('#input-confirm-purge').val('');
+                $btn.text(strings.purge_all_btn).prop('disabled', true).css('opacity', '0.5');
+                loadFixes();
+            } else {
+                alert('Error: ' + res.data.message);
+                $btn.text(strings.purge_all_btn).prop('disabled', false);
             }
-
-            if (!confirm(strings.confirm_bulk_purge)) {
-                return;
-            }
-
-            purgeAllBtn.textContent = strings.purging_db;
-            purgeAllBtn.disabled = true;
-
-            const params = new URLSearchParams();
-            params.append('action', 'baloa_structure_auditor_seo_revert_all_fixes');
-            params.append('confirm_code', confirmText);
-            params.append('purge_history', purgeHistory ? 'true' : 'false');
-            params.append('nonce', nonce);
-
-            fetch(window.ajaxurl || ajaxurl, {
-                method: 'POST',
-                body: params,
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-            })
-            .then(r => r.json())
-            .then(res => {
-                if (res.success) {
-                    alert(res.data.message);
-                    if (confirmPurgeInput) confirmPurgeInput.value = '';
-                    purgeAllBtn.textContent = strings.purge_all_btn;
-                    purgeAllBtn.disabled = true;
-                    purgeAllBtn.style.opacity = '0.5';
-                    loadFixes();
-                } else {
-                    alert('Error: ' + res.data.message);
-                    purgeAllBtn.textContent = strings.purge_all_btn;
-                    purgeAllBtn.disabled = false;
-                }
-            })
-            .catch(() => {
-                alert(strings.connection_error);
-                purgeAllBtn.textContent = strings.purge_all_btn;
-                purgeAllBtn.disabled = false;
-            });
+        }).fail(function() {
+            alert(strings.connection_error);
+            $btn.text(strings.purge_all_btn).prop('disabled', false);
         });
-    }
+    });
 });
