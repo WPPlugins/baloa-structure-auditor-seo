@@ -144,6 +144,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
               <div class="baloa-fix-title-wrap">
                 <h2 class="baloa-fix-title" id="baloa-fix-header-title">${title}</h2>
                 <span class="baloa-fix-badge ${sevKey}">${sevLabel}</span>
+                ${check.is_expert ? '<span class="baloa-fix-badge expert" style="background: rgba(139, 92, 246, 0.2); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.4); font-weight: 600;">Fix Experto</span>' : ''}
               </div>
               <div class="baloa-fix-meta">
                 <span class="baloa-fix-meta-tag">${modName}</span>
@@ -269,9 +270,45 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const sparklesIcon = getIcon('sparkles', 14);
     const arrowRightIcon = getIcon('arrow-right', 14);
 
+    const isExpert = !!(info.is_expert || check.is_expert);
+    const requiresDisclaimer = !!(info.requires_disclaimer || check.requires_disclaimer || isExpert);
+    const isResolved = !!(info.is_resolved || check.is_resolved);
+
+    // Update header badge if expert
+    if (isExpert) {
+      const titleWrap = document.querySelector('.baloa-fix-title-wrap');
+      if (titleWrap && !titleWrap.querySelector('.baloa-fix-badge.expert')) {
+        const expBadge = document.createElement('span');
+        expBadge.className = 'baloa-fix-badge expert';
+        expBadge.style.cssText = 'background: rgba(139, 92, 246, 0.2); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.4); font-weight: 600;';
+        expBadge.textContent = 'Fix Experto';
+        titleWrap.appendChild(expBadge);
+      }
+    }
+
     const checkUrl = admin.resolutionState.url || (typeof BALOA !== 'undefined' ? BALOA.home_url : window.location.origin);
     const whyText = admin.escHtml(check.why || info.description || 'Optimizar este elemento mejora la relevancia para motores de búsqueda y la comprensión para asistentes de IA.');
     const issueSummary = admin.escHtml(check.recommendation || check.why || info.description || 'Se detectó una discrepancia en la estructura SEO.');
+
+    // Build Resolved Banner if already active
+    let resolvedBannerHtml = '';
+    if (isResolved) {
+      const rotateIcon = getIcon('rotate-ccw', 13);
+      resolvedBannerHtml = `
+        <div class="baloa-fix-resolved-banner" style="margin-bottom: 16px; padding: 12px 16px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--green); font-size: 18px; font-weight: 700;">✓</span>
+            <div>
+              <strong style="color: var(--green); font-size: 13px; display: block;">Solución ya aplicada en tu sitio</strong>
+              <span style="font-size: 12px; color: var(--text-secondary);">Esta optimización se encuentra activa y funcionando.</span>
+            </div>
+          </div>
+          <button type="button" class="baloa-btn-fix-secondary btn-revert-autofix" data-id="${admin.escHtml(check.id)}" data-module="${admin.escHtml(check.module)}" data-url="${admin.escHtml(checkUrl)}" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); font-size: 12px; font-weight: 600; padding: 6px 12px; cursor: pointer; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+            ${rotateIcon} Revertir a estado original
+          </button>
+        </div>
+      `;
+    }
 
     // Build Before & After data cards
     const beforeAfterHtml = admin.buildBeforeAfterPreview(check, info);
@@ -303,6 +340,19 @@ if (typeof window.BALOA_Admin !== 'undefined') {
                 charCountHint = '120–160 caracteres recomendados';
               }
 
+              const isGeoPos = f.name === 'geo_position';
+              const mapIcon = getIcon('map', 13);
+              const geoHelperHtml = isGeoPos ? `
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
+                  <button type="button" class="baloa-btn-fix-secondary" id="baloa-btn-detect-geo" style="padding: 5px 12px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+                    ${mapIcon} Detectar mi ubicación actual
+                  </button>
+                  <span class="baloa-fix-field-helper" style="font-size: 11px; color: var(--text-muted); margin: 0;">
+                    Formato: latitud;longitud
+                  </span>
+                </div>
+              ` : '';
+
               return `
                 <div class="baloa-fix-input-group">
                   <div class="baloa-fix-input-header">
@@ -315,10 +365,33 @@ if (typeof window.BALOA_Admin !== 'undefined') {
                     ? `<textarea id="baloa-af-field-${fName}" class="baloa-fix-textarea baloa-dyn-input" data-name="${fName}" data-max="${maxLen}" placeholder="${fPlace}">${fVal}</textarea>`
                     : `<input type="text" id="baloa-af-field-${fName}" class="baloa-fix-input baloa-dyn-input" data-name="${fName}" data-max="${maxLen}" value="${fVal}" placeholder="${fPlace}">`
                   }
+                  ${geoHelperHtml}
                   ${charCountHint ? `<span class="baloa-fix-field-helper">${charCountHint}</span>` : ''}
                 </div>
               `;
             }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Disclaimer Box for Expert Fixes
+    let disclaimerHtml = '';
+    if (requiresDisclaimer) {
+      disclaimerHtml = `
+        <div class="baloa-fix-disclaimer-card" style="margin-top: 16px; padding: 14px 16px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px;">
+          <div style="display: flex; align-items: flex-start; gap: 10px;">
+            <span style="font-size: 20px; line-height: 1;">⚠️</span>
+            <div style="flex: 1;">
+              <strong style="color: #f59e0b; font-size: 13px; display: block; margin-bottom: 4px;">Aviso de Responsabilidad — Fix Experto</strong>
+              <p style="margin: 0 0 10px 0; font-size: 12px; color: var(--text-secondary); line-height: 1.5;">
+                Esta corrección optimiza la estructura en tiempo de ejecución cumpliendo estrictamente los estándares de WordPress. No altera archivos físicos de tu servidor ni de tu tema. No obstante, al modificar la salida HTML o reglas de rastreo, te recomendamos revisar visualmente la página tras la aplicación. Recuerda que puedes <strong>revertir el cambio a su estado inicial en cualquier momento</strong> con 1 solo clic.
+              </p>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-primary);">
+                <input type="checkbox" id="baloa-af-accept-risk" style="accent-color: #f59e0b; width: 16px; height: 16px; cursor: pointer;">
+                <span>He leído el aviso, comprendo la modificación y deseo aplicar este Fix Experto</span>
+              </label>
+            </div>
           </div>
         </div>
       `;
@@ -344,11 +417,21 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     `;
 
     // Action button determination
-    let primaryBtnText = 'Aplicar solución';
+    let primaryBtnText = isExpert ? '🧠 Aplicar Fix Experto' : 'Aplicar solución';
     let hasAutogen = info.supports_autogen === true;
     if (hasAutogen) {
-      primaryBtnText = 'Aplicar solución recomendada';
+      primaryBtnText = isExpert ? '🧠 Generar y aplicar Fix Experto' : 'Aplicar solución recomendada';
     }
+
+    let checkUrlLabel = checkUrl;
+    try {
+      const parsedU = new URL(checkUrl);
+      if (parsedU.pathname === '/' || !parsedU.pathname) {
+        checkUrlLabel = '🏠 Inicio / Portada ( / )';
+      } else {
+        checkUrlLabel = '📄 ' + parsedU.pathname;
+      }
+    } catch(e) {}
 
     bodyEl.innerHTML = `
       <div class="baloa-fix-grid">
@@ -364,7 +447,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
           <div class="baloa-fix-url-row">
             <span style="color:var(--text-muted); font-size:12px;">Página afectada:</span>
             <a href="${admin.escHtml(checkUrl)}" target="_blank" rel="noopener noreferrer" class="baloa-fix-url-link" title="${admin.escHtml(checkUrl)}">
-              <span>${admin.escHtml(checkUrl)}</span>
+              <span>${admin.escHtml(checkUrlLabel)}</span>
               ${extLinkIcon}
             </a>
           </div>
@@ -381,8 +464,10 @@ if (typeof window.BALOA_Admin !== 'undefined') {
         <div class="baloa-fix-card baloa-fix-solution-col">
           <h3 class="baloa-fix-card-title">3. Solución propuesta</h3>
           
+          ${resolvedBannerHtml}
           ${beforeAfterHtml}
           ${formInputsHtml}
+          ${disclaimerHtml}
         </div>
       </div>
 
@@ -400,13 +485,26 @@ if (typeof window.BALOA_Admin !== 'undefined') {
               <span>Generar propuesta</span>
             </button>
           ` : ''}
-          <button type="button" class="baloa-btn-fix-primary" id="baloa-btn-apply-fix">
+          <button type="button" class="baloa-btn-fix-primary" id="baloa-btn-apply-fix" ${requiresDisclaimer ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
             <span>${primaryBtnText}</span>
             ${arrowRightIcon}
           </button>
         </div>
       </div>
     `;
+
+    // Disclaimer risk acceptance checkbox handler
+    if (requiresDisclaimer) {
+      const riskBox = bodyEl.querySelector('#baloa-af-accept-risk');
+      const applyBtn = bodyEl.querySelector('#baloa-btn-apply-fix');
+      if (riskBox && applyBtn) {
+        riskBox.addEventListener('change', function () {
+          applyBtn.disabled = !this.checked;
+          applyBtn.style.opacity = this.checked ? '1' : '0.5';
+          applyBtn.style.cursor = this.checked ? 'pointer' : 'not-allowed';
+        });
+      }
+    }
 
     // Bind dynamic character counter updates
     bodyEl.querySelectorAll('.baloa-dyn-input').forEach(input => {
@@ -427,6 +525,51 @@ if (typeof window.BALOA_Admin !== 'undefined') {
         }
       });
     });
+
+    // Bind geolocation detection button
+    const detectGeoBtn = bodyEl.querySelector('#baloa-btn-detect-geo');
+    if (detectGeoBtn) {
+      detectGeoBtn.addEventListener('click', function () {
+        if (!navigator.geolocation) {
+          alert('Tu navegador no admite geolocalización.');
+          return;
+        }
+        const originalHtml = detectGeoBtn.innerHTML;
+        detectGeoBtn.disabled = true;
+        detectGeoBtn.innerHTML = getIcon('loader', 12, 'baloa-spin') + ' Obteniendo ubicación...';
+
+        navigator.geolocation.getCurrentPosition(
+          function (position) {
+            const lat = Number(position.coords.latitude.toFixed(6));
+            const lng = Number(position.coords.longitude.toFixed(6));
+            const targetInput = bodyEl.querySelector('#baloa-af-field-geo_position');
+            if (targetInput) {
+              targetInput.value = `${lat};${lng}`;
+              targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            detectGeoBtn.innerHTML = getIcon('check', 12) + ' Ubicación detectada';
+            detectGeoBtn.disabled = false;
+            setTimeout(() => {
+              detectGeoBtn.innerHTML = originalHtml;
+            }, 3000);
+          },
+          function (err) {
+            detectGeoBtn.disabled = false;
+            detectGeoBtn.innerHTML = originalHtml;
+            let errMsg = 'No se pudo obtener la ubicación.';
+            if (err.code === 1) {
+              errMsg = 'Permiso denegado. Permite el acceso a tu ubicación en el navegador para autocompletar.';
+            } else if (err.code === 2) {
+              errMsg = 'Posición no disponible en tu dispositivo o red.';
+            } else if (err.code === 3) {
+              errMsg = 'Tiempo de espera agotado al consultar tu ubicación.';
+            }
+            alert(errMsg);
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
 
     // Advance stepper visual state to Step 3 (Solucionar)
     admin.updateStepperUI(3);
@@ -465,6 +608,70 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     } else if (id === 'images_missing_alt' || id === 'images_empty_alt') {
       beforeVal = 'Imágenes con atributo alt vacío o ausente.';
       afterVal = 'Atributos alt rellenados dinámicamente usando el título del artículo.';
+    } else if (id === 'single_h1') {
+      beforeVal = 'Múltiples etiquetas <h1> en el documento (confunden la jerarquía del motor de búsqueda).';
+      afterVal = 'Se conserva el primer <h1> principal; los <h1> secundarios se transforman automáticamente en <h2>.';
+    } else if (id === 'has_main') {
+      beforeVal = 'Etiqueta semántica <main> ausente en el contenido de la página.';
+      afterVal = 'El contenido principal se envuelve de forma no destructiva en una etiqueta <main role="main">.';
+    } else if (id === 'has_footer') {
+      beforeVal = 'Etiqueta semántica <footer> ausente en el documento.';
+      afterVal = 'Se inyecta una etiqueta semántica <footer> con metadatos del sitio al pie del contenido.';
+    } else if (id === 'semantic_tags') {
+      beforeVal = 'Estructura sin etiquetas semánticas HTML5 (<article>, <section>).';
+      afterVal = 'El contenido se envuelve en una etiqueta semántica <article> con atributos de accesibilidad.';
+    } else if (id === 'has_paragraphs') {
+      beforeVal = 'Texto plano sin envolver en etiquetas semánticas de párrafo <p>.';
+      afterVal = 'El contenido se formatea automáticamente en párrafos legibles mediante wpautop.';
+    } else if (id === 'robots_txt_present') {
+      beforeVal = 'Archivo robots.txt virtual ausente o inaccesible.';
+      afterVal = 'Directivas estándar generadas con declaración de Sitemap y reglas de rastreo optimizadas.';
+    } else if (id === 'ai_crawlers_wildcard_blocked' || id.includes('crawler_blocked')) {
+      beforeVal = 'Directivas robots.txt bloquean a rastreadores de IA mediante reglas restrictivas.';
+      afterVal = 'Reglas permisivas explícitas añadidas para GPTBot, ClaudeBot, PerplexityBot y Applebot.';
+    } else if (id === 'schema_json_ld_valid' || id === 'schema_json_ld_present') {
+      beforeVal = 'Marcado estructurado JSON-LD ausente o inválido.';
+      afterVal = 'Esquema Schema.org estructurado (WebPage/Article) validado e inyectado en <head>.';
+    } else if (id === 'aeo_faq_schema') {
+      beforeVal = 'Contenido de preguntas y respuestas sin marcado FAQPage estructurado.';
+      afterVal = 'Preguntas y respuestas extraídas y formateadas en JSON-LD @type FAQPage.';
+    } else if (id === 'aeo_speakable_schema') {
+      beforeVal = 'Contenido sin marcado SpeakableSpecification para asistentes de voz.';
+      afterVal = 'Propiedad speakable inyectada en JSON-LD apuntando a selectores legibles por voz.';
+    } else if (id === 'geo_local_schema' || id.includes('geo_meta')) {
+      beforeVal = 'Metadatos o coordenadas de posicionamiento geolocalizado ausentes.';
+      afterVal = id === 'geo_meta_position'
+        ? 'Etiqueta meta geo.position inyectada en <head> con coordenadas precisas para mapas e IAs.'
+        : (id === 'geo_meta_region'
+            ? 'Etiqueta meta geo.region inyectada para delimitación regional/territorial.'
+            : 'Esquema LocalBusiness / GeoCoordinates inyectado con datos locales del sitio.');
+    } else if (id === 'eeat_author_bio' || id === 'eeat_author_schema') {
+      beforeVal = 'Caja de biografía y credenciales del autor ausente en la publicación.';
+      afterVal = 'Caja semántica de autor con foto, biografía y metadatos E-E-A-T al pie del contenido.';
+    } else if (id === 'eeat_date_visible') {
+      beforeVal = 'Fecha de publicación o última actualización no visible para el lector.';
+      afterVal = 'Insignia visible de fecha con metadato time datetime inyectada al inicio del artículo.';
+    } else if (id === 'eeat_contact_linked' || id === 'eeat_privacy_linked') {
+      beforeVal = 'Enlaces de contacto o política de privacidad ausentes en el documento.';
+      afterVal = 'Enlaces de transparencia E-E-A-T inyectados al pie del contenido.';
+    } else if (id === 'images_missing_lazy_loading') {
+      beforeVal = 'Imágenes fuera de pantalla cargan inmediatamente sin lazy-loading.';
+      afterVal = 'Atributos loading="lazy" y decoding="async" inyectados automáticamente.';
+    } else if (id === 'image_cls_prevention') {
+      beforeVal = 'Imágenes sin atributos explícitos width y height (provocan saltos de diseño CLS).';
+      afterVal = 'Dimensiones width y height calculadas y estilo aspect-ratio inyectado dinámicamente.';
+    } else if (id === 'links_external_security') {
+      beforeVal = 'Enlaces externos sin rel="noopener" ni "noreferrer".';
+      afterVal = 'Atributos de seguridad rel="noopener noreferrer" añadidos de forma segura.';
+    } else if (id === 'kw_in_alt') {
+      beforeVal = 'Imágenes sin palabra clave en el atributo alt.';
+      afterVal = 'Palabra clave objetivo incorporada en el texto descriptivo alt de la imagen principal.';
+    } else if (id === 'kw_in_meta_description') {
+      beforeVal = 'La meta descripción no contiene la palabra clave objetivo.';
+      afterVal = 'Palabra clave integrada de forma natural en la meta descripción.';
+    } else if (info && info.suggested_value) {
+      beforeVal = info.current_value || 'Sin configurar';
+      afterVal = typeof info.suggested_value === 'string' ? info.suggested_value : JSON.stringify(info.suggested_value);
     }
 
     return `
@@ -627,9 +834,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
       <!-- FOOTER ACTIONS -->
       <div class="baloa-fix-footer" style="margin: 0 -24px -24px -24px; border-radius: 0 0 var(--radius) var(--radius);">
-        <div class="baloa-fix-footer-left">
+        <div class="baloa-fix-footer-left" style="display:flex; gap:10px; align-items:center;">
           <button type="button" class="baloa-btn-fix-secondary" id="baloa-btn-finish-fix">
             Volver a problemas
+          </button>
+          <button type="button" class="baloa-btn-fix-secondary btn-revert-autofix" id="baloa-btn-undo-now" data-id="${admin.escHtml(solvedCheckId)}" data-module="${admin.escHtml(admin.resolutionState.module)}" data-url="${admin.escHtml(admin.resolutionState.url)}" style="background:rgba(239,68,68,0.08); color:#ef4444; border:1px solid rgba(239,68,68,0.25); font-weight:600; display:inline-flex; align-items:center; gap:6px;">
+            ${getIcon('rotate-ccw', 13)} Deshacer cambio ahora
           </button>
         </div>
         <div class="baloa-fix-footer-right">
@@ -1101,8 +1311,61 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     }
   };
 
+  // ── REVERT AUTOFIX TO POINT OF ORIGIN ──
+  admin.revertAutoFix = function (checkId, module, url, callback) {
+    if (!confirm('¿Deseas revertir esta corrección y volver al estado inicial? Los cambios aplicados por Baloa serán desactivados de inmediato.')) {
+      return;
+    }
+    const targetUrl = url || admin.resolutionState.url || (typeof BALOA !== 'undefined' ? BALOA.post_url : '') || '';
+
+    fetch(BALOA.ajax_url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        action: 'baloa_structure_auditor_seo_revert_check_fix',
+        nonce: BALOA.nonce,
+        check_id: checkId,
+        url: targetUrl
+      })
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res && res.success) {
+        // Mark problem as un-resolved in state
+        const prob = (admin.state.globalProblems || []).find(p => p.id === checkId);
+        if (prob) {
+          prob.is_resolved = false;
+        }
+        admin.closeResolutionModal(true);
+        if (typeof callback === 'function') {
+          callback();
+        } else if (typeof admin.runAnalysis === 'function' && targetUrl) {
+          admin.runAnalysis(targetUrl);
+        } else {
+          window.location.reload();
+        }
+      } else {
+        alert((res && res.data && res.data.message) ? res.data.message : 'No se pudo revertir la corrección.');
+      }
+    })
+    .catch(err => {
+      alert('Error de conexión al intentar revertir la corrección.');
+    });
+  };
+
   // ── GLOBAL EVENT DELEGATION FOR RESOLUTION MODAL ──
   document.addEventListener('click', (e) => {
+    // 0. Revert AutoFix button
+    const btnRevert = e.target.closest('.btn-revert-autofix');
+    if (btnRevert) {
+      e.preventDefault();
+      const id = btnRevert.getAttribute('data-id') || admin.resolutionState.checkId;
+      const module = btnRevert.getAttribute('data-module') || admin.resolutionState.module;
+      const url = btnRevert.getAttribute('data-url') || admin.resolutionState.url;
+      admin.revertAutoFix(id, module, url);
+      return;
+    }
+
     // 1. Trigger "Solucionar ahora" button
     const btnAutofix = e.target.closest('.btn-autofix, .baloa-btn-action-dominant');
     if (btnAutofix && !btnAutofix.closest('#baloa-fix-overlay') && !btnAutofix.closest('#baloa-modal-overlay') && btnAutofix.id !== 'btn-autofix-all-problems' && btnAutofix.id !== 'btn-qw-apply') {
@@ -1191,5 +1454,30 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       }
     }
   });
+
+  // ── DEEP-LINKING: AUTO-OPEN MODAL FROM REPORTS ──
+  function checkUrlForAutoFixDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const openCheck = params.get('open_autofix');
+      if (openCheck) {
+        const openMod = params.get('autofix_module') || 'general';
+        const targetUrl = params.get('target_url') || '';
+        setTimeout(() => {
+          if (typeof admin.openResolutionModal === 'function') {
+            admin.openResolutionModal(openCheck, openMod, targetUrl);
+          }
+        }, 400);
+      }
+    } catch (err) {
+      console.warn('AutoFix deep-link check error:', err);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', checkUrlForAutoFixDeepLink);
+  } else {
+    checkUrlForAutoFixDeepLink();
+  }
 }
 

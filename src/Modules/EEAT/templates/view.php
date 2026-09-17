@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-eeat" id="baloa-module-eeat-root" x-data="baloaEEATModule()">
+<div class="baloa-module-eeat" id="baloa-module-eeat-root" x-data="typeof baloaEEATModule === 'function' ? baloaEEATModule() : { criticalCount: 0, warningCount: 0, auditedCount: 0 }">
 
 
     <!-- ═══════════════════════════════════════════════════

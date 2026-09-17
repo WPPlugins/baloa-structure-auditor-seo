@@ -72,10 +72,27 @@
         if (this.admin && this.admin.state && (this.admin.state.activeModule === 'schema' || this.admin.state.activeModule === 'entities') && this.admin.state.selectedProblemId) {
           handleSchemaNav(this.admin.state.selectedProblemId);
         }
+        this.$nextTick(() => {
+          const graphicsEl = this.$refs && this.$refs.heroGraphics;
+          if (graphicsEl && window.BaloaHeroVisualSystem && typeof window.BaloaHeroVisualSystem.mountHero === 'function') {
+            this._heroEngine = window.BaloaHeroVisualSystem.mountHero(graphicsEl, 'schema');
+          }
+        });
       },
 
       setSubTab(tab) {
         this.activeSubTab = 'schema';
+        this.$nextTick(() => {
+          if (this._heroEngine) {
+            this._heroEngine.updateSize();
+            this._heroEngine.startLoop();
+          } else {
+            const graphicsEl = this.$refs && this.$refs.heroGraphics;
+            if (graphicsEl && window.BaloaHeroVisualSystem && typeof window.BaloaHeroVisualSystem.mountHero === 'function') {
+              this._heroEngine = window.BaloaHeroVisualSystem.mountHero(graphicsEl, 'schema');
+            }
+          }
+        });
       },
 
       initBuilderFromContext() {

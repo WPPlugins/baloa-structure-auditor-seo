@@ -56,9 +56,9 @@ class BrokenLinksCheck {
 		$stats = self::calculate_stats( $results );
 		$checks = [];
 
-		self::add_broken_checks( $stats, $total, $checks );
-		self::add_redirect_checks( $stats, $total, $checks );
-		self::add_timeout_checks( $stats, $total, $checks );
+		self::add_broken_checks( $stats, $total, $results, $checks );
+		self::add_redirect_checks( $stats, $total, $results, $checks );
+		self::add_timeout_checks( $stats, $total, $results, $checks );
 		self::add_ok_checks( $stats, $total, $checks );
 
 		return $checks;
@@ -73,43 +73,65 @@ class BrokenLinksCheck {
 		return $stats;
 	}
 
-	private static function add_broken_checks( array $stats, int $total, array &$checks ): void {
-		if ( $stats['broken'] > 0 ) {
-			$checks[] = [
-				'id'             => 'links_broken_check',
-				'severity'       => 'error',
-				'category'       => 'links',
-				'message'        => "Se encontraron {$stats['broken']} enlaces rotos ({$stats['broken']}/{$total})",
-				'recommendation' => 'Los enlaces rotos afectan la experiencia de usuario y el SEO. Revisa y corrige o elimina los enlaces que devuelven errores 404, 410, 500.',
-				'context'        => [ 'broken_count' => $stats['broken'], 'total' => $total ],
-			];
+	private static function add_broken_checks( array $stats, int $total, array $results, array &$checks ): void {
+		if ( $stats['broken'] <= 0 ) {
+			return;
 		}
+		$broken = array_values( array_filter( $results, fn( $r ) => ( $r['type'] ?? '' ) === 'broken' ) );
+		$checks[] = [
+			'id'             => 'links_broken_check',
+			'severity'       => 'error',
+			'category'       => 'links',
+			'message'        => "Se encontraron {$stats['broken']} enlaces rotos ({$stats['broken']}/{$total})",
+			'recommendation' => 'Los enlaces rotos perjudican la experiencia de usuario y el rastreo SEO. Revisa y corrige o elimina los enlaces que devuelven errores 404, 410 o 500.',
+			'context'        => [
+				'broken_count' => $stats['broken'],
+				'total'        => $total,
+				'broken_links' => $broken,
+				'items'        => $broken,
+				'samples'      => $broken,
+			],
+		];
 	}
 
-	private static function add_redirect_checks( array $stats, int $total, array &$checks ): void {
-		if ( $stats['redirect'] > 0 ) {
-			$checks[] = [
-				'id'             => 'links_redirect_check',
-				'severity'       => 'warning',
-				'category'       => 'links',
-				'message'        => "Se encontraron {$stats['redirect']} redirecciones ({$stats['redirect']}/{$total})",
-				'recommendation' => 'Las redirecciones innecesarias ralentizan la carga. Revisa si las redirecciones son necesarias y actualiza los enlaces directamente cuando sea posible.',
-				'context'        => [ 'redirect_count' => $stats['redirect'], 'total' => $total ],
-			];
+	private static function add_redirect_checks( array $stats, int $total, array $results, array &$checks ): void {
+		if ( $stats['redirect'] <= 0 ) {
+			return;
 		}
+		$redirects = array_values( array_filter( $results, fn( $r ) => ( $r['type'] ?? '' ) === 'redirect' ) );
+		$checks[] = [
+			'id'             => 'links_redirect_check',
+			'severity'       => 'warning',
+			'category'       => 'links',
+			'message'        => "Se encontraron {$stats['redirect']} redirecciones ({$stats['redirect']}/{$total})",
+			'recommendation' => 'Las redirecciones innecesarias ralentizan la carga y diluyen la autoridad. Actualiza los enlaces para que apunten a la URL definitiva.',
+			'context'        => [
+				'redirect_count' => $stats['redirect'],
+				'total'          => $total,
+				'items'          => $redirects,
+				'samples'        => $redirects,
+			],
+		];
 	}
 
-	private static function add_timeout_checks( array $stats, int $total, array &$checks ): void {
-		if ( $stats['timeout'] > 0 ) {
-			$checks[] = [
-				'id'             => 'links_timeout_check',
-				'severity'       => 'warning',
-				'category'       => 'links',
-				'message'        => "Se encontraron {$stats['timeout']} enlaces con timeout ({$stats['timeout']}/{$total})",
-				'recommendation' => 'Los enlaces que no responden pueden indicar servidores lentos o caídos. Revisa estos enlaces periódicamente.',
-				'context'        => [ 'timeout_count' => $stats['timeout'], 'total' => $total ],
-			];
+	private static function add_timeout_checks( array $stats, int $total, array $results, array &$checks ): void {
+		if ( $stats['timeout'] <= 0 ) {
+			return;
 		}
+		$timeouts = array_values( array_filter( $results, fn( $r ) => ( $r['type'] ?? '' ) === 'timeout' ) );
+		$checks[] = [
+			'id'             => 'links_timeout_check',
+			'severity'       => 'warning',
+			'category'       => 'links',
+			'message'        => "Se encontraron {$stats['timeout']} enlaces con timeout ({$stats['timeout']}/{$total})",
+			'recommendation' => 'Los enlaces que no responden pueden indicar servidores lentos o caídos. Revisa estos enlaces periódicamente.',
+			'context'        => [
+				'timeout_count' => $stats['timeout'],
+				'total'         => $total,
+				'items'         => $timeouts,
+				'samples'       => $timeouts,
+			],
+		];
 	}
 
 	private static function add_ok_checks( array $stats, int $total, array &$checks ): void {

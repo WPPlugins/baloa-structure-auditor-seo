@@ -46,6 +46,19 @@ class ResultPresenter {
         return $results;
     }
 
+    /**
+     * Localize and enrich a single module's result array or DTO.
+     *
+     * @param \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult|array $module_data
+     * @param string $mod_key
+     * @param string $url
+     * @return array
+     */
+    public static function localize_single_module( \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult|array $module_data, string $mod_key, string $url ): array {
+        $arr = $module_data instanceof \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult ? $module_data->toArray() : (array) $module_data;
+        return self::localize_module_result( $arr, $mod_key, $url );
+    }
+
     private static function localize_module_result( array $module, string $mod_key, string $url ): array {
         if ( empty( $module['checks'] ) || ! is_array( $module['checks'] ) ) return $module;
 
@@ -72,25 +85,28 @@ class ResultPresenter {
         $check_id = (string) ( $check['id'] ?? '' );
         $severity = (string) ( $check['severity'] ?? 'warning' );
 
-        $has_autofix = self::check_supports_autofix( $check_id, $mod_key, $url );
+        $af_info     = self::get_autofix_details( $check_id, $mod_key, $url );
+        $has_autofix = ! empty( $af_info['available'] );
         $impact      = ScoringEngine::estimate_check_impact( $check, $all_checks, $mod_key );
 
-        $check['supports_autofix'] = $has_autofix;
-        $check['action_type']      = $has_autofix ? 'auto' : 'manual';
-        $check['priority_tier']    = self::classify_priority( $check_id, $severity, $mod_key );
-        $check['score_impact_pts'] = $impact['global_delta'];
-        $check['module_delta_pts'] = $impact['module_delta'];
-        $check['wp_edit_url']      = self::resolve_wp_edit_url( $check_id, $url );
+        $check['supports_autofix']    = $has_autofix;
+        $check['is_expert']           = ! empty( $af_info['is_expert'] );
+        $check['requires_disclaimer'] = ! empty( $af_info['requires_disclaimer'] );
+        $check['is_resolved']         = ! empty( $af_info['is_resolved'] );
+        $check['action_type']         = $has_autofix ? 'auto' : 'manual';
+        $check['priority_tier']       = self::classify_priority( $check_id, $severity, $mod_key );
+        $check['score_impact_pts']    = $impact['global_delta'];
+        $check['module_delta_pts']    = $impact['module_delta'];
+        $check['wp_edit_url']         = self::resolve_wp_edit_url( $check_id, $url );
 
         return self::preserve_en_keys( $check );
     }
 
-    private static function check_supports_autofix( string $check_id, string $mod_key, string $url ): bool {
+    private static function get_autofix_details( string $check_id, string $mod_key, string $url ): array {
         if ( empty( $check_id ) || ! class_exists( '\BaloaStructureAuditorSEO\Pro\Services\AutoFixService' ) ) {
-            return false;
+            return [];
         }
-        $info = \BaloaStructureAuditorSEO\Pro\Services\AutoFixService::get_autofix_info( $check_id, $mod_key, $url );
-        return ! empty( $info['available'] );
+        return \BaloaStructureAuditorSEO\Pro\Services\AutoFixService::get_autofix_info( $check_id, $mod_key, $url );
     }
 
     private static function classify_priority( string $id, string $severity, string $mod ): string {

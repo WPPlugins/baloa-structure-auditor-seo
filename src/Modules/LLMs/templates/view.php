@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-llms" id="baloa-module-llms-root" x-data="baloaLLMsModule()">
+<div class="baloa-module-llms" id="baloa-module-llms-root" x-data="typeof baloaLLMsModule === 'function' ? baloaLLMsModule() : { criticalCount: 0, warningCount: 0, auditedCount: 0 }">
 
     <!-- ═══════════════════════════════════════════════════
          1. BARRA DE CONTEXTO: PÁGINA ANALIZADA
@@ -187,14 +187,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
             <div class="baloa-llms-files-grid">
                 <!-- 1. Tarjeta llms.txt -->
-                <div class="baloa-llms-file-card" :class="llmsFound ? 'status-pass' : 'status-warn'">
+                <div class="baloa-llms-file-card" :class="(llmsFound || llmsPublishedVirtually) ? 'status-pass' : 'status-warn'">
                     <div class="baloa-llms-file-header">
                         <div class="baloa-llms-file-icon">
                             <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-text', [ 'size' => 20 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
                         <div class="baloa-llms-file-meta">
                             <h3 class="baloa-llms-file-name">/llms.txt</h3>
-                            <span class="baloa-llms-file-status-badge" :class="llmsFound ? 'badge-pass' : 'badge-warn'" x-text="llmsFound ? '<?php echo esc_js( __( 'Detectado', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Ausente', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                            <span class="baloa-llms-file-status-badge" :class="(llmsFound || llmsPublishedVirtually) ? 'badge-pass' : 'badge-warn'" x-text="(llmsFound || llmsPublishedVirtually) ? '<?php echo esc_js( __( 'Detectado / Activo', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Ausente', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
                         </div>
                     </div>
 
@@ -202,8 +202,60 @@ if ( ! defined( 'ABSPATH' ) ) {
                         <?php echo esc_html__( 'Documento resumen en Markdown ubicado en la raíz que orienta a los modelos de lenguaje sobre el propósito y contenidos clave de tu web.', 'baloa-structure-auditor-seo' ); ?>
                     </p>
 
-                    <!-- Lista de Checks Estructurales (Si existe) -->
-                    <div class="baloa-llms-structure-checks" x-show="llmsFound">
+                    <!-- Advertencia si existe archivo físico en disco -->
+                    <div class="baloa-llms-physical-warning" x-show="hasPhysicalLlms" x-cloak>
+                        <span class="warning-icon">⚠️</span>
+                        <div class="warning-text">
+                            <strong><?php echo esc_html__( 'Archivo físico detectado en la raíz', 'baloa-structure-auditor-seo' ); ?></strong>
+                            <p><?php echo esc_html__( 'Existe un llms.txt estático en el servidor. Tu hosting lo servirá antes de la versión virtual de WordPress.', 'baloa-structure-auditor-seo' ); ?></p>
+                        </div>
+                    </div>
+
+                    <!-- Toolbar de Acciones Tool-First -->
+                    <div class="baloa-llms-file-actions">
+                        <template x-if="!llmsFound && !llmsPublishedVirtually">
+                            <button type="button" class="btn btn-sm btn-primary" @click="publishVirtualLlms('llms')" :disabled="publishingLlms">
+                                <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'zap', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <span x-text="publishingLlms ? '<?php echo esc_js( __( 'Generando...', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Generar y Publicar Virtual', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                            </button>
+                        </template>
+
+                        <template x-if="llmsFound || llmsPublishedVirtually">
+                            <div class="baloa-llms-live-toolbar">
+                                <a :href="'/' + 'llms.txt'" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
+                                    <span><?php echo esc_html__( 'Ver en vivo', 'baloa-structure-auditor-seo' ); ?></span>
+                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'external-link', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-secondary" @click="editingLlms = !editingLlms">
+                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'wrench', [ 'size' => 13 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    <span x-text="editingLlms ? '<?php echo esc_js( __( 'Cerrar editor', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Editar contenido', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline" @click="publishVirtualLlms('llms')" :disabled="publishingLlms" :title="'<?php echo esc_attr__( 'Regenerar con datos actuales del sitio', 'baloa-structure-auditor-seo' ); ?>'">
+                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'refresh-cw', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    <span x-text="publishingLlms ? '...' : '<?php echo esc_js( __( 'Regenerar', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Editor en vivo expandible -->
+                    <div class="baloa-llms-editor-box" x-show="editingLlms" x-cloak>
+                        <div class="baloa-llms-editor-top">
+                            <span class="editor-label"><?php echo esc_html__( 'Editor de /llms.txt en vivo:', 'baloa-structure-auditor-seo' ); ?></span>
+                        </div>
+                        <textarea class="baloa-llms-editor-textarea" x-model="customLlmsContent" rows="7" placeholder="# Site Name..."></textarea>
+                        <div class="baloa-llms-editor-actions">
+                            <button type="button" class="btn btn-sm btn-primary" @click="saveVirtualFile('llms')">
+                                <?php echo esc_html__( 'Guardar cambios en vivo', 'baloa-structure-auditor-seo' ); ?>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" @click="editingLlms = false">
+                                <?php echo esc_html__( 'Cancelar', 'baloa-structure-auditor-seo' ); ?>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Checks Estructurales (Si existe o publicado) -->
+                    <div class="baloa-llms-structure-checks" x-show="llmsFound || llmsPublishedVirtually">
                         <template x-for="(chk, idx) in llmsStructureChecks" :key="'llms-chk-' + idx">
                             <div class="baloa-llms-chk-item" :class="chk.passed ? 'is-pass' : 'is-warn'">
                                 <span class="chk-icon" x-text="chk.passed ? '✓' : '⚠️'"></span>
@@ -212,8 +264,8 @@ if ( ! defined( 'ABSPATH' ) ) {
                         </template>
                     </div>
 
-                    <!-- Generador / Copiador de Plantilla (Si falta) -->
-                    <div class="baloa-llms-template-box" x-show="!llmsFound">
+                    <!-- Generador / Copiador de Plantilla (Si falta y no publicado) -->
+                    <div class="baloa-llms-template-box" x-show="!llmsFound && !llmsPublishedVirtually">
                         <div class="baloa-llms-template-top">
                             <span class="template-label"><?php echo esc_html__( 'Plantilla sugerida para tu sitio:', 'baloa-structure-auditor-seo' ); ?></span>
                             <button type="button" class="btn btn-sm btn-secondary" @click="copyLlmsTemplate">
@@ -221,25 +273,64 @@ if ( ! defined( 'ABSPATH' ) ) {
                             </button>
                         </div>
                         <textarea class="baloa-llms-template-textarea" readonly x-text="suggestedLlmsContent" @click="$event.target.select()"></textarea>
-                        <span class="baloa-llms-template-help"><?php echo esc_html__( 'Guarda este texto como "llms.txt" en la carpeta raíz de tu dominio.', 'baloa-structure-auditor-seo' ); ?></span>
+                        <span class="baloa-llms-template-help"><?php echo esc_html__( 'Haz clic en "Generar y Publicar Virtual" arriba para servirlo sin crear archivos.', 'baloa-structure-auditor-seo' ); ?></span>
                     </div>
                 </div>
 
                 <!-- 2. Tarjeta llms-full.txt -->
-                <div class="baloa-llms-file-card" :class="llmsFullFound ? 'status-pass' : 'status-info'">
+                <div class="baloa-llms-file-card" :class="(llmsFullFound || llmsPublishedVirtually) ? 'status-pass' : 'status-info'">
                     <div class="baloa-llms-file-header">
                         <div class="baloa-llms-file-icon">
                             <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-code', [ 'size' => 20 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
                         <div class="baloa-llms-file-meta">
                             <h3 class="baloa-llms-file-name">/llms-full.txt</h3>
-                            <span class="baloa-llms-file-status-badge" :class="llmsFullFound ? 'badge-pass' : 'badge-info'" x-text="llmsFullFound ? '<?php echo esc_js( __( 'Detectado', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Opcional / No detectado', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                            <span class="baloa-llms-file-status-badge" :class="(llmsFullFound || llmsPublishedVirtually) ? 'badge-pass' : 'badge-info'" x-text="(llmsFullFound || llmsPublishedVirtually) ? '<?php echo esc_js( __( 'Detectado / Activo', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Opcional / No detectado', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
                         </div>
                     </div>
 
                     <p class="baloa-llms-file-desc">
                         <?php echo esc_html__( 'Versión extendida con todo el contenido y documentación en Markdown completo. Permite a los LLMs procesar el sitio en una sola llamada.', 'baloa-structure-auditor-seo' ); ?>
                     </p>
+
+                    <!-- Toolbar de Acciones llms-full.txt -->
+                    <div class="baloa-llms-file-actions">
+                        <template x-if="!llmsFullFound && !llmsPublishedVirtually">
+                            <button type="button" class="btn btn-sm btn-primary" @click="publishVirtualLlms('llms-full')" :disabled="publishingLlmsFull">
+                                <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'zap', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <span x-text="publishingLlmsFull ? '<?php echo esc_js( __( 'Generando...', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Generar y Publicar /llms-full.txt', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                            </button>
+                        </template>
+
+                        <template x-if="llmsFullFound || llmsPublishedVirtually">
+                            <div class="baloa-llms-live-toolbar">
+                                <a :href="'/' + 'llms-full.txt'" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
+                                    <span><?php echo esc_html__( 'Ver en vivo', 'baloa-structure-auditor-seo' ); ?></span>
+                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'external-link', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-secondary" @click="editingLlmsFull = !editingLlmsFull">
+                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'wrench', [ 'size' => 13 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    <span x-text="editingLlmsFull ? '<?php echo esc_js( __( 'Cerrar editor', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Editar contenido', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Editor llms-full en vivo expandible -->
+                    <div class="baloa-llms-editor-box" x-show="editingLlmsFull" x-cloak>
+                        <div class="baloa-llms-editor-top">
+                            <span class="editor-label"><?php echo esc_html__( 'Editor de /llms-full.txt en vivo:', 'baloa-structure-auditor-seo' ); ?></span>
+                        </div>
+                        <textarea class="baloa-llms-editor-textarea" x-model="customLlmsFullContent" rows="7" placeholder="# Site Full Documentation..."></textarea>
+                        <div class="baloa-llms-editor-actions">
+                            <button type="button" class="btn btn-sm btn-primary" @click="saveVirtualFile('llms-full')">
+                                <?php echo esc_html__( 'Guardar cambios en vivo', 'baloa-structure-auditor-seo' ); ?>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" @click="editingLlmsFull = false">
+                                <?php echo esc_html__( 'Cancelar', 'baloa-structure-auditor-seo' ); ?>
+                            </button>
+                        </div>
+                    </div>
 
                     <div class="baloa-llms-file-tip">
                         <span class="tip-icon">💡</span>
@@ -259,6 +350,21 @@ if ( ! defined( 'ABSPATH' ) ) {
             </div>
 
             <div class="baloa-llms-crawlers-card">
+                <!-- Toolbar interactiva Tool-First -->
+                <div class="baloa-llms-crawlers-toolbar">
+                    <span class="baloa-llms-crawlers-hint"><?php echo esc_html__( 'Control directo sobre robots.txt virtual sin editar archivos del servidor.', 'baloa-structure-auditor-seo' ); ?></span>
+                    <div class="baloa-llms-crawlers-actions">
+                        <button type="button" class="btn btn-sm btn-primary" @click="allowAllAiCrawlers">
+                            <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'zap', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                            <span><?php echo esc_html__( 'Permitir Todos los Bots de IA', 'baloa-structure-auditor-seo' ); ?></span>
+                        </button>
+                        <a href="<?php echo esc_url( home_url( '/robots.txt' ) ); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">
+                            <span><?php echo esc_html__( 'Ver robots.txt', 'baloa-structure-auditor-seo' ); ?></span>
+                            <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'external-link', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        </a>
+                    </div>
+                </div>
+
                 <div class="baloa-llms-crawlers-grid">
                     <template x-for="bot in crawlersList" :key="bot.id">
                         <div class="baloa-llms-bot-pill" :class="'bot-' + bot.status">
@@ -266,7 +372,17 @@ if ( ! defined( 'ABSPATH' ) ) {
                                 <strong class="bot-name" x-text="bot.name"></strong>
                                 <span class="bot-engine" x-text="bot.engine"></span>
                             </div>
-                            <span class="bot-status-tag" :class="'tag-' + bot.status" x-text="bot.statusLabel"></span>
+                            <div class="bot-actions">
+                                <span class="bot-status-tag" :class="'tag-' + bot.status" x-text="bot.statusLabel"></span>
+                                <button type="button" 
+                                        class="baloa-btn-crawler-toggle" 
+                                        :class="bot.status === 'allowed' ? 'btn-toggle-block' : 'btn-toggle-allow'" 
+                                        @click="toggleCrawler(bot.id, bot.status === 'allowed' ? 'Disallow' : 'Allow')" 
+                                        :disabled="togglingCrawler === bot.id"
+                                        :title="bot.status === 'allowed' ? '<?php echo esc_attr__( 'Bloquear este bot en robots.txt', 'baloa-structure-auditor-seo' ); ?>' : '<?php echo esc_attr__( 'Permitir este bot en robots.txt', 'baloa-structure-auditor-seo' ); ?>'">
+                                    <span x-text="togglingCrawler === bot.id ? '...' : (bot.status === 'allowed' ? '<?php echo esc_js( __( 'Bloquear', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Permitir', 'baloa-structure-auditor-seo' ) ); ?>')"></span>
+                                </button>
+                            </div>
                         </div>
                     </template>
                 </div>
@@ -277,11 +393,17 @@ if ( ! defined( 'ABSPATH' ) ) {
                         <span class="alert-icon">⚠️</span>
                         <div class="alert-info">
                             <strong><?php echo esc_html__( 'Directivas robots.txt sugeridas para habilitar IA:', 'baloa-structure-auditor-seo' ); ?></strong>
-                            <p><?php echo esc_html__( 'Copia estas reglas y pégalas en tu archivo robots.txt para conceder acceso a los agentes de IA.', 'baloa-structure-auditor-seo' ); ?></p>
+                            <p><?php echo esc_html__( 'Copia estas reglas o pulsa "Permitir Todos los Bots de IA" arriba para aplicarlas automáticamente.', 'baloa-structure-auditor-seo' ); ?></p>
                         </div>
-                        <button type="button" class="btn btn-sm btn-secondary" @click="copyRobotsDirectives">
-                            <span x-text="copiedDirectives ? '<?php echo esc_js( __( '¡Copiado!', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Copiar reglas', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                        </button>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn btn-sm btn-primary" @click="allowAllAiCrawlers">
+                                <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'zap', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <span><?php echo esc_html__( 'Aplicar en 1-Clic', 'baloa-structure-auditor-seo' ); ?></span>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" @click="copyRobotsDirectives">
+                                <span x-text="copiedDirectives ? '<?php echo esc_js( __( '¡Copiado!', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Copiar reglas', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                            </button>
+                        </div>
                     </div>
                     <textarea class="baloa-llms-directives-textarea" readonly x-text="suggestedRobotsDirectives" @click="$event.target.select()"></textarea>
                 </div>

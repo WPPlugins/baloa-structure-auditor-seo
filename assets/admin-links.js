@@ -23,6 +23,8 @@
       showErrorDetails: false,
       selectedLinkDetail: null,
       techFilter: 'all', // 'all' | 'internal' | 'external' | 'broken' | 'redirect'
+      linksSearchTerm: '',
+      linksActiveTab: 'all', // 'all' | 'internal' | 'external' | 'empty_anchor' | 'problematic'
       _localLoading: false,
 
       init() {
@@ -241,6 +243,62 @@
 
       get totalLinksCount() {
         return this.internalCount + this.externalCount;
+      },
+
+      get inventoryLinks() {
+        const list = [];
+        const seen = new Set();
+
+        const addLink = (item, defaultType) => {
+          if (!item) return;
+          const href = item.href || item.url || '';
+          const text = item.text !== undefined ? String(item.text).trim() : '';
+          const key = href + ':::' + text;
+          if (seen.has(key)) return;
+          seen.add(key);
+
+          const isInternal = item.type === 'internal' || defaultType === 'internal';
+          const isEmptyAnchor = !text;
+          const brokenInfo = this.brokenResults.find(b => b.url === href);
+
+          list.push({
+            href: href,
+            text: text,
+            type: isInternal ? 'internal' : 'external',
+            isEmptyAnchor: isEmptyAnchor,
+            isBroken: brokenInfo ? brokenInfo.isBroken : false,
+            isRedirect: brokenInfo ? brokenInfo.isRedirect : false,
+            statusCode: brokenInfo ? brokenInfo.statusCode : null,
+            badgeClass: brokenInfo ? brokenInfo.badgeClass : (isInternal ? 'status-good' : 'status-pass'),
+            rel: item.rel || (item.isNofollow ? 'nofollow' : 'dofollow')
+          });
+        };
+
+        this.internalSamples.forEach(item => addLink(item, 'internal'));
+        this.externalSamples.forEach(item => addLink(item, 'external'));
+        this.notextSamples.forEach(item => addLink(item, 'internal'));
+        this.problematicLinksList.forEach(item => addLink({ href: item.url, text: item.label, type: 'external' }, 'external'));
+
+        return list;
+      },
+
+      get filteredInventoryLinks() {
+        const search = (this.linksSearchTerm || '').toLowerCase().trim();
+        const tab = this.linksActiveTab;
+
+        return this.inventoryLinks.filter(item => {
+          if (tab === 'internal' && item.type !== 'internal') return false;
+          if (tab === 'external' && item.type !== 'external') return false;
+          if (tab === 'empty_anchor' && !item.isEmptyAnchor) return false;
+          if (tab === 'problematic' && !item.isBroken && !item.isRedirect) return false;
+
+          if (search) {
+            const matchesHref = item.href.toLowerCase().includes(search);
+            const matchesText = item.text.toLowerCase().includes(search);
+            return matchesHref || matchesText;
+          }
+          return true;
+        });
       },
 
       // ─────────────────────────────────────────────
@@ -568,15 +626,15 @@
       reanalyze() {
         if (this.loading) return;
         this._localLoading = true;
-        if (this.admin && typeof this.admin.runScan === 'function') {
-          this.admin.runScan();
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('links');
         } else {
           const scanBtn = document.getElementById('baloa-run-scan-btn') || document.querySelector('.btn-scan-trigger');
           if (scanBtn) scanBtn.click();
         }
         setTimeout(() => {
           this._localLoading = false;
-        }, 1500);
+        }, 1200);
       },
 
       solveProblem(problem, triggerEl) {

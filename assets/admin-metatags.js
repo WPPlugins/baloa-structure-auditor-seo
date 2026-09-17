@@ -594,15 +594,15 @@
       reanalyze() {
         if (this.loading) return;
         this._localLoading = true;
-        if (this.admin && typeof this.admin.runScan === 'function') {
-          this.admin.runScan();
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('metatags');
         } else {
           const scanBtn = document.getElementById('baloa-run-scan-btn') || document.querySelector('.btn-scan-trigger');
           if (scanBtn) scanBtn.click();
         }
         setTimeout(() => {
           this._localLoading = false;
-        }, 1500);
+        }, 1200);
       },
 
       solveProblem(problem, triggerEl) {

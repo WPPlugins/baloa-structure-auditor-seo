@@ -197,6 +197,14 @@
         return this.criticalCount + this.warningCount;
       },
 
+      get totalImages() {
+        return this.totalCount;
+      },
+
+      get auditedCount() {
+        return this.totalCount;
+      },
+
       get heroSummaryText() {
         const s = this.score;
         const total = this.totalCount;
@@ -506,15 +514,15 @@
       reanalyze() {
         if (this.loading) return;
         this._localLoading = true;
-        if (this.admin && typeof this.admin.runScan === 'function') {
-          this.admin.runScan();
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('images');
         } else {
           const scanBtn = document.getElementById('baloa-run-scan-btn') || document.querySelector('.btn-scan-trigger') || document.getElementById('baloa-analyze-btn-dash');
           if (scanBtn) scanBtn.click();
         }
         setTimeout(() => {
           this._localLoading = false;
-        }, 1500);
+        }, 1200);
       },
 
       solveProblem(problem, triggerEl) {

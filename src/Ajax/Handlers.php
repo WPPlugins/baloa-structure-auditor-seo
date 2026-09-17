@@ -20,6 +20,8 @@ class Handlers {
      */
     public static function register_hooks(): void {
         // Single URL Analysis
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_init_analysis', [ AnalysisHandlers::class, 'init_analysis' ] );
+        add_action( 'wp_ajax_baloa_structure_auditor_seo_analyze_module', [ AnalysisHandlers::class, 'analyze_module' ] );
         add_action( 'wp_ajax_baloa_structure_auditor_seo_analyze', [ AnalysisHandlers::class, 'analyze_url' ] );
         add_action( 'wp_ajax_baloa_structure_auditor_seo_check_analysis_task', [ AnalysisHandlers::class, 'check_analysis_task' ] );
         add_action( 'wp_ajax_baloa_structure_auditor_seo_fetch_sitemap', [ AnalysisHandlers::class, 'fetch_sitemap' ] );
@@ -108,17 +110,23 @@ class Handlers {
         $desc     = isset( $_POST['desc'] ) ? sanitize_text_field( wp_unslash( $_POST['desc'] ) ) : '';
         $url      = isset( $_POST['url'] ) ? esc_url_raw( wp_unslash( $_POST['url'] ) ) : '';
 
-        $html = '';
+        $html    = '';
+        $details = [];
         if ( $url ) {
             $user_id = get_current_user_id();
-            $html = (string) get_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . md5( $url ) );
+            $hash    = md5( $url );
+            $html    = (string) get_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . $hash );
+            $report  = get_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . $hash );
+            if ( is_array( $report ) && isset( $report[ $module ]['details'] ) && is_array( $report[ $module ]['details'] ) ) {
+                $details = $report[ $module ]['details'];
+            }
         }
 
         if ( class_exists( '\BaloaStructureAuditorSEO\Pro\Services\SolutionService' ) ) {
-            $solution_html = \BaloaStructureAuditorSEO\Pro\Services\SolutionService::get_solution_html( $check_id, $module, $desc, $html );
+            $solution_html = \BaloaStructureAuditorSEO\Pro\Services\SolutionService::get_solution_html( $check_id, $module, $desc, $html, $details );
         } else {
             try {
-                $solution_html = \BaloaStructureAuditorSEO\Core\SolutionBuilder::build( $check_id, $module, $desc, $html );
+                $solution_html = \BaloaStructureAuditorSEO\Core\SolutionBuilder::build( $check_id, $module, $desc, $html, $details );
             } catch ( \Throwable $e ) {
                 if ( class_exists( '\BaloaStructureAuditorSEO\Core\Logger' ) ) {
                     \BaloaStructureAuditorSEO\Core\Logger::error( 'get_solution failed', [

@@ -38,21 +38,22 @@ class ExternalLinksCheck {
 	}
 
 	public static function build_no_anchor_check( int $count, array $samples = [] ): array {
-		if ( $count > 0 ) {
+		if ( $count <= 0 ) {
 			return [
-				'id'             => 'links_no_anchor_text',
-				'severity'       => 'error',
-				'category'       => 'seo',
-				'message'        => "{$count} enlace(s) sin texto ancla",
-				'recommendation' => 'Agrega texto descriptivo a todos los enlaces. El anchor text es una senal de relevancia para Google y es fundamental para accesibilidad. Evita textos genericos como "click aqui" o "ver mas".',
-				'context'        => [ 'count' => $count, 'samples' => array_slice( $samples, 0, 3 ) ],
+				'id'       => 'links_no_anchor_text',
+				'severity' => 'pass',
+				'category' => 'seo',
+				'message'  => 'Todos los enlaces tienen texto ancla',
 			];
 		}
+		$items = array_slice( $samples, 0, 15 );
 		return [
-			'id'       => 'links_no_anchor_text',
-			'severity' => 'pass',
-			'category' => 'seo',
-			'message'  => 'Todos los enlaces tienen texto ancla',
+			'id'             => 'links_no_anchor_text',
+			'severity'       => 'error',
+			'category'       => 'seo',
+			'message'        => "{$count} enlace(s) sin texto ancla",
+			'recommendation' => 'Agrega texto descriptivo a todos los enlaces. El anchor text es una señal de relevancia para Google y fundamental para accesibilidad. Evita textos vacíos o genéricos.',
+			'context'        => [ 'count' => $count, 'samples' => $items, 'items' => $items ],
 		];
 	}
 }

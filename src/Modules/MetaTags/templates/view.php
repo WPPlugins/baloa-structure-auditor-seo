@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-metatags" id="baloa-module-metatags-root" x-data="baloaMetaTagsModule()">
+<div class="baloa-module-metatags" id="baloa-module-metatags-root" x-data="typeof baloaMetaTagsModule === 'function' ? baloaMetaTagsModule() : { criticalCount: 0, warningCount: 0, correctCount: 0 }">
 
 
     <!-- ═══════════════════════════════════════════════════

@@ -10,17 +10,18 @@ class SolutionBuilder {
 	/**
 	 * Build complete HTML solution card for a given check.
 	 */
-	public static function build( string $check_id, string $module, string $fallback_desc = '', string $html = '' ): string {
+	public static function build( string $check_id, string $module, string $fallback_desc = '', string $html = '', array $details = [] ): string {
 		$check_id_original = $check_id;
 		$check_id = self::normalize_check_id( $check_id );
 
 		$user_snippet = null;
-		if ( ! empty( $html ) && class_exists( '\BaloaStructureAuditorSEO\Core\SnippetExtractor' ) ) {
-			$user_snippet = SnippetExtractor::extract( $check_id_original, $html );
+		if ( ( ! empty( $html ) || ! empty( $details ) ) && class_exists( '\BaloaStructureAuditorSEO\Core\SnippetExtractor' ) ) {
+			$user_snippet = SnippetExtractor::extract( $check_id_original, $html, $details );
 		}
 
-		$term = Bookman::get_term( $check_id_original );
-		$how_steps = self::get_structured_action_steps( $check_id_original, $module, $term, $fallback_desc );
+		$term = Bookman::get_term( $check_id_original ) ?: Bookman::get_term( $check_id );
+		$how_steps = self::get_structured_action_steps( $check_id_original, $module, $term, $fallback_desc, $details );
+		$context   = self::get_resolution_context( $check_id, $module, $details );
 
 		if ( $term ) {
 			return self::format_solution(
@@ -32,7 +33,8 @@ class SolutionBuilder {
 				$how_steps,
 				$term['source_name'] ?? '',
 				$term['source_url'] ?? '',
-				[ 'term_id' => $check_id_original, 'module' => $module ]
+				[ 'term_id' => $check_id_original, 'module' => $module ],
+				$context
 			);
 		}
 
@@ -48,16 +50,17 @@ class SolutionBuilder {
 			$how_steps,
 			'Guía de Estándares Web',
 			'https://developers.google.com/search/docs',
-			[ 'term_id' => $check_id_original, 'module' => $module ]
+			[ 'term_id' => $check_id_original, 'module' => $module ],
+			$context
 		);
 	}
 
 	/**
-	 * Normalizes check ID aliases.
+	 * Normalizes check ID aliases and strips dynamic variants.
 	 */
 	public static function normalize_check_id( string $check_id ): string {
+		$check_id = SnippetExtractor::normalize_id( $check_id );
 		$mappings = [
-			'heading_order'          => 'heading_hierarchy',
 			'images_empty_alt'       => 'images_missing_alt',
 			'schema_json_ld_valid'   => 'schema_present',
 			'llms_full_txt_present'  => 'llms_txt_present',
@@ -82,8 +85,14 @@ class SolutionBuilder {
 	/**
 	 * Generates structured 3-phase action steps (Localize -> Implement -> Validate).
 	 */
-	public static function get_structured_action_steps( string $check_id, string $module, ?array $term = null, string $fallback_desc = '' ): array {
+	public static function get_structured_action_steps( string $check_id, string $module, ?array $term = null, string $fallback_desc = '', array $details = [] ): array {
 		$id = self::normalize_check_id( $check_id );
+
+		// 0. Data-driven steps when live page details are available.
+		$dynamic = self::build_dynamic_steps( $id, $details );
+		if ( ! empty( $dynamic ) ) {
+			return $dynamic;
+		}
 
 		// 1. Check if dedicated steps exist for common checks
 		$steps_map = self::get_action_steps_catalog();
@@ -96,7 +105,7 @@ class SolutionBuilder {
 
 		// 2. Check if CheckCatalog provides custom steps
 		if ( class_exists( '\BaloaStructureAuditorSEO\Core\CheckCatalog' ) ) {
-			$presented = CheckCatalog::present( [ 'id' => $check_id, 'severity' => 'warning' ] );
+			$presented = CheckCatalog::present( [ 'id' => $id, 'severity' => 'warning' ] );
 			if ( is_array( $presented ) && ! empty( $presented['how'] ) && count( $presented['how'] ) > 1 ) {
 				return $presented['how'];
 			}
@@ -105,6 +114,83 @@ class SolutionBuilder {
 		// 3. Fallback: Build structured 3-step guidance tailored by module
 		$rec = ( $term && ! empty( $term['recommendation'] ) ) ? $term['recommendation'] : $fallback_desc;
 		return self::build_module_fallback_steps( $module, $id, $rec );
+	}
+
+	/**
+	 * Builds steps from real page details when available.
+	 */
+	private static function build_dynamic_steps( string $id, array $details ): array {
+		$headings = $details['heading_order'] ?? [];
+		if ( 'heading_order' === $id && is_array( $headings ) && ! empty( $headings ) ) {
+			return self::build_heading_order_steps( $headings );
+		}
+		return [];
+	}
+
+	private static function build_heading_order_steps( array $headings ): array {
+		$skip = self::find_heading_skip( $headings );
+		if ( empty( $skip ) ) {
+			return [];
+		}
+
+		$off      = $skip['offending'];
+		$prev     = $skip['previous'];
+		$expected = 'h' . (int) $skip['expected'];
+
+		return [
+			sprintf(
+				/* translators: 1: offending tag, 2: heading text, 3: css selector, 4: previous tag */
+				__( 'Paso 1 (Localizar): Localiza el <%1$s> «%2$s» (selector: %3$s). Rompe la secuencia porque el encabezado anterior es <%4$s>.', 'baloa-structure-auditor-seo' ),
+				$off['tag'],
+				$off['text'],
+				$off['selector'],
+				$prev['tag']
+			),
+			sprintf(
+				/* translators: 1: offending tag, 2: expected tag, 3: previous tag, 4: previous text */
+				__( 'Paso 2 (Implementar): Cambia ese <%1$s> a <%2$s>, el nivel correcto tras <%3$s> «%4$s». Conserva su texto y sus clases.', 'baloa-structure-auditor-seo' ),
+				$off['tag'],
+				$expected,
+				$prev['tag'],
+				$prev['text']
+			),
+			__( 'Paso 3 (Validar): Guarda los cambios y re-escanea la URL en el módulo SEO Estructural para confirmar que no quedan saltos de nivel.', 'baloa-structure-auditor-seo' ),
+		];
+	}
+
+	private static function find_heading_skip( array $headings ): array {
+		$level_map = [ 'h1' => 1, 'h2' => 2, 'h3' => 3 ];
+		$prev      = null;
+
+		foreach ( $headings as $heading ) {
+			$tag   = strtolower( (string) ( $heading['tag'] ?? '' ) );
+			$level = $level_map[ $tag ] ?? null;
+			if ( $level === null ) {
+				continue;
+			}
+			if ( $prev !== null && $level > $prev['level'] + 1 ) {
+				return [
+					'offending' => self::heading_info( $heading ),
+					'previous'  => $prev,
+					'expected'  => $prev['level'] + 1,
+				];
+			}
+			$prev = [
+				'level' => $level,
+				'tag'   => $tag,
+				'text'  => trim( (string) ( $heading['text'] ?? '' ) ),
+			];
+		}
+
+		return [];
+	}
+
+	private static function heading_info( array $heading ): array {
+		return [
+			'tag'      => strtolower( (string) ( $heading['tag'] ?? '' ) ),
+			'text'     => trim( (string) ( $heading['text'] ?? '' ) ),
+			'selector' => trim( (string) ( $heading['css_selector'] ?? '' ) ) ?: __( 'no disponible', 'baloa-structure-auditor-seo' ),
+		];
 	}
 
 	/**
@@ -276,6 +362,88 @@ class SolutionBuilder {
 	}
 
 	/**
+	 * Returns the resolution context (files, risks, consequences, rollback).
+	 */
+	public static function get_resolution_context( string $check_id, string $module, array $details = [] ): array {
+		$catalog = self::get_context_catalog();
+		if ( isset( $catalog[ $check_id ] ) ) {
+			return $catalog[ $check_id ];
+		}
+		$by_module = self::get_module_context_catalog();
+		return $by_module[ $module ] ?? $by_module['default'];
+	}
+
+	private static function get_context_catalog(): array {
+		return [
+			'heading_order' => [
+				'archivos'    => __( 'Contenido: editor de la entrada/página (Gutenberg). Plantilla: tema activo (single.php, page.php, header.php) o tu constructor visual (Elementor/Bricks).', 'baloa-structure-auditor-seo' ),
+				'riesgos'     => __( 'Cambiar el nivel de un encabezado puede alterar su estilo si tu CSS usa selectores por etiqueta (h2/h3) en lugar de clases.', 'baloa-structure-auditor-seo' ),
+				'puede_pasar' => __( 'El encabezado puede cambiar de tamaño, peso o espaciado, afectando la apariencia de esa sección.', 'baloa-structure-auditor-seo' ),
+				'si_falla'    => __( 'Deshaz con Ctrl+Z en el editor o restaura el nivel original. Si usaste AutoFix, revierte desde el registro de cambios del plugin.', 'baloa-structure-auditor-seo' ),
+			],
+		];
+	}
+
+	private static function get_module_context_catalog(): array {
+		return [
+			'html'      => [
+				'archivos' => __( 'Plantilla del tema activo (header.php, single.php, page.php, footer.php) o el editor de bloques de la entrada.', 'baloa-structure-auditor-seo' ),
+				'riesgos'  => __( 'Modificar la plantilla puede afectar a todas las páginas que la usan. Trabaja en un tema hijo.', 'baloa-structure-auditor-seo' ),
+				'si_falla' => __( 'Restaura el archivo desde una copia de seguridad o revierte el cambio en el editor.', 'baloa-structure-auditor-seo' ),
+			],
+			'metatags'  => [
+				'archivos' => __( 'header.php del tema hijo, functions.php o el plugin SEO activo (evita duplicar etiquetas).', 'baloa-structure-auditor-seo' ),
+				'riesgos'  => __( 'Si otro plugin SEO ya emite estas etiquetas, podrías generar duplicados.', 'baloa-structure-auditor-seo' ),
+				'si_falla' => __( 'Elimina la etiqueta añadida o restaura el ajuste anterior en el plugin SEO.', 'baloa-structure-auditor-seo' ),
+			],
+			'schema'    => [
+				'archivos' => __( 'header.php/functions.php del tema hijo o el generador de Schema del plugin.', 'baloa-structure-auditor-seo' ),
+				'riesgos'  => __( 'Un JSON-LD mal formado es ignorado o reporta errores en Rich Results.', 'baloa-structure-auditor-seo' ),
+				'si_falla' => __( 'Valida en Google Rich Results Test y elimina el bloque si hay errores.', 'baloa-structure-auditor-seo' ),
+			],
+			'images'    => [
+				'archivos' => __( 'Biblioteca de Medios de WordPress o los bloques de imagen dentro del editor.', 'baloa-structure-auditor-seo' ),
+				'riesgos'  => __( 'Un texto ALT incorrecto no rompe el diseño, pero afecta a accesibilidad y SEO.', 'baloa-structure-auditor-seo' ),
+				'si_falla' => __( 'Revierte el ALT desde la Biblioteca de Medios.', 'baloa-structure-auditor-seo' ),
+			],
+			'default'   => [
+				'archivos' => __( 'Panel de administración de WordPress o el archivo de plantilla correspondiente.', 'baloa-structure-auditor-seo' ),
+				'riesgos'  => __( 'Realiza los cambios en un entorno de pruebas cuando sea posible.', 'baloa-structure-auditor-seo' ),
+				'si_falla' => __( 'Restaura desde copia de seguridad o deshaz el último cambio.', 'baloa-structure-auditor-seo' ),
+			],
+		];
+	}
+
+	private static function render_context_section( array $context ): string {
+		if ( empty( $context ) ) {
+			return '';
+		}
+
+		$labels = [
+			'archivos'    => __( 'Dónde editarlo (archivos/entorno)', 'baloa-structure-auditor-seo' ),
+			'riesgos'     => __( 'Riesgos', 'baloa-structure-auditor-seo' ),
+			'puede_pasar' => __( 'Qué puede pasar', 'baloa-structure-auditor-seo' ),
+			'si_falla'    => __( 'Si algo falla / cómo revertir', 'baloa-structure-auditor-seo' ),
+		];
+
+		$html  = '<div class="baloa-solution-section baloa-solution-context">';
+		$html .= '<div class="baloa-solution-section-title">';
+		$html .= '<span class="baloa-sol-icon">📌</span> <strong>' . esc_html__( 'Contexto de resolución', 'baloa-structure-auditor-seo' ) . '</strong></div>';
+		$html .= '<dl class="baloa-context-list">';
+
+		foreach ( $labels as $key => $label ) {
+			if ( empty( $context[ $key ] ) ) {
+				continue;
+			}
+			$html .= '<dt>' . esc_html( $label ) . '</dt>';
+			$html .= '<dd>' . esc_html( (string) $context[ $key ] ) . '</dd>';
+		}
+
+		$html .= '</dl></div>';
+		return $html;
+	}
+
+	/**
 	 * Formats a solution block into structured HTML.
 	 */
 	public static function format_solution(
@@ -287,7 +455,8 @@ class SolutionBuilder {
 		array $how_steps = [],
 		string $source_name = '',
 		string $source_url = '',
-		array $extra_meta = []
+		array $extra_meta = [],
+		array $context = []
 	): string {
 		$html  = '<div class="baloa-solution-card">';
 		
@@ -350,6 +519,9 @@ class SolutionBuilder {
 			$html .= '</div>';
 			$html .= '</div>';
 		}
+
+		// Resolution context (where to edit, risks, what can happen, how to revert)
+		$html .= self::render_context_section( $context );
 
 		// Official Source / Reference
 		if ( $source_url !== '' ) {

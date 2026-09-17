@@ -64,6 +64,12 @@
         if (this.admin && this.admin.state && this.admin.state.activeModule === 'aeo' && this.admin.state.selectedProblemId) {
           handleAeoNav(this.admin.state.selectedProblemId);
         }
+        this.$nextTick(() => {
+          const graphicsEl = this.$refs && this.$refs.heroGraphics;
+          if (graphicsEl && window.BaloaHeroVisualSystem && typeof window.BaloaHeroVisualSystem.mountHero === 'function') {
+            this._heroEngine = window.BaloaHeroVisualSystem.mountHero(graphicsEl, 'aeo');
+          }
+        });
       },
 
       // ─────────────────────────────────────────────
@@ -193,6 +199,18 @@
       // ─────────────────────────────────────────────
       // KPIS
       // ─────────────────────────────────────────────
+      get criticalCount() {
+        return this.checks.filter(c => c.severity === 'error' || c.severity === 'critical').length;
+      },
+
+      get warningCount() {
+        return this.checks.filter(c => c.severity === 'warning').length;
+      },
+
+      get auditedCount() {
+        return this.checks.length || this.claimsCount || 0;
+      },
+
       get coverageRatio() {
         return this.sourcingData.coverage_ratio !== undefined ? this.sourcingData.coverage_ratio : 100;
       },

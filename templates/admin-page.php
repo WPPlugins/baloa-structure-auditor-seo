@@ -11,136 +11,17 @@ $bsa_theme = \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'ui_theme', '
 $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium();
 ?>
 <div class="seoi-dashboard-root" data-theme="<?php echo esc_attr( $bsa_theme ); ?>" x-data="baloaDashboard">
-<aside class="sidebar">
-  <div class="logo">
-    <div class="logo-icon" aria-hidden="true">
-      <?php \BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/mascot', [ 'size' => 36, 'class' => 'logo-mascot' ] ); ?>
-    </div>
-    <div class="logo-text">
-      <strong>BALOA</strong>
-      <span><?php echo esc_html__( 'Structure Auditor', 'baloa-structure-auditor-seo' ); ?></span>
-    </div>
-  </div>
-
-  <nav class="sidebar-nav">
-    <a class="nav-item" :class="{ active: state.activeModule === 'resumen' }" href="#" @click.prevent="setModule('resumen')">
-      <span class="nav-left">
-        <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layout-dashboard', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-        <?php echo esc_html__( 'Resumen', 'baloa-structure-auditor-seo' ); ?>
-      </span>
-      <span class="score-badge" :class="badgeClass(state.lastDashboardResult?.global_score)" x-text="state.lastDashboardResult?.global_score ?? '—'">—</span>
-    </a>
-
-    <a class="nav-item" :class="{ active: state.activeModule === 'problemas' }" href="#" @click.prevent="setModule('problemas')">
-      <span class="nav-left">
-        <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'alert-triangle', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-        <?php echo esc_html__( 'Problemas', 'baloa-structure-auditor-seo' ); ?>
-      </span>
-      <span class="score-badge badge-red" x-show="(state.globalProblems || []).filter(p => p.severity === 'critical' || p.severity === 'error').length > 0" x-text="(state.globalProblems || []).filter(p => p.severity === 'critical' || p.severity === 'error').length">0</span>
-    </a>
-
-    <?php
-    $bsa_core_modules = \BaloaStructureAuditorSEO\Admin\AdminPage::get_core_modules();
-    $bsa_group_titles = \BaloaStructureAuditorSEO\Admin\AdminPage::get_group_titles();
-    foreach ( $bsa_group_titles as $bsa_group_key => $bsa_group_title ) :
-    ?>
-    <div class="nav-pillar-group">
-      <div class="nav-pillar-header"><?php echo esc_html( $bsa_group_title ); ?></div>
-      <?php
-      foreach ( $bsa_core_modules as $mod_key => $mod_info ) :
-        if ( ( $mod_info['group'] ?? '' ) !== $bsa_group_key ) {
-            continue;
-        }
-      ?>
-      <a class="nav-item" :class="{ active: state.activeModule === '<?php echo esc_attr( $mod_key ); ?>' }" href="#" @click.prevent="setModule('<?php echo esc_attr( $mod_key ); ?>')">
-        <span class="nav-left">
-          <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( $mod_info['icon'], [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-          <?php echo esc_html( $mod_info['label'] ?? $mod_info['name'] ); ?>
-        </span>
-      </a>
-      <?php endforeach; ?>
-    </div>
-    <?php endforeach; ?>
-
-    <div class="nav-pillar-group">
-      <div class="nav-pillar-header"><?php echo esc_html__( 'Herramientas', 'baloa-structure-auditor-seo' ); ?></div>
-      <a class="nav-item" :class="{ active: state.activeModule === 'optimizar' || state.activeModule === 'sitemap' || state.activeModule === 'recommendations' }" href="#" @click.prevent="setModule('optimizar')">
-        <span class="nav-left">
-          <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'zap', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-          <?php echo esc_html__( 'Centro de Optimización', 'baloa-structure-auditor-seo' ); ?>
-        </span>
-      </a>
-    </div>
-  </nav>
-
-  <div class="sidebar-footer">
-    <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-glossary' ) ); ?>">
-      <span class="nav-left">
-        <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'book-open', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-        <?php echo esc_html__( 'Glosario', 'baloa-structure-auditor-seo' ); ?>
-      </span>
-    </a>
-    <?php if ( $bsa_is_premium ) : ?>
-    <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-reversion' ) ); ?>">
-      <span class="nav-left">
-        <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'rotate-ccw', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-        <?php echo esc_html__( 'Control de Cambios', 'baloa-structure-auditor-seo' ); ?>
-      </span>
-    </a>
-    <?php endif; ?>
-    <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-settings' ) ); ?>">
-      <span class="nav-left">
-        <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'gear', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-        <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?>
-      </span>
-    </a>
-  </div>
-</aside>
+<?php
+\BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/sidebar', [
+    'current_page'   => 'dashboard',
+    'is_spa'         => true,
+    'bsa_is_premium' => $bsa_is_premium,
+] );
+?>
 
 <div class="main">
   <header class="topbar">
     <div class="topbar-left">
-      <div class="baloa-scope-dropdown" @click.away="scopeOpen = false">
-        <button type="button" id="baloa-scope-btn" class="scope-dropdown-trigger" aria-haspopup="true" :aria-expanded="scopeOpen ? 'true' : 'false'" @click="scopeOpen = !scopeOpen">
-          <span class="scope-icon-wrap">
-            <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-text', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-          </span>
-          <span class="scope-text" x-text="state.currentScanScope === 'single' ? '<?php echo esc_js( __( 'Esta página', 'baloa-structure-auditor-seo' ) ); ?>' : (state.currentScanScope === 'sitemap' ? '<?php echo esc_js( __( 'Sitio completo', 'baloa-structure-auditor-seo' ) ); ?>' : (state.currentScanScope === 'posts' ? '<?php echo esc_js( __( 'Últimos posts', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Últimas páginas', 'baloa-structure-auditor-seo' ) ); ?>'))"><?php echo esc_html__( 'Esta página', 'baloa-structure-auditor-seo' ); ?></span>
-          <span class="scope-arrow"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'chevron-down', [ 'size' => 12 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-        </button>
-        <div id="baloa-scope-menu" class="scope-dropdown-menu" x-show="scopeOpen" style="display: none;" role="menu">
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'single' }" @click="setScope('single', '', '<?php echo esc_js( __( 'Esta página', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
-            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'file-text', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-            <div class="item-details">
-              <strong><?php echo esc_html__( 'Esta página', 'baloa-structure-auditor-seo' ); ?></strong>
-              <span><?php echo esc_html__( 'Analiza solo la URL especificada', 'baloa-structure-auditor-seo' ); ?></span>
-            </div>
-          </div>
-          <?php if ( $bsa_is_premium ) : ?>
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'sitemap' }" @click="setScope('sitemap', '', '<?php echo esc_js( __( 'Sitio completo', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
-            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'globe', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-            <div class="item-details">
-              <strong><?php echo esc_html__( 'Sitio completo', 'baloa-structure-auditor-seo' ); ?></strong>
-              <span><?php echo esc_html__( 'Escanea todas las páginas del sitemap.xml', 'baloa-structure-auditor-seo' ); ?></span>
-            </div>
-          </div>
-          <?php endif; ?>
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'posts' }" @click="setScope('posts', '', '<?php echo esc_js( __( 'Últimos posts', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
-            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'clipboard-list', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-            <div class="item-details">
-              <strong><?php echo esc_html__( 'Últimos posts', 'baloa-structure-auditor-seo' ); ?></strong>
-              <span><?php echo esc_html__( 'Analiza las últimas 20 entradas locales', 'baloa-structure-auditor-seo' ); ?></span>
-            </div>
-          </div>
-          <div class="scope-item" :class="{ active: state.currentScanScope === 'pages' }" @click="setScope('pages', '', '<?php echo esc_js( __( 'Últimas páginas', 'baloa-structure-auditor-seo' ) ); ?>')" role="menuitem">
-            <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layers', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-            <div class="item-details">
-              <strong><?php echo esc_html__( 'Últimas páginas', 'baloa-structure-auditor-seo' ); ?></strong>
-              <span><?php echo esc_html__( 'Analiza las últimas 20 páginas estáticas', 'baloa-structure-auditor-seo' ); ?></span>
-            </div>
-          </div>
-        </div>
-      </div>
       <div class="url-input-wrap">
         <input id="baloa-url-input" class="url-input" type="url" value="" placeholder="<?php echo esc_attr__( 'https://tudominio.com/slug/', 'baloa-structure-auditor-seo' ); ?>" aria-label="<?php echo esc_attr__( 'URL a analizar', 'baloa-structure-auditor-seo' ); ?>" />
       </div>
@@ -159,7 +40,25 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
         </button>
         <div class="baloa-dropdown-menu baloa-dropdown-menu-styled" id="baloa-export-menu" x-show="exportOpen" style="display: none; max-height: 420px; overflow-y: auto;" role="menu">
           <div class="baloa-dropdown-header" style="padding: 6px 12px; font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border);">
-            <?php echo esc_html__( 'Auditoría General', 'baloa-structure-auditor-seo' ); ?>
+            <?php echo esc_html__( 'Informes para Agencias y Clientes', 'baloa-structure-auditor-seo' ); ?>
+          </div>
+          <div class="baloa-dropdown-item" @click="triggerExport('client', 'all')" role="menuitem">
+            <span class="item-icon" style="color: #059669;"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'sparkles', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+            <div class="item-desc">
+              <strong><?php echo esc_html__( 'Informe Ejecutivo para Cliente (Diagnóstico y Visibilidad)', 'baloa-structure-auditor-seo' ); ?></strong>
+              <span><?php echo esc_html__( 'Diagnóstico comercial, visibilidad en IA y hallazgos críticos', 'baloa-structure-auditor-seo' ); ?></span>
+            </div>
+          </div>
+          <div class="baloa-dropdown-item" @click="triggerExport('dev', 'all')" role="menuitem">
+            <span class="item-icon" style="color: #2563eb;"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'wrench', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+            <div class="item-desc">
+              <strong><?php echo esc_html__( 'Guía Técnica (Developer Blueprint)', 'baloa-structure-auditor-seo' ); ?></strong>
+              <span><?php echo esc_html__( 'Auto-Fixes en 1 clic, directivas WPO y snippets', 'baloa-structure-auditor-seo' ); ?></span>
+            </div>
+          </div>
+
+          <div class="baloa-dropdown-header" style="padding: 6px 12px; font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-top: 4px;">
+            <?php echo esc_html__( 'Auditoría Estándar', 'baloa-structure-auditor-seo' ); ?>
           </div>
           <div class="baloa-dropdown-item" @click="triggerExport('print', 'all')" role="menuitem">
             <span class="item-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'printer', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -389,9 +288,15 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
               </div>
             </div>
             <div class="baloa-module-card-bottom">
-              <span class="baloa-module-score-badge" :class="badgeClass(moduleScore('<?php echo esc_attr( $mod_key ); ?>'))">
+              <span class="baloa-module-score-badge" :class="badgeClass(moduleScore('<?php echo esc_attr( $mod_key ); ?>'))" x-show="!(state.deferredModules || []).includes('<?php echo esc_attr( $mod_key ); ?>')">
                 <span x-text="moduleScoreText('<?php echo esc_attr( $mod_key ); ?>')">—</span>
                 <span style="font-size:10px; opacity:0.7">/100</span>
+              </span>
+              <span class="baloa-card-deferred-pill" x-show="(state.deferredModules || []).includes('<?php echo esc_attr( $mod_key ); ?>')">
+                <svg class="baloa-deferred-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                </svg>
+                <span><?php echo esc_html__( 'En diferido...', 'baloa-structure-auditor-seo' ); ?></span>
               </span>
               <div class="baloa-module-bar-track">
                 <div class="baloa-module-bar-fill" :style="'width: ' + (moduleScore('<?php echo esc_attr( $mod_key ); ?>') || 0) + '%; background: ' + scoreColor(moduleScore('<?php echo esc_attr( $mod_key ); ?>'))"></div>
@@ -567,6 +472,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO SEO ESTRUCTURAL (Variación 3: Ruta de Lectura IA + Selector Dinámico) -->
     <div id="view-seostructure" class="baloa-view" x-show="state.activeModule === 'html'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Estructura HTML', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $seostructure_view = dirname( __DIR__ ) . '/src/Modules/SEOStructure/templates/view.php';
       if ( file_exists( $seostructure_view ) ) {
@@ -577,6 +489,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO AEO & CONTENIDO PRO (Curador de Fuentes & IA Readiness) -->
     <div id="view-aeo" class="baloa-view" x-show="state.activeModule === 'aeo'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Citabilidad & AEO', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $aeo_view = dirname( __DIR__ ) . '/src/Modules/AEO/templates/view.php';
       if ( file_exists( $aeo_view ) ) {
@@ -587,6 +506,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO META TAGS & SOCIAL -->
     <div id="view-metatags" class="baloa-view" x-show="state.activeModule === 'metatags'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Meta Tags & Social', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $metatags_view = dirname( __DIR__ ) . '/src/Modules/MetaTags/templates/view.php';
       if ( file_exists( $metatags_view ) ) {
@@ -597,6 +523,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO SCHEMA & ENTIDADES -->
     <div id="view-schema" class="baloa-view" x-show="state.activeModule === 'schema'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Schema & Entidades', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $schema_view = dirname( __DIR__ ) . '/src/Modules/Schema/templates/view.php';
       if ( file_exists( $schema_view ) ) {
@@ -607,6 +540,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO READABILITY & FLUIDEZ TEXTUAL -->
     <div id="view-readability" class="baloa-view" x-show="state.activeModule === 'readability'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Legibilidad & UX', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $readability_view = dirname( __DIR__ ) . '/src/Modules/Readability/templates/view.php';
       if ( file_exists( $readability_view ) ) {
@@ -617,6 +557,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO LINKS & ARQUITECTURA DE ENLACES -->
     <div id="view-links" class="baloa-view" x-show="state.activeModule === 'links'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Enlaces', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $links_view = dirname( __DIR__ ) . '/src/Modules/Links/templates/view.php';
       if ( file_exists( $links_view ) ) {
@@ -627,6 +574,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO IMAGES & MEDIA -->
     <div id="view-images" class="baloa-view" x-show="state.activeModule === 'images'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Imágenes', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $images_view = dirname( __DIR__ ) . '/src/Modules/Image/templates/view.php';
       if ( file_exists( $images_view ) ) {
@@ -637,6 +591,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO RENDIMIENTO & CORE WEB VITALS -->
     <div id="view-cwv" class="baloa-view" x-show="state.activeModule === 'cwv'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Rendimiento & CWV', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $cwv_view = dirname( __DIR__ ) . '/src/Modules/Performance/templates/view.php';
       if ( file_exists( $cwv_view ) ) {
@@ -647,6 +608,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO VISIBILIDAD IA & GEO -->
     <div id="view-llms" class="baloa-view" x-show="state.activeModule === 'llms'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Visibilidad IA & Protocolos', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $llms_view = dirname( __DIR__ ) . '/src/Modules/LLMs/templates/view.php';
       if ( file_exists( $llms_view ) ) {
@@ -657,6 +625,13 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
 
     <!-- VISTA: MÓDULO SEÑALES E-E-A-T -->
     <div id="view-eeat" class="baloa-view" x-show="state.activeModule === 'eeat'" style="display:none;">
+      <div class="baloa-module-top-nav">
+        <button type="button" class="baloa-btn-back-arrow" @click.prevent="setModule('resumen')">
+          ← <?php echo esc_html__( 'Volver al Resumen', 'baloa-structure-auditor-seo' ); ?>
+        </button>
+        <span class="baloa-nav-sep">/</span>
+        <span class="baloa-nav-current"><?php echo esc_html__( 'Confianza & E-E-A-T', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
       <?php
       $eeat_view = dirname( __DIR__ ) . '/src/Modules/EEAT/templates/view.php';
       if ( file_exists( $eeat_view ) ) {
@@ -787,25 +762,25 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
       <!-- KPI Summary Cards for IA -->
       <div class="dash-kpis" style="margin-bottom: 24px;">
         <div class="kpi-card" style="padding: 16px; min-height: auto;">
-          <div class="kpi-title" style="margin-bottom:4px;"><?php echo esc_html__( 'Índice de Confianza IA', 'baloa-structure-auditor-seo' ); ?></div>
-          <div style="font-size: 24px; font-weight: 800; color: var(--accent-purple); display:flex; align-items:baseline; gap:4px;">
-            <span id="baloa-ai-confidence-val">96</span><span style="font-size:12px; color:var(--text-muted);">%</span>
-          </div>
-          <div style="font-size:11px; color:var(--green); margin-top:2px;">✓ <?php echo esc_html__( 'Precisión Óptima', 'baloa-structure-auditor-seo' ); ?></div>
-        </div>
-        <div class="kpi-card" style="padding: 16px; min-height: auto;">
-          <div class="kpi-title" style="margin-bottom:4px;"><?php echo esc_html__( 'Expertos Colaboradores', 'baloa-structure-auditor-seo' ); ?></div>
-          <div style="font-size: 24px; font-weight: 800; color: var(--text-primary);">
-            3 <span style="font-size:13px; font-weight:500; color:var(--text-secondary);"><?php echo esc_html__( 'Activos', 'baloa-structure-auditor-seo' ); ?></span>
-          </div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html__( 'UI-UX | SEO | WP Architect', 'baloa-structure-auditor-seo' ); ?></div>
-        </div>
-        <div class="kpi-card" style="padding: 16px; min-height: auto;">
-          <div class="kpi-title" style="margin-bottom:4px;"><?php echo esc_html__( 'Problemas Sugeridos', 'baloa-structure-auditor-seo' ); ?></div>
-          <div style="font-size: 24px; font-weight: 800; color: var(--red); display:flex; align-items:baseline; gap:4px;" id="baloa-ai-crit-container">
+          <div class="kpi-title" style="margin-bottom:4px;"><?php echo esc_html__( 'Recomendaciones Generadas', 'baloa-structure-auditor-seo' ); ?></div>
+          <div style="font-size: 24px; font-weight: 800; color: var(--accent-purple); display:flex; align-items:baseline; gap:4px;" id="baloa-ai-crit-container">
             <span id="baloa-ai-crit-count">—</span>
           </div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html__( 'Por resolver e implementar', 'baloa-structure-auditor-seo' ); ?></div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html__( 'Sugerencias optimizadas por IA', 'baloa-structure-auditor-seo' ); ?></div>
+        </div>
+        <div class="kpi-card" style="padding: 16px; min-height: auto;">
+          <div class="kpi-title" style="margin-bottom:4px;"><?php echo esc_html__( 'Perfiles de Auditoría', 'baloa-structure-auditor-seo' ); ?></div>
+          <div style="font-size: 24px; font-weight: 800; color: var(--text-primary);">
+            3 <span style="font-size:13px; font-weight:500; color:var(--text-secondary);"><?php echo esc_html__( 'Especialidades', 'baloa-structure-auditor-seo' ); ?></span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html__( 'UI-UX | SEO & AEO | WP Architect', 'baloa-structure-auditor-seo' ); ?></div>
+        </div>
+        <div class="kpi-card" style="padding: 16px; min-height: auto;">
+          <div class="kpi-title" style="margin-bottom:4px;"><?php echo esc_html__( 'Estado del Motor', 'baloa-structure-auditor-seo' ); ?></div>
+          <div style="font-size: 18px; font-weight: 700; color: var(--green); display:flex; align-items:center; gap:6px; min-height:33px;" id="baloa-ai-engine-status">
+            <span>✓</span> <span><?php echo esc_html( ! empty( $active_prov ) && 'default' !== $active_prov ? ucfirst( $active_prov ) : __( 'Heurístico Local', 'baloa-structure-auditor-seo' ) ); ?></span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html__( 'Auditoría privada en tu servidor', 'baloa-structure-auditor-seo' ); ?></div>
         </div>
       </div>
 
@@ -865,6 +840,55 @@ $bsa_is_premium = \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_lic
     </button>
   </div>
 </nav>
+
+<!-- Modal de Escaneo Modular Corporativo con Fondo Borroso -->
+<div id="baloa-scan-modal" class="baloa-scan-modal-overlay" style="display:none;" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="baloa-scan-modal-card">
+    <div class="baloa-scan-modal-header">
+      <div class="baloa-scan-header-left">
+        <div class="baloa-scan-icon-wrap" aria-hidden="true">
+          <svg class="baloa-scan-header-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+          </svg>
+        </div>
+        <div class="baloa-scan-header-info">
+          <h3 class="baloa-scan-modal-title"><?php echo esc_html__( 'Auditoría de Arquitectura & IA', 'baloa-structure-auditor-seo' ); ?></h3>
+          <span class="baloa-scan-modal-url" id="baloa-scan-modal-url-display"></span>
+        </div>
+      </div>
+      <div class="baloa-scan-header-right">
+        <div class="baloa-scan-percent-badge" id="baloa-scan-percent-val">0%</div>
+      </div>
+    </div>
+
+    <div class="baloa-scan-progress-box">
+      <div class="baloa-scan-progress-meta">
+        <span class="baloa-scan-progress-label"><?php echo esc_html__( 'Progreso de evaluación', 'baloa-structure-auditor-seo' ); ?></span>
+        <span class="baloa-scan-progress-count">
+          <span id="baloa-scan-counter-val">0</span> / <span id="baloa-scan-counter-total">10</span> <?php echo esc_html__( 'módulos', 'baloa-structure-auditor-seo' ); ?>
+        </span>
+      </div>
+      <div class="baloa-scan-progress-track">
+        <div class="baloa-scan-progress-fill" id="baloa-scan-progress-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <div class="baloa-scan-modules-container">
+      <div class="baloa-scan-modules-list" id="baloa-scan-modules-list">
+        <!-- Renderizado dinámicamente -->
+      </div>
+    </div>
+
+    <div class="baloa-scan-modal-footer">
+      <div class="baloa-scan-modal-tip">
+        <svg class="baloa-scan-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <span class="baloa-scan-tip-text"><?php echo esc_html__( 'Tolerancia a fallos: módulos con demora se procesan en diferido sin detener el escaneo.', 'baloa-structure-auditor-seo' ); ?></span>
+      </div>
+    </div>
+  </div>
+</div>
 
 </div>
 

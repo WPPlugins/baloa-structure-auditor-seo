@@ -170,6 +170,10 @@
         return this.checks.filter(c => c.severity === 'pass' || c.severity === 'info').length;
       },
 
+      get auditedCount() {
+        return this.checks.length || 0;
+      },
+
       get gaugeProgressStyle() {
         const s = this.score !== null ? Math.min(Math.max(this.score, 0), 100) : 0;
         const circumference = 426;
@@ -427,7 +431,9 @@
       reanalyze() {
         if (this.loading) return;
         this._localLoading = true;
-        if (this.admin && typeof this.admin.runScan === 'function') {
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('eeat');
+        } else if (this.admin && typeof this.admin.runScan === 'function') {
           this.admin.runScan();
         } else {
           const scanBtn = document.getElementById('baloa-run-scan-btn') || document.querySelector('.btn-scan-trigger') || document.getElementById('baloa-analyze-btn-dash');

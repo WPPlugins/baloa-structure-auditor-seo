@@ -89,30 +89,12 @@ class SettingsPresenter {
 		?>
 		<div class="seoi-dashboard-root" data-theme="<?php echo esc_attr( $theme ); ?>">
 			<!-- SIDEBAR -->
-			<aside class="sidebar">
-				<div class="logo">
-					<div class="logo-icon" aria-hidden="true">
-						<?php \BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/mascot', [ 'size' => 36, 'class' => 'logo-mascot' ] ); ?>
-					</div>
-					<div class="logo-text">
-						<strong>BALOA</strong>
-						<span>Structure Auditor</span>
-					</div>
-				</div>
-
-				<a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-structure-auditor-seo' ) ); ?>">
-					<span class="nav-left"><span class="nav-icon"><?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layout-dashboard', [ 'size' => 18 ] ); ?></span> <?php esc_html_e( 'Panel de Control', 'baloa-structure-auditor-seo' ); ?></span>
-				</a>
-				<a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-glossary' ) ); ?>">
-					<span class="nav-left"><span class="nav-icon"><?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo \BaloaStructureAuditorSEO\UI\Icon::render( 'book-open', [ 'size' => 18 ] ); ?></span> <?php esc_html_e( 'Glosario', 'baloa-structure-auditor-seo' ); ?></span>
-				</a>
-				
-				<div class="nav-divider"></div>
-
-				<a class="nav-item active" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-settings' ) ); ?>">
-					<span class="nav-left"><span class="nav-icon"><?php /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ echo \BaloaStructureAuditorSEO\UI\Icon::render( 'gear', [ 'size' => 18 ] ); ?></span> <?php esc_html_e( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
-				</a>
-			</aside>
+			<?php
+			\BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/sidebar', [
+				'current_page' => 'settings',
+				'is_spa'       => false,
+			] );
+			?>
 
 			<!-- MAIN CONTENT -->
 			<div class="main">

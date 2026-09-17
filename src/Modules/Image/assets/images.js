@@ -39,6 +39,12 @@
         if (this.admin && this.admin.state && this.admin.state.activeModule === 'images' && this.admin.state.selectedProblemId) {
           handleImagesNav(this.admin.state.selectedProblemId);
         }
+        this.$nextTick(() => {
+          const graphicsEl = this.$refs && this.$refs.heroGraphics;
+          if (graphicsEl && window.BaloaHeroVisualSystem && typeof window.BaloaHeroVisualSystem.mountHero === 'function') {
+            this._heroEngine = window.BaloaHeroVisualSystem.mountHero(graphicsEl, 'images');
+          }
+        });
       },
 
       // ─────────────────────────────────────────────
@@ -189,6 +195,14 @@
 
       get totalProblemsCount() {
         return this.criticalCount + this.warningCount;
+      },
+
+      get totalImages() {
+        return this.totalCount;
+      },
+
+      get auditedCount() {
+        return this.totalCount;
       },
 
       get heroSummaryText() {

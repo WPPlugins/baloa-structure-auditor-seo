@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class FetcherService {
 
+    public const DEFAULT_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0';
+    public const FALLBACK_USER_AGENT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
     /**
      * @param string $url Validated URL.
      * @return array{ html: string|null, strategy: string|null, error: string|null }
@@ -28,23 +31,10 @@ class FetcherService {
         }
 
         $timeout = (int) \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'timeout', 20 );
+        $ua      = (string) apply_filters( 'baloa_structure_auditor_seo_fetch_user_agent', self::DEFAULT_USER_AGENT, $url );
 
-        $response = self::fetch_with_redirect_validation( $url, Http::args( [
-            'timeout'     => $timeout,
-            'redirection' => 0,
-            'user-agent'  => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-            'headers'     => [
-                'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                'Accept-Language' => 'es-ES,es;q=0.9,en;q=0.8',
-                'Cache-Control'   => 'no-cache',
-            ],
-        ] ) );
-
-        if ( is_wp_error( $response ) ) {
-            \BaloaStructureAuditorSEO\Core\Logger::error( 'Direct fetch failed: ' . $response->get_error_message() );
-        }
-
-        $code = ! is_wp_error( $response ) ? (int) wp_remote_retrieve_response_code( $response ) : 0;
+        $response = self::execute_fetch( $url, $ua, $timeout );
+        $code     = ! is_wp_error( $response ) ? (int) wp_remote_retrieve_response_code( $response ) : 0;
 
         if ( ! is_wp_error( $response ) && $code === 200 ) {
             $html = wp_remote_retrieve_body( $response );
@@ -53,9 +43,68 @@ class FetcherService {
             }
         }
 
+        if ( in_array( $code, [ 403, 406 ], true ) ) {
+            $fallback_html = self::attempt_fallback_fetch( $url, $timeout );
+            if ( $fallback_html !== null ) {
+                return [ 'html' => $fallback_html, 'strategy' => 'direct_fallback', 'error' => null ];
+            }
+        }
+
         $error_msg = self::build_fetch_error_message( $response, $code );
 
         return [ 'html' => null, 'strategy' => null, 'error' => $error_msg ];
+    }
+
+    /**
+     * @param string $url
+     * @param string $user_agent
+     * @param int $timeout
+     * @return array<string, mixed>|\WP_Error
+     */
+    private static function execute_fetch( string $url, string $user_agent, int $timeout ) {
+        $headers = (array) apply_filters( 'baloa_structure_auditor_seo_fetch_headers', [
+            'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language' => 'es-ES,es;q=0.9,en;q=0.8',
+            'Cache-Control'   => 'no-cache',
+        ], $url );
+
+        $args = Http::args( [
+            'timeout'     => $timeout,
+            'redirection' => 0,
+            'user-agent'  => $user_agent,
+            'headers'     => $headers,
+        ] );
+
+        $response = self::fetch_with_redirect_validation( $url, $args );
+        if ( is_wp_error( $response ) ) {
+            \BaloaStructureAuditorSEO\Core\Logger::error( 'Direct fetch failed: ' . $response->get_error_message() );
+        }
+
+        return $response;
+    }
+
+    private static function attempt_fallback_fetch( string $url, int $timeout ): ?string {
+        $fallback_ua = (string) apply_filters(
+            'baloa_structure_auditor_seo_fetch_fallback_user_agent',
+            self::FALLBACK_USER_AGENT,
+            $url
+        );
+
+        $fallback_res = self::execute_fetch( $url, $fallback_ua, $timeout );
+        if ( is_wp_error( $fallback_res ) ) {
+            return null;
+        }
+
+        $fallback_code = (int) wp_remote_retrieve_response_code( $fallback_res );
+        if ( $fallback_code === 200 ) {
+            $html = wp_remote_retrieve_body( $fallback_res );
+            if ( ! empty( trim( $html ) ) ) {
+                \BaloaStructureAuditorSEO\Core\Logger::info( "Fallback fetch succeeded for {$url} using bot user-agent." );
+                return $html;
+            }
+        }
+
+        return null;
     }
 
     public static function sanitize_manual_html( string $html ): string {
@@ -165,7 +214,10 @@ class FetcherService {
             return false;
         }
 
-        $ips = gethostbynamel( $parsed['host'] );
+        $ips = apply_filters( 'baloa_structure_auditor_seo_dns_ips', null, $parsed['host'], $url );
+        if ( ! is_array( $ips ) ) {
+            $ips = gethostbynamel( $parsed['host'] );
+        }
         if ( $ips === false || empty( $ips ) ) {
             return false;
         }

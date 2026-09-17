@@ -97,7 +97,8 @@ class SchemaChecker extends BaseAnalyzer {
                             'id'             => 'schema_field_' . strtolower( $type_for_validation ) . '_' . $field,
                             'severity'       => 'warning',
                             'category'       => 'seo',
-                            'context'        => [ 'type' => $type_display, 'field' => $field ],
+                            'message'        => sprintf( 'La entidad Schema "%s" no incluye la propiedad recomendada "%s"', $type_display, $field ),
+                            'context'        => [ 'type' => $type_display, 'field' => $field, 'entity' => $type_display ],
                         ];
                     }
                 } else {

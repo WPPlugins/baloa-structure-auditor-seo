@@ -178,6 +178,10 @@
         return this.checks.filter(c => c.severity === 'pass' || c.passed).length;
       },
 
+      get auditedCount() {
+        return this.checks.length || 0;
+      },
+
       // ─────────────────────────────────────────────
       // CORE WEB VITALS METRICS DATA
       // ─────────────────────────────────────────────

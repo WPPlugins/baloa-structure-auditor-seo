@@ -18,6 +18,17 @@
       copiedTemplate: false,
       copiedDirectives: false,
       _localLoading: false,
+      publishingLlms: false,
+      publishingLlmsFull: false,
+      togglingCrawler: null,
+      editingLlms: false,
+      editingLlmsFull: false,
+      customLlmsContent: '',
+      customLlmsFullContent: '',
+      llmsPublishedVirtually: false,
+      hasPhysicalLlms: false,
+      feedbackMessage: '',
+      feedbackType: 'success',
 
       init() {
         const handleLlmsNav = (pId) => {
@@ -34,6 +45,10 @@
         });
         if (this.admin && this.admin.state && (this.admin.state.activeModule === 'llms' || this.admin.state.activeModule === 'geo') && this.admin.state.selectedProblemId) {
           handleLlmsNav(this.admin.state.selectedProblemId);
+        }
+        this.customLlmsContent = this.details.llms_preview || this.suggestedLlmsContent;
+        if (this.details && this.details.has_physical_llms !== undefined) {
+          this.hasPhysicalLlms = !!this.details.has_physical_llms;
         }
         this.$nextTick(() => {
           const graphicsEl = this.$refs && this.$refs.heroGraphics;
@@ -171,6 +186,21 @@
           return 'Tu web cuenta con visibilidad básica para IA, pero optimizar llms.txt o desbloquear bots aumentará significativamente tus menciones.';
         }
         return 'Visibilidad IA reducida: faltan archivos de protocolo o existen bloqueos en robots.txt que impiden que los modelos de lenguaje citen tu contenido.';
+      },
+
+      // ─────────────────────────────────────────────
+      // KPIS
+      // ─────────────────────────────────────────────
+      get criticalCount() {
+        return this.checks.filter(c => c.severity === 'error' || c.severity === 'critical').length;
+      },
+
+      get warningCount() {
+        return this.checks.filter(c => c.severity === 'warning').length;
+      },
+
+      get auditedCount() {
+        return this.checks.length || 0;
       },
 
       // ─────────────────────────────────────────────
@@ -375,6 +405,154 @@
           this.copiedDirectives = true;
           setTimeout(() => { this.copiedDirectives = false; }, 2000);
         });
+      },
+
+      get homeUrl() {
+        return window.location.origin || (window.BALOA && window.BALOA.site_url) || '';
+      },
+
+      get isLlmsLive() {
+        return this.llmsFound || this.llmsPublishedVirtually;
+      },
+
+      publishVirtualLlms() {
+        if (this.publishingLlms) return;
+        this.publishingLlms = true;
+        this.feedbackMessage = '';
+
+        const formData = new FormData();
+        formData.append('action', 'baloa_structure_auditor_seo_publish_virtual_llms');
+        formData.append('nonce', window.BALOA?.nonce || '');
+        if (this.customLlmsContent) {
+          formData.append('content', this.customLlmsContent);
+        }
+
+        fetch(window.ajaxurl || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          body: formData
+        })
+          .then(r => r.json())
+          .then(res => {
+            this.publishingLlms = false;
+            if (res.success) {
+              this.llmsPublishedVirtually = true;
+              this.hasPhysicalLlms = !!res.data?.has_physical;
+              if (this.details) {
+                this.details.llms_found = true;
+                this.details.llms_preview = res.data?.content || this.details.llms_preview;
+              }
+              this.feedbackMessage = res.data?.message || '¡/llms.txt publicado y servido en vivo vía WordPress!';
+              this.feedbackType = 'success';
+              if (this.admin && typeof this.admin.showToast === 'function') {
+                this.admin.showToast(this.feedbackMessage, 'success');
+              }
+              setTimeout(() => { this.feedbackMessage = ''; }, 4000);
+            } else {
+              this.feedbackMessage = res.data?.message || 'Error al publicar /llms.txt';
+              this.feedbackType = 'error';
+            }
+          })
+          .catch(() => {
+            this.publishingLlms = false;
+            this.feedbackMessage = 'Error de conexión al publicar.';
+            this.feedbackType = 'error';
+          });
+      },
+
+      toggleCrawler(botId, targetDirective) {
+        if (this.togglingCrawler) return;
+        this.togglingCrawler = botId;
+
+        const formData = new FormData();
+        formData.append('action', 'baloa_structure_auditor_seo_toggle_crawler');
+        formData.append('nonce', window.BALOA?.nonce || '');
+        formData.append('bot', botId);
+        formData.append('directive', targetDirective);
+
+        fetch(window.ajaxurl || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          body: formData
+        })
+          .then(r => r.json())
+          .then(res => {
+            this.togglingCrawler = null;
+            if (res.success) {
+              if (!this.details.crawler_status) {
+                this.details.crawler_status = { allowed: [], explicit_blocked: [], wildcard_blocked: [] };
+              }
+              const cs = this.details.crawler_status;
+              cs.allowed = (cs.allowed || []).filter(n => typeof n === 'string' && !n.includes(botId));
+              cs.explicit_blocked = (cs.explicit_blocked || []).filter(n => typeof n === 'string' && !n.includes(botId));
+              if (targetDirective === 'Allow') {
+                cs.allowed.push(botId);
+              } else {
+                cs.explicit_blocked.push(botId);
+              }
+              if (this.admin && typeof this.admin.showToast === 'function') {
+                this.admin.showToast(res.data?.message || 'Crawler actualizado', 'success');
+              }
+            }
+          })
+          .catch(() => {
+            this.togglingCrawler = null;
+          });
+      },
+
+      allowAllAiCrawlers() {
+        const formData = new FormData();
+        formData.append('action', 'baloa_structure_auditor_seo_execute_autofix');
+        formData.append('nonce', window.BALOA?.nonce || '');
+        formData.append('check_id', 'ai_crawlers_wildcard_blocked');
+        formData.append('module', 'llms');
+        formData.append('url', this.analyzedUrl || window.location.href);
+
+        fetch(window.ajaxurl || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          body: formData
+        })
+          .then(r => r.json())
+          .then(res => {
+            if (res.success) {
+              if (this.details.crawler_status) {
+                this.details.crawler_status.wildcard_blocked = [];
+                this.details.crawler_status.explicit_blocked = [];
+                this.crawlersList.forEach(b => {
+                  this.details.crawler_status.allowed.push(b.id);
+                });
+              }
+              if (this.admin && typeof this.admin.showToast === 'function') {
+                this.admin.showToast('Acceso para todos los crawlers de IA habilitado en robots.txt', 'success');
+              }
+            }
+          });
+      },
+
+      saveVirtualFile(fileType) {
+        const content = fileType === 'llms' ? this.customLlmsContent : this.customLlmsFullContent;
+        const formData = new FormData();
+        formData.append('action', 'baloa_structure_auditor_seo_save_virtual_file');
+        formData.append('nonce', window.BALOA?.nonce || '');
+        formData.append('file_type', fileType);
+        formData.append('content', content);
+
+        fetch(window.ajaxurl || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          body: formData
+        })
+          .then(r => r.json())
+          .then(res => {
+            if (res.success) {
+              if (fileType === 'llms') {
+                this.editingLlms = false;
+                if (this.details) this.details.llms_preview = content;
+              } else {
+                this.editingLlmsFull = false;
+              }
+              if (this.admin && typeof this.admin.showToast === 'function') {
+                this.admin.showToast(res.data?.message || 'Guardado en vivo', 'success');
+              }
+            }
+          });
       },
 
       solveProblem(problem, triggerEl) {

@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-seostructure" id="baloa-module-seostructure-root" x-data="baloaSEOStructureModule()">
+<div class="baloa-module-seostructure" id="baloa-module-seostructure-root" x-data="typeof baloaSEOStructureModule === 'function' ? baloaSEOStructureModule() : { criticalCount: 0, warningCount: 0, areas: [] }">
     
 
     <!-- ═══════════════════════════════════════════════════
@@ -196,63 +196,18 @@ if ( ! defined( 'ABSPATH' ) ) {
             </div>
         </div>
 
-        <!-- C. REQUIERE ATENCIÓN (PROBLEMAS PRIORITARIOS) -->
-        <div class="seostruct-section">
-            <div class="seostruct-section-header">
-                <div>
-                    <h2 class="seostruct-section-title"><?php echo esc_html__( 'Requiere atención', 'baloa-structure-auditor-seo' ); ?></h2>
-                    <p class="seostruct-section-desc"><?php echo esc_html__( 'Problemas de mayor impacto en la estructura y rastreo de tu página.', 'baloa-structure-auditor-seo' ); ?></p>
-                </div>
+        <!-- C. ENLACE CONTEXTUAL AL AUDITOR CENTRAL DE PROBLEMAS -->
+        <div class="seostruct-problems-strip" x-show="priorityProblems.length > 0" style="display:flex; justify-content:space-between; align-items:center; background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: var(--radius-sm); padding: 10px 16px; margin-top: 16px; margin-bottom: 20px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--red); font-weight:700;">⚠</span>
+                <span style="font-size:13px; color:var(--text-secondary);">
+                    <?php echo esc_html__( 'Se detectaron inconsistencias en la jerarquía HTML.', 'baloa-structure-auditor-seo' ); ?>
+                    <strong style="color:var(--text-primary);" x-text="totalProblemsCount + ' <?php echo esc_js( __( 'problemas detectados', 'baloa-structure-auditor-seo' ) ); ?>'"></strong>
+                </span>
             </div>
-
-            <!-- Lista de Problemas (Máximo 3-5) -->
-            <div class="seostruct-issues-list" x-show="priorityProblems.length > 0">
-                <template x-for="p in priorityProblems" :key="p.id">
-                    <div class="seostruct-issue-card" :class="'sev-' + p.severity">
-                        <div class="seostruct-issue-icon" :class="'sev-' + p.severity" aria-hidden="true">
-                            <span x-html="p.severity === 'critical' || p.severity === 'error' ? iconAlertCircle : iconAlertTriangle"></span>
-                        </div>
-                        <div class="seostruct-issue-content">
-                            <div class="seostruct-issue-top">
-                                <h3 class="seostruct-issue-title" x-text="p.title || p.message || p.id"></h3>
-                                <span class="seostruct-issue-badge" :class="'sev-' + p.severity" x-text="p.severityLabel"></span>
-                                <span class="seostruct-issue-area-tag" x-text="p.areaName" x-show="p.areaName"></span>
-                            </div>
-                            <p class="seostruct-issue-desc" x-text="p.recommendation || p.message || ''"></p>
-                            <div class="seostruct-issue-meta" x-show="p.affectedText">
-                                <span class="seostruct-affected-badge" x-text="p.affectedText"></span>
-                            </div>
-                        </div>
-                        <div class="seostruct-issue-actions">
-                            <button type="button" class="btn btn-sm seostruct-btn-action" 
-                                    :class="p.hasAutofix ? 'btn-primary seostruct-btn-autofix' : 'btn-secondary'" 
-                                    @click="solveProblem(p)">
-                                <span x-show="p.hasAutofix" aria-hidden="true">✨</span>
-                                <span x-text="p.hasAutofix ? '<?php echo esc_js( __( 'Solucionar ahora', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Revisar →', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                            </button>
-                        </div>
-                    </div>
-                </template>
-
-                <div class="seostruct-issues-footer" x-show="totalProblemsCount > priorityProblems.length">
-                    <button type="button" class="btn btn-secondary seostruct-btn-see-all" @click="goToProblems">
-                        <span><?php echo esc_html__( 'Ver todos los problemas', 'baloa-structure-auditor-seo' ); ?></span>
-                        <span class="seostruct-count-pill" x-text="totalProblemsCount"></span>
-                        <span aria-hidden="true">→</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Estado Positivo (Cuando no hay problemas) -->
-            <div class="seostruct-positive-card" x-show="priorityProblems.length === 0">
-                <div class="seostruct-positive-icon" aria-hidden="true">
-                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'check-circle-2', [ 'size' => 32 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                </div>
-                <div class="seostruct-positive-text">
-                    <h3 class="seostruct-positive-title"><?php echo esc_html__( 'Tu estructura está en buenas condiciones', 'baloa-structure-auditor-seo' ); ?></h3>
-                    <p class="seostruct-positive-desc"><?php echo esc_html__( 'No encontramos problemas importantes relacionados con la estructura SEO.', 'baloa-structure-auditor-seo' ); ?></p>
-                </div>
-            </div>
+            <button type="button" class="btn btn-sm btn-secondary" @click="goToProblems" style="font-size:12px;">
+                <span><?php echo esc_html__( 'Resolver en Auditoría Central →', 'baloa-structure-auditor-seo' ); ?></span>
+            </button>
         </div>
 
         <!-- D. INFORMACIÓN AVANZADA / DETALLES TÉCNICOS GLOBALES -->

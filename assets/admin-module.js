@@ -315,9 +315,14 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       const resState = admin.getProblemResolutionState(c, analyzedUrl);
       let primaryActionBtn = '';
 
-      if (resState.state === 'A') {
-        primaryActionBtn = '<button type="button" class="baloa-btn-action-dominant btn-autofix" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '" data-url="' + admin.escHtml(analyzedUrl) + '">' +
-                             '<span>' + admin.escHtml(resState.primaryCtaText) + '</span> <span>→</span>' +
+      if (resState.state === 'RESOLVED' || resState.isResolved) {
+        primaryActionBtn = '<button type="button" class="baloa-btn-action-secondary btn-revert-autofix" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '" data-url="' + admin.escHtml(analyzedUrl) + '" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); font-weight: 600;">' +
+                             '<span>↺ Revertir</span>' +
+                           '</button>';
+      } else if (resState.state === 'A') {
+        const expertPrefix = resState.isExpert ? '🧠 ' : '';
+        primaryActionBtn = '<button type="button" class="baloa-btn-action-dominant btn-autofix' + (resState.isExpert ? ' expert' : '') + '" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '" data-url="' + admin.escHtml(analyzedUrl) + '">' +
+                             '<span>' + expertPrefix + admin.escHtml(resState.primaryCtaText) + '</span> <span>→</span>' +
                            '</button>';
       } else if (resState.state === 'B') {
         primaryActionBtn = '<button type="button" class="baloa-btn-action-dominant baloa-btn-pro-upsell" data-id="' + admin.escAttr(c.id) + '" data-module="' + admin.escAttr(c.module) + '">' +
@@ -344,10 +349,21 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
       let urlRow = '';
       if (analyzedUrl) {
+        let displayPath = analyzedUrl;
+        let humanLabel = '';
+        try {
+          const parsed = new URL(analyzedUrl);
+          displayPath = parsed.pathname || '/';
+        } catch (e) {}
+        if (displayPath === '/' || !displayPath) {
+          humanLabel = '🏠 Inicio / Portada ( / )';
+        } else {
+          humanLabel = '📄 Página: ' + displayPath;
+        }
         urlRow = '<div class="baloa-prob-url-row">' +
                    '<span><strong>Página afectada:</strong></span>' +
-                   '<a href="' + admin.escHtml(analyzedUrl) + '" target="_blank" rel="noopener" class="baloa-prob-url-link">' +
-                     '<span>' + admin.escHtml(analyzedUrl) + '</span>' +
+                   '<a href="' + admin.escHtml(analyzedUrl) + '" target="_blank" rel="noopener" class="baloa-prob-url-link" title="' + admin.escHtml(analyzedUrl) + '">' +
+                     '<span>' + admin.escHtml(humanLabel) + '</span>' +
                      extLinkSvg +
                    '</a>' +
                  '</div>';

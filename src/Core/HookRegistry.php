@@ -162,6 +162,18 @@ class HookRegistry {
             if ( class_exists( \BaloaStructureAuditorSEO\Services\SchemaGeneratorService::class ) ) {
                 \BaloaStructureAuditorSEO\Services\SchemaGeneratorService::register_hooks();
             }
+            if ( class_exists( \BaloaStructureAuditorSEO\Services\AgentHeadersService::class ) ) {
+                \BaloaStructureAuditorSEO\Services\AgentHeadersService::register_hooks();
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Services\ContentSignalsService::class ) ) {
+                \BaloaStructureAuditorSEO\Services\ContentSignalsService::register_hooks();
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Services\MarkdownNegotiationService::class ) ) {
+                \BaloaStructureAuditorSEO\Services\MarkdownNegotiationService::register_hooks();
+            }
+            if ( class_exists( \BaloaStructureAuditorSEO\Admin\EditorSidebarService::class ) ) {
+                \BaloaStructureAuditorSEO\Admin\EditorSidebarService::register_hooks();
+            }
         }, 20 );
     }
 

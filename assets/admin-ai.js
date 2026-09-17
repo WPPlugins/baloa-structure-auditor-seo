@@ -220,7 +220,9 @@ jQuery(function ($) {
     const seo = data.recommendations.filter(r => r.role === 'seo_geo_aeo').length;
     const wparch = data.recommendations.filter(r => r.role === 'wp_architect').length;
 
-    $('#baloa-ai-confidence-val').text(data.meta.ai_confidence || '96');
+    if (data.meta && data.meta.provider) {
+      $('#baloa-ai-engine-status').html('<span>✓</span> <span>' + data.meta.provider + '</span>');
+    }
     $('#baloa-ai-crit-count').text(total);
 
     $('#baloa-ai-count-all').text(total);
@@ -237,6 +239,47 @@ jQuery(function ($) {
 
     const activeRole = $('#baloa-ai-filter-chips .filter-chip.active').data('role') || 'all';
     admin.renderAIRecommendations(activeRole);
+  };
+
+  admin.renderDiagnosisBlocks = function (item) {
+    let html = '';
+
+    if (item.problema && (item.problema.causa_dom || item.problema.impacto_rastreador)) {
+      html += '<div style="margin-bottom:12px;">' +
+        '<strong style="font-size:12px; color:var(--text-primary); display:block; margin-bottom:4px;">🧩 Diagnóstico técnico</strong>' +
+        (item.problema.causa_dom ? '<p style="font-size:13px; color:var(--text-secondary); margin:0 0 4px 0;">' + admin.escHtml(item.problema.causa_dom) + '</p>' : '') +
+        (item.problema.impacto_rastreador ? '<p style="font-size:12px; color:var(--text-muted); margin:0;">Impacto en rastreadores/IA: ' + admin.escHtml(item.problema.impacto_rastreador) + '</p>' : '') +
+        '</div>';
+    }
+
+    if (item.ubicacion && (item.ubicacion.seccion || item.ubicacion.extracto_html)) {
+      html += '<div style="margin-bottom:12px;">' +
+        '<strong style="font-size:12px; color:var(--text-primary); display:block; margin-bottom:4px;">📍 Ubicación en la página</strong>' +
+        (item.ubicacion.seccion ? '<p style="font-size:12px; color:var(--text-secondary); margin:0 0 6px 0;">' + admin.escHtml(item.ubicacion.seccion) + (item.ubicacion.selector ? ' · <code>' + admin.escHtml(item.ubicacion.selector) + '</code>' : '') + '</p>' : '') +
+        (item.ubicacion.extracto_html ? '<pre style="margin:0; padding:10px; overflow-x:auto; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; font-family:Consolas,Monaco,monospace; font-size:12px; white-space:pre-wrap;"><code>' + admin.escHtml(item.ubicacion.extracto_html) + '</code></pre>' : '') +
+        '</div>';
+    }
+
+    if (Array.isArray(item.guia_manual) && item.guia_manual.length) {
+      html += '<div style="margin-bottom:12px;">' +
+        '<strong style="font-size:12px; color:var(--text-primary); display:block; margin-bottom:4px;">🛠️ Guía paso a paso</strong>' +
+        '<ol style="margin:6px 0 0 18px; padding:0;">' +
+        item.guia_manual.map(function (s) {
+          return '<li style="font-size:12px; color:var(--text-secondary); margin-bottom:4px; line-height:1.5;">' + admin.escHtml(s) + '</li>';
+        }).join('') +
+        '</ol></div>';
+    }
+
+    if (item.autofix && item.autofix.aplica) {
+      html += '<div style="margin-bottom:12px;">' +
+        '<strong style="font-size:12px; color:var(--text-primary); display:block; margin-bottom:4px;">✨ AutoFix (antes → después)</strong>' +
+        '<pre style="margin:0 0 6px 0; padding:10px; overflow-x:auto; background:#450a0a; color:#fecaca; border:1px solid #7f1d1d; border-radius:6px; font-family:Consolas,Monaco,monospace; font-size:12px; white-space:pre-wrap;"><code>' + admin.escHtml(item.autofix.antes || '') + '</code></pre>' +
+        '<pre style="margin:0; padding:10px; overflow-x:auto; background:#052e1a; color:#bbf7d0; border:1px solid #166534; border-radius:6px; font-family:Consolas,Monaco,monospace; font-size:12px; white-space:pre-wrap;"><code>' + admin.escHtml(item.autofix.despues || '') + '</code></pre>' +
+        (item.autofix.preservado ? '<p style="font-size:11px; color:var(--text-muted); margin:6px 0 0 0;">' + admin.escHtml(item.autofix.preservado) + '</p>' : '') +
+        '</div>';
+    }
+
+    return html;
   };
 
   admin.renderAIRecommendations = function (roleFilter) {
@@ -267,6 +310,8 @@ jQuery(function ($) {
       if (item.role === 'seo_geo_aeo') roleBorderColor = '#10b981';
       if (item.role === 'wp_architect') roleBorderColor = '#8b5cf6';
 
+      const diagHtml = admin.renderDiagnosisBlocks(item);
+
       listHtml += `
         <div class="ai-rec-card" data-role="${item.role}" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; transition:all 0.3s ease; box-shadow:var(--shadow-sm); cursor:pointer; margin-bottom:16px;">
           <div class="ai-rec-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
@@ -287,6 +332,7 @@ jQuery(function ($) {
           </p>
 
           <div class="ai-rec-details-drawer" style="display:none; margin-top:16px; border-top:1px dashed var(--border); padding-top:16px;">
+            ${diagHtml}
             <div style="margin-bottom:12px;">
               <strong style="font-size:12px; color:var(--text-primary); display:block; margin-bottom:4px;">💡 Solución Recomendada:</strong>
               <p style="font-size:13px; color:var(--text-secondary); margin:0 0 4px 0; font-weight:700;">${admin.escHtml(item.solution_title)}</p>

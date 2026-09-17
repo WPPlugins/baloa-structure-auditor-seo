@@ -14,60 +14,19 @@ class CheckCatalog {
 
         if ( $id === '' ) return null;
 
-        // Query Bookman glossary registry for a unified explanation
-        $term = \BaloaStructureAuditorSEO\Core\Bookman::get_term( $id );
-        if ( $term ) {
-            $title = $term['name'];
-            $why   = $term['why_it_matters'];
-            $how   = [ $term['recommendation'] ];
-            
-            // Format dynamic message based on context or severity
-            if ( ! empty( $check['message'] ) ) {
-                $problem = $check['message'];
-            } else {
-                if ( $severity === 'pass' ) {
-                    /* translators: %s: Short definition of the term. */
-                    $problem = sprintf( __('Correcto: %s', 'baloa-structure-auditor-seo'), $term['short_definition'] );
-                } else {
-                    $problem = $term['recommendation'];
-                }
-            }
-
-            return [
-                'title'   => $title,
-                'problem' => $problem,
-                'why'     => $why,
-                'how'     => $how,
-            ];
+        // Dynamic structural check: heading order skip (heading_order_0, heading_order_1...)
+        if ( 'heading_order' === SnippetExtractor::normalize_id( $id ) ) {
+            return self::present_heading_order( $check, $context );
         }
 
-        if ( str_starts_with( $id, 'schema_field_' ) ) {
-            $type  = (string) ( $context['type'] ?? '' );
-            $field = (string) ( $context['field'] ?? '' );
-
-            $title   = __('Recommended Schema field', 'baloa-structure-auditor-seo');
-            /* translators: 1: Schema type, 2: Schema field name. */
-            $problem = sprintf( __('Schema %1$s: missing recommended field "%2$s".', 'baloa-structure-auditor-seo'), $type ?: __('Unknown', 'baloa-structure-auditor-seo'), $field ?: __('unknown', 'baloa-structure-auditor-seo') );
-            $why     = __('Completing recommended Schema fields increases eligibility for rich results and helps search engines and AI systems understand and cite your content correctly.', 'baloa-structure-auditor-seo');
-
-            return [
-                'title'   => $title,
-                'problem' => $problem,
-                'why'     => $why,
-                'how'     => [],
-            ];
+        $schema_prefix = self::present_schema_prefix( $id, $context );
+        if ( $schema_prefix !== null ) {
+            return $schema_prefix;
         }
 
-        if ( str_starts_with( $id, 'schema_complete_' ) ) {
-            $type  = (string) ( $context['type'] ?? '' );
-            $title = __('Schema completeness', 'baloa-structure-auditor-seo');
-            return [
-                'title'   => $title,
-                /* translators: %s: Schema type. */
-                'problem' => sprintf( __('Schema %s: basic fields look complete.', 'baloa-structure-auditor-seo'), $type ?: __('Unknown', 'baloa-structure-auditor-seo') ),
-                'why'     => __('A complete Schema block is more likely to qualify for rich results and be reliably interpreted by crawlers.', 'baloa-structure-auditor-seo'),
-                'how'     => [],
-            ];
+        $from_bookman = self::present_from_bookman( $id, $severity, $check );
+        if ( $from_bookman !== null ) {
+            return $from_bookman;
         }
 
         return match ( $id ) {
@@ -117,8 +76,71 @@ class CheckCatalog {
             'aeo_speakable_schema' => self::present_aeo_speakable_schema( $severity, $context ),
             'aeo_fact_tables' => self::present_aeo_fact_tables( $severity, $context ),
             'aeo_smart_sourcing' => self::present_aeo_smart_sourcing( $severity, $context ),
+            'content_signals_present' => self::present_content_signals( $severity, $context, $check ),
+            'agent_link_headers' => self::present_agent_link_headers( $severity, $context, $check ),
+            'markdown_negotiation' => self::present_markdown_negotiation( $severity, $context, $check ),
             default => self::present_unknown( $id, $severity, $context, $check ),
         };
+    }
+
+    private static function present_from_bookman( string $id, string $severity, array $check ): ?array {
+        $term = \BaloaStructureAuditorSEO\Core\Bookman::get_term( $id );
+        if ( ! $term ) {
+            return null;
+        }
+
+        if ( ! empty( $check['message'] ) ) {
+            $problem = $check['message'];
+        } elseif ( $severity === 'pass' ) {
+            /* translators: %s: Short definition of the term. */
+            $problem = sprintf( __( 'Correcto: %s', 'baloa-structure-auditor-seo' ), $term['short_definition'] );
+        } else {
+            $problem = $term['recommendation'];
+        }
+
+        return [
+            'title'   => $term['name'],
+            'problem' => $problem,
+            'why'     => $term['why_it_matters'],
+            'how'     => [ $term['recommendation'] ],
+        ];
+    }
+
+    private static function present_schema_prefix( string $id, array $context ): ?array {
+        if ( str_starts_with( $id, 'schema_field_' ) ) {
+            $parts = explode( '_', $id );
+            $field = (string) ( $context['field'] ?? end( $parts ) );
+            $type  = (string) ( $context['type'] ?? 'WebPage' );
+            return self::build_schema_field_presentation( $type, $field );
+        }
+        if ( str_starts_with( $id, 'schema_complete_' ) ) {
+            $type = (string) ( $context['type'] ?? 'WebPage' );
+            return [
+                'title'   => 'Completitud de Schema',
+                'problem' => sprintf( 'Schema %s: campos recomendados completos.', $type ),
+                'why'     => 'Un bloque Schema completo mejora la elegibilidad para fragmentos enriquecidos.',
+                'how'     => [],
+            ];
+        }
+        return null;
+    }
+
+    private static function build_schema_field_presentation( string $type, string $field ): array {
+        $title = sprintf( 'Propiedad Schema recomendada: %s', $field );
+        if ( $field === 'url' ) {
+            return [
+                'title'   => $title,
+                'problem' => sprintf( 'La entidad Schema "%s" no incluye la propiedad "url" (la dirección web canónica de la entidad).', $type ),
+                'why'     => 'La propiedad "url" es el identificador canónico en JSON-LD. Permite a Google e IAs vincular la entidad con la web oficial.',
+                'how'     => [ sprintf( 'Agrega `"url": "https://tudominio.com%s"` dentro del objeto JSON-LD de la entidad "%s".', ( $type === 'WebPage' ? '/' : '/recurso/' ), $type ) ],
+            ];
+        }
+        return [
+            'title'   => $title,
+            'problem' => sprintf( 'La entidad Schema "%s" no incluye la propiedad recomendada "%s".', $type, $field ),
+            'why'     => 'Completar propiedades recomendadas previene advertencias en Search Console y mejora la indexación de la entidad.',
+            'how'     => [ sprintf( 'Añade la propiedad "%s" con su valor correspondiente dentro del objeto JSON-LD de "%s".', $field, $type ) ],
+        ];
     }
 
     private static function present_unknown( string $id, string $severity, array $context, array $check ): array {
@@ -144,6 +166,46 @@ class CheckCatalog {
             'problem' => $problem,
             'why'     => __( 'Este elemento forma parte de la auditoría estructural de tu sitio y afecta la visibilidad en buscadores e inteligencia artificial.', 'baloa-structure-auditor-seo' ),
             'how'     => [],
+        ];
+    }
+
+    private static function present_heading_order( array $check, array $context ): array {
+        $expected = 'h2';
+        $off_tag  = '';
+        $prev_tag = '';
+        $text     = '';
+
+        $message = (string) ( $check['message'] ?? '' );
+        if ( preg_match( '/<(h[1-6])>\s*after\s*<h([1-6])>/i', $message, $m ) ) {
+            $off_tag  = strtolower( $m[1] );
+            $prev_tag = 'h' . (int) $m[2];
+            $expected = 'h' . ( (int) $m[2] + 1 );
+        }
+        if ( preg_match( '/[—\-]\s*"?(.*?)"?\s*$/u', $message, $t ) ) {
+            $text = trim( $t[1], " \t\n\r\0\x0B\"—”" );
+        }
+
+        $problem = ( $off_tag !== '' && $prev_tag !== '' )
+            ? sprintf(
+                /* translators: 1: offending heading tag, 2: previous heading tag, 3: expected heading tag, 4: heading text */
+                __( 'Aparece <%1$s> después de <%2$s> sin un <%3$s> intermedio. Encabezado afectado: «%4$s».', 'baloa-structure-auditor-seo' ),
+                $off_tag,
+                $prev_tag,
+                $expected,
+                $text
+            )
+            : __( 'La secuencia de encabezados salta un nivel (por ejemplo H1 -> H3 sin un H2 intermedio).', 'baloa-structure-auditor-seo' );
+
+        return [
+            'title'   => __( 'Orden jerárquico consecutivo (salto de nivel)', 'baloa-structure-auditor-seo' ),
+            'problem' => $problem,
+            'why'     => __( 'Los buscadores y las IA fragmentan el contenido usando los niveles de encabezado; un salto asocia un subtítulo al contexto equivocado y rompe la jerarquía de entidades.', 'baloa-structure-auditor-seo' ),
+            'how'     => [
+                __( 'Paso 1 (Localizar): Abre la entrada en el editor de bloques y activa la vista de esquema (icono de lista).', 'baloa-structure-auditor-seo' ),
+                /* translators: 1: offending heading tag, 2: expected heading tag */
+                sprintf( __( 'Paso 2 (Implementar): Convierte el <%1$s> señalado en <%2$s> para restaurar la secuencia.', 'baloa-structure-auditor-seo' ), $off_tag !== '' ? $off_tag : 'h3', $expected ),
+                __( 'Paso 3 (Validar): Re-escanea la URL en el módulo SEO Estructural y confirma que no quedan saltos.', 'baloa-structure-auditor-seo' ),
+            ],
         ];
     }
 
@@ -901,6 +963,41 @@ class CheckCatalog {
                 : __('Curador de fuentes y glosario disponible.', 'baloa-structure-auditor-seo'),
             'why'     => __('Enlazar tanto a fuentes externas de máxima autoridad como a términos de tu propio glosario interno maximiza el E-E-A-T y la retención del usuario.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Revisa la tabla del Curador Semántico y añade los enlaces sugeridos con un clic.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_content_signals( string $severity, array $context, array $check ): array {
+        $signals = $context['signals'] ?? '';
+        return [
+            'title'   => __('Gobernanza de IA (Content Signals en robots.txt)', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Directivas Content-Signal declaradas correctamente (%s).', 'baloa-structure-auditor-seo'), $signals )
+                : __('Sin directivas Content-Signal en robots.txt para gobernanza de agentes de IA.', 'baloa-structure-auditor-seo'),
+            'why'     => __('El estándar Content Signals (IETF) permite autorizar citabilidad en buscadores de IA al tiempo que controlas el entrenamiento de modelos.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Configura Content-Signals en los ajustes del plugin o añade en robots.txt: "Content-Signal: ai-train=no, search=yes, ai-input=yes".', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_agent_link_headers( string $severity, array $context, array $check ): array {
+        return [
+            'title'   => __('Cabeceras HTTP Link para Agentes (RFC 8288)', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? __('Cabeceras HTTP Link (RFC 8288) detectadas anunciando recursos agénticos.', 'baloa-structure-auditor-seo')
+                : __('Sin cabeceras HTTP Link (RFC 8288) que apunten a /llms.txt o sitemaps para agentes.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Los agentes autónomos leen cabeceras HTTP para descubrir llms.txt (rel="service-doc") y sitemaps sin procesar el HTML completo.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Habilita la emisión automática de cabeceras de enlace agénticas en los ajustes del plugin.', 'baloa-structure-auditor-seo') ],
+        ];
+    }
+
+    private static function present_markdown_negotiation( string $severity, array $context, array $check ): array {
+        $tokens = $context['tokens'] ?? '';
+        return [
+            'title'   => __('Negociación de Contenido Markdown para Agentes (Accept: text/markdown)', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                ? sprintf( __('Negociación Markdown activa (Tokens: %s).', 'baloa-structure-auditor-seo'), $tokens ?: 'calculados' )
+                : __('El sitio no soporta negociación de contenido Markdown para agentes de IA.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Los agentes autónomos solicitan Markdown mediante "Accept: text/markdown". Servirles Markdown en lugar de HTML reduce el consumo de contexto en un 90% y acelera la citabilidad.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Activa la Negociación Markdown en los ajustes del plugin para responder con contenido semántico optimizado al vuelo.', 'baloa-structure-auditor-seo') ],
         ];
     }
 }

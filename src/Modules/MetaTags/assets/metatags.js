@@ -43,6 +43,12 @@
         if (this.admin && this.admin.state && this.admin.state.activeModule === 'metatags' && this.admin.state.selectedProblemId) {
           handleMetaNav(this.admin.state.selectedProblemId);
         }
+        this.$nextTick(() => {
+          const graphicsEl = this.$refs && this.$refs.heroGraphics;
+          if (graphicsEl && window.BaloaHeroVisualSystem && typeof window.BaloaHeroVisualSystem.mountHero === 'function') {
+            this._heroEngine = window.BaloaHeroVisualSystem.mountHero(graphicsEl, 'metatags');
+          }
+        });
       },
 
       // ─────────────────────────────────────────────

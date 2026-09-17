@@ -14,15 +14,15 @@ $baloa_structure_auditor_seo_theme = \BaloaStructureAuditorSEO\Admin\Settings::g
 <div class="seoi-dashboard-root baloa-glossary-root" data-theme="<?php echo esc_attr( $baloa_structure_auditor_seo_theme ); ?>">
     <!-- SIDEBAR -->
     <aside class="sidebar">
-        <div class="logo">
+        <a href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-structure-auditor-seo' ) ); ?>" class="logo" style="text-decoration: none; color: inherit;">
             <div class="logo-icon" aria-hidden="true">
                 <?php \BaloaStructureAuditorSEO\Core\ViewRenderer::render_echo( 'partials/mascot', [ 'size' => 36, 'class' => 'logo-mascot' ] ); ?>
             </div>
             <div class="logo-text">
-                <strong>SEO</strong>
-                <span><?php echo esc_html__( 'Glossary', 'baloa-structure-auditor-seo' ); ?></span>
+                <strong>BALOA</strong>
+                <span><?php echo esc_html__( 'Structure Auditor', 'baloa-structure-auditor-seo' ); ?></span>
             </div>
-        </div>
+        </a>
 
         <a class="nav-item active" href="#" data-glossary-cat="all">
             <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'book-open', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Todos los campos', 'baloa-structure-auditor-seo' ); ?></span>
@@ -45,8 +45,13 @@ $baloa_structure_auditor_seo_theme = \BaloaStructureAuditorSEO\Admin\Settings::g
         <div class="nav-divider"></div>
 
         <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-structure-auditor-seo' ) ); ?>">
-            <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layout-dashboard', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Panel de Control', 'baloa-structure-auditor-seo' ); ?></span>
+            <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'layout-dashboard', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Resumen', 'baloa-structure-auditor-seo' ); ?></span>
         </a>
+        <?php if ( \BaloaStructureAuditorSEO\Core\Plugin::get_instance()->get_license()->is_premium() ) : ?>
+        <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-reversion' ) ); ?>">
+            <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'rotate-ccw', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Control de Cambios', 'baloa-structure-auditor-seo' ); ?></span>
+        </a>
+        <?php endif; ?>
         <a class="nav-item" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-settings' ) ); ?>">
             <span class="nav-left"><span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'gear', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span> <?php echo esc_html__( 'Configuración', 'baloa-structure-auditor-seo' ); ?></span>
         </a>

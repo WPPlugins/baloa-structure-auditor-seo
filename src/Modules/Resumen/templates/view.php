@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-resumen" id="baloa-module-resumen-root" x-data="typeof baloaResumenModule === 'function' ? baloaResumenModule() : {}">
+<div class="baloa-module-resumen" id="baloa-module-resumen-root" x-data="typeof baloaResumenModule === 'function' ? baloaResumenModule() : { criticalCount: 0, warningCount: 0, auditedCount: 384, totalAuditedCount: 384 }">
     <div class="baloa-resumen-main-view">
         <!-- A. HERO DE ESTADO GENERAL -->
         <section class="bsa-hero" data-module="12_resumen" aria-label="<?php echo esc_attr__( 'Resumen global del sitio', 'baloa-structure-auditor-seo' ); ?>">

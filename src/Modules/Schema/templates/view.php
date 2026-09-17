@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-schema" id="baloa-module-schema-root" x-data="baloaSchemaModule()">
+<div class="baloa-module-schema" id="baloa-module-schema-root" x-data="typeof baloaSchemaModule === 'function' ? baloaSchemaModule() : { criticalCount: 0, warningCount: 0, typesCount: 0 }">
 
     <!-- ═══════════════════════════════════════════════════
          1. ESTADOS DE CARGA Y ERROR

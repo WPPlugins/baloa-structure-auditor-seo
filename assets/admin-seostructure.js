@@ -662,11 +662,11 @@
       // ACTIONS & USER INTERACTIONS
       // ─────────────────────────────────────────────
       reanalyze() {
-        const btnDash = document.getElementById('baloa-analyze-btn-dash');
-        if (btnDash) {
-          btnDash.click();
-        } else if (this.admin && typeof this.admin.triggerAnalysis === 'function') {
-          this.admin.triggerAnalysis();
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('html');
+        } else {
+          const btnDash = document.getElementById('baloa-analyze-btn-dash');
+          if (btnDash) btnDash.click();
         }
       },
 

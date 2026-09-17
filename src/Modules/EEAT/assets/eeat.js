@@ -170,6 +170,10 @@
         return this.checks.filter(c => c.severity === 'pass' || c.severity === 'info').length;
       },
 
+      get auditedCount() {
+        return this.checks.length || 0;
+      },
+
       get gaugeProgressStyle() {
         const s = this.score !== null ? Math.min(Math.max(this.score, 0), 100) : 0;
         const circumference = 426;

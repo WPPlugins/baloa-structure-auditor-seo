@@ -24,7 +24,7 @@ class Settings {
 	 */
 	public static function register_hooks(): void {
 		add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
-		add_action( 'admin_menu', [ __CLASS__, 'add_settings_page' ] );
+		add_action( 'admin_menu', [ __CLASS__, 'add_settings_page' ], 30 );
 	}
 
 	/**

@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-cwv" id="baloa-module-cwv-root" x-data="baloaCWVModule()">
+<div class="baloa-module-cwv" id="baloa-module-cwv-root" x-data="typeof baloaCWVModule === 'function' ? baloaCWVModule() : { criticalCount: 0, warningCount: 0, auditedCount: 0 }">
 
     <!-- ═══════════════════════════════════════════════════
          1. BARRA DE CONTEXTO: URL ANALIZADA

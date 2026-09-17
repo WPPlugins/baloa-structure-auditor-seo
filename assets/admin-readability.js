@@ -702,6 +702,8 @@
           if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             el.focus();
+            el.classList.add('baloa-pulse-highlight');
+            setTimeout(() => el.classList.remove('baloa-pulse-highlight'), 1200);
           }
         });
       },
@@ -908,11 +910,11 @@
       // ACTIONS & RESOLUTION
       // ─────────────────────────────────────────────
       reanalyze() {
-        const btnDash = document.getElementById('baloa-analyze-btn-dash');
-        if (btnDash) {
-          btnDash.click();
-        } else if (this.admin && typeof this.admin.triggerAnalysis === 'function') {
-          this.admin.triggerAnalysis();
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('readability');
+        } else {
+          const btnDash = document.getElementById('baloa-analyze-btn-dash');
+          if (btnDash) btnDash.click();
         }
       },
 

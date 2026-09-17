@@ -199,6 +199,18 @@
       // ─────────────────────────────────────────────
       // KPIS
       // ─────────────────────────────────────────────
+      get criticalCount() {
+        return this.checks.filter(c => c.severity === 'error' || c.severity === 'critical').length;
+      },
+
+      get warningCount() {
+        return this.checks.filter(c => c.severity === 'warning').length;
+      },
+
+      get auditedCount() {
+        return this.checks.length || this.claimsCount || 0;
+      },
+
       get coverageRatio() {
         return this.sourcingData.coverage_ratio !== undefined ? this.sourcingData.coverage_ratio : 100;
       },
@@ -444,13 +456,11 @@
       },
 
       reanalyze() {
-        const btnDash = document.getElementById('baloa-analyze-btn-dash');
-        if (btnDash) {
-          btnDash.click();
-        } else if (this.admin && typeof this.admin.triggerAnalysis === 'function') {
-          this.admin.triggerAnalysis();
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('aeo');
         } else {
-          this.fetchSmartSourcing();
+          const btnDash = document.getElementById('baloa-analyze-btn-dash');
+          if (btnDash) btnDash.click();
         }
       },
 

@@ -1435,6 +1435,30 @@ class Bookman {
                 'example_good' => __( 'Simulador generativo activo — analizando visibilidad en Google SGE, ChatGPT y Claude.', 'baloa-structure-auditor-seo' ),
                 'example_bad' => __( 'Simulador no disponible en modo básico.', 'baloa-structure-auditor-seo' ),
                 'recommendation' => __( 'Activa el simulador generativo en Ajustes > GEO / LLMs para evaluar tu visibilidad en motores de IA.', 'baloa-structure-auditor-seo' )
+            ],
+            'ai_token_efficiency' => [
+                'name' => __( 'Eficiencia de tokens y densidad de contenido para LLMs', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Mide la proporción de texto sustantivo frente al código HTML circundante para ingesta por modelos de lenguaje.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Los rastreadores de IA pagan un alto costo computacional por cada token de HTML redundante (divs anidados, estilos inline, scripts y SVG). Un ratio de texto útil mayor al 15% asegura que el contenido sea indexado sin truncarse en la ventana de contexto.', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Cloudflare AI Readiness & Context Window Optimization',
+                'source_url' => 'https://blog.cloudflare.com/ai-audit/',
+                'why_it_matters' => __( 'Páginas con demasiado Token Bloat suelen ser ignoradas o recortadas por los agentes de IA debido a límites de contexto y costos de inferencia.', 'baloa-structure-auditor-seo' ),
+                'example_good' => __( 'Página con 20% de texto sustantivo o con negociación de contenido Markdown habilitada.', 'baloa-structure-auditor-seo' ),
+                'example_bad' => __( 'Página de 300KB de HTML con apenas 100 palabras de contenido útil (<2% de texto real).', 'baloa-structure-auditor-seo' ),
+                'recommendation' => __( 'Reduce la profundidad del DOM o activa el servicio de negociación Markdown del plugin para servir respuestas semánticas directas a rastreadores de IA.', 'baloa-structure-auditor-seo' )
+            ],
+            'ai_entity_grounding' => [
+                'name' => __( 'Desambiguación de entidad para IA (Knowledge Graph)', 'baloa-structure-auditor-seo' ),
+                'category' => 'llms',
+                'short_definition' => __( 'Verifica la presencia de @id y enlaces sameAs en los datos estructurados para anclar la entidad en el Knowledge Graph.', 'baloa-structure-auditor-seo' ),
+                'full_definition' => __( 'Para que un modelo generativo cite a tu empresa, autor o producto de manera inequívoca y sin alucinaciones, requiere un identificador unívoco (@id) y enlaces canónicos (sameAs hacia Wikidata, Wikipedia o perfiles oficiales).', 'baloa-structure-auditor-seo' ),
+                'source_name' => 'Schema.org & Google Knowledge Graph Guidelines',
+                'source_url' => 'https://schema.org/sameAs',
+                'why_it_matters' => __( 'Sin desambiguación de entidad, los LLMs pueden atribuir citas a competidores o confundir tu negocio con otra entidad homónima.', 'baloa-structure-auditor-seo' ),
+                'example_good' => '{"@context": "https://schema.org", "@type": "Organization", "@id": "https://example.com/#org", "sameAs": ["https://www.wikidata.org/wiki/Q12345"]}',
+                'example_bad' => '{"@type": "Organization", "name": "Mi Empresa"}',
+                'recommendation' => __( 'Configura enlaces sameAs y un @id canónico en el generador de Schema JSON-LD de Baloa.', 'baloa-structure-auditor-seo' )
             ]
         ];
 
@@ -1456,7 +1480,13 @@ class Bookman {
             return $term;
         }
 
-        // Return fallback for dynamic keys (like crawler_allowed_*, schema_field_*, schema_complete_*)
+        return self::get_dynamic_term_fallback( $id );
+    }
+
+    /**
+     * Resolve dynamic crawler, schema or heading fallback terms.
+     */
+    private static function resolve_crawler_or_schema_term( string $id ): ?array {
         if ( str_starts_with( $id, 'crawler_allowed_' ) ) {
             $bot = ucwords( str_replace( 'crawler_allowed_', '', $id ) );
             return [
@@ -1477,22 +1507,30 @@ class Bookman {
         if ( str_starts_with( $id, 'schema_field_' ) ) {
             $parts = explode( '_', $id );
             $field = end( $parts );
+            $is_url = ( $field === 'url' );
             return [
                 'id' => $id,
                 'name' => sprintf( 'Propiedad Schema recomendada: %s', $field ),
                 'category' => 'schema',
-                'short_definition' => sprintf( 'Comprueba si tu bloque de marcado Schema incluye el campo recomendado "%s".', $field ),
-                'full_definition' => sprintf( 'Schema.org define campos obligatorios y recomendados para cada tipo de entidad. La propiedad "%s" es recomendada para enriquecer el contexto del objeto y clasificarlo mejor.', $field ),
+                'short_definition' => $is_url
+                    ? 'Comprueba que la entidad Schema incluya la URL canónica de la página analizada.'
+                    : sprintf( 'Comprueba si tu bloque de marcado Schema incluye el campo recomendado "%s".', $field ),
+                'full_definition' => $is_url
+                    ? 'La propiedad "url" es el identificador canónico en Schema.org. Enlaza la entidad estructurada con la dirección web oficial accesible.'
+                    : sprintf( 'Schema.org define campos recomendados para cada tipo de entidad. La propiedad "%s" es recomendada para enriquecer el contexto del objeto.', $field ),
                 'source_name' => 'Schema.org Specifications',
-                'source_url' => 'https://schema.org',
-                'why_it_matters' => __( 'Tener esquemas completos incrementa notablemente la elegibilidad para obtener fragmentos enriquecidos (Rich Results) en Google y previene advertencias críticas en Search Console.', 'baloa-structure-auditor-seo' ),
-                'example_good' => sprintf( "\"%s\": \"Valor válido descriptivo\"", $field ),
+                'source_url' => $is_url ? 'https://schema.org/url' : 'https://schema.org',
+                'why_it_matters' => $is_url
+                    ? __( 'Sin la propiedad "url", los motores de búsqueda y las IAs no pueden asociar de forma unívoca la entidad a la URL de tu sitio web.', 'baloa-structure-auditor-seo' )
+                    : __( 'Tener esquemas completos incrementa notablemente la elegibilidad para obtener fragmentos enriquecidos (Rich Results) en Google y previene advertencias críticas en Search Console.', 'baloa-structure-auditor-seo' ),
+                'example_good' => $is_url ? '"url": "https://tudominio.com/pagina"' : sprintf( "\"%s\": \"Valor válido descriptivo\"", $field ),
                 'example_bad' => sprintf( "[La propiedad \"%s\" está completamente omitida en el objeto JSON-LD]", $field ),
-                'recommendation' => __( 'Añade esta propiedad con información verídica a tus datos estructurados JSON-LD.', 'baloa-structure-auditor-seo' )
+                'recommendation' => $is_url
+                    ? __( 'Añade `"url": "https://tudominio.com/..."` dentro del bloque JSON-LD de la entidad para vincularla formalmente con la web.', 'baloa-structure-auditor-seo' )
+                    : __( 'Añade esta propiedad con información verídica a tus datos estructurados JSON-LD.', 'baloa-structure-auditor-seo' )
             ];
         }
 
-        // Fallback for dynamic heading_order_{i} — reuse heading_order entry
         if ( str_starts_with( $id, 'heading_order_' ) ) {
             $order_term = self::get_term( 'heading_order' );
             if ( $order_term ) {
@@ -1501,7 +1539,13 @@ class Bookman {
             }
         }
 
-        // Fallback for dynamic og_og_* tags
+        return null;
+    }
+
+    /**
+     * Resolve dynamic meta tags, twitter or CWV fallback terms.
+     */
+    private static function resolve_meta_or_cwv_term( string $id ): ?array {
         if ( str_starts_with( $id, 'og_og_' ) ) {
             $prop_name = str_replace( 'og_og_', 'og:', $id );
             return [
@@ -1519,7 +1563,6 @@ class Bookman {
             ];
         }
 
-        // Fallback for dynamic twitter_* tags (individual twitter tags)
         if ( preg_match( '/^twitter_(title|description|image)$/', $id ) ) {
             $prop_name = 'twitter:' . substr( $id, 8 );
             return [
@@ -1537,7 +1580,6 @@ class Bookman {
             ];
         }
 
-        // Fallback for cwv_cat_* — Lighthouse category scores
         if ( str_starts_with( $id, 'cwv_cat_' ) ) {
             $cat_name = ucwords( str_replace( '_', ' ', substr( $id, 8 ) ) );
             return [
@@ -1556,6 +1598,13 @@ class Bookman {
         }
 
         return null;
+    }
+
+    /**
+     * Fallback for dynamic keys (like crawler_allowed_*, schema_field_*, schema_complete_*).
+     */
+    private static function get_dynamic_term_fallback( string $id ): ?array {
+        return self::resolve_crawler_or_schema_term( $id ) ?? self::resolve_meta_or_cwv_term( $id );
     }
 
     /**

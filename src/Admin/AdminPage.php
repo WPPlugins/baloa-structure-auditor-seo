@@ -18,18 +18,32 @@ class AdminPage {
         add_action( 'admin_menu', [ __CLASS__, 'add_menu' ] );
         add_action( 'admin_menu', [ __CLASS__, 'add_dynamic_submenus' ], 20 );
         add_action( 'admin_menu', [ __CLASS__, 'add_readiness_page' ], 999 ); // Add hidden page
+        add_action( 'admin_head', [ __CLASS__, 'hide_redundant_submenu' ] );
         add_action( 'after_plugin_row_baloa-structure-auditor-seo/baloa-structure-auditor-seo.php', [ __CLASS__, 'render_uninstall_warning' ], 10, 3 );
+    }
+
+    public static function hide_redundant_submenu(): void {
+        echo '<style>#toplevel_page_baloa-structure-auditor-seo .wp-submenu li.wp-first-item { display: none !important; }</style>';
     }
 
     public static function add_menu(): void {
         add_menu_page(
             'Baloa Structure Auditor for SEO',
-            'SEO Auditor',
+            'Baloa SEO',
             Capabilities::analyze(),
             'baloa-structure-auditor-seo',
             [ __CLASS__, 'render' ],
             'dashicons-search',
             30
+        );
+
+        add_submenu_page(
+            'baloa-structure-auditor-seo',
+            'Baloa Structure Auditor for SEO',
+            __( 'SEO Auditor', 'baloa-structure-auditor-seo' ),
+            Capabilities::analyze(),
+            'baloa-structure-auditor-seo',
+            [ __CLASS__, 'render' ]
         );
     }
 

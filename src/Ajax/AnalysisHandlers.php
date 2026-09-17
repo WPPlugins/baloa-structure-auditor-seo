@@ -46,34 +46,256 @@ class AnalysisHandlers {
             wp_send_json_error( [ 'message' => __( 'El HTML manual excede el tamaño máximo permitido (1MB).', 'baloa-structure-auditor-seo' ) ] );
         }
 
-        // Generate unique task ID
-        $task_id = md5( $url . time() . uniqid( '', true ) );
-        $transient_key = 'baloa_task_' . $task_id;
-
-        // Initialize task data
-        $task_data = [
-            'status'  => 'pending',
-            'user_id' => get_current_user_id(),
-            'post_id' => $post_id,
-            'keyword' => $keyword,
-            'url'     => $url,
-        ];
-
-        set_transient( $transient_key, $task_data, HOUR_IN_SECONDS );
-
-        // Allow Pro to use Action Scheduler, otherwise fallback to WP Cron
-        $scheduled = apply_filters( 'baloa_schedule_analysis_task', false, $task_id, $url, $keyword, $manual_html );
-        if ( ! $scheduled ) {
-            wp_schedule_single_event( time(), 'baloa_run_analysis_task_cron', [ $task_id, $url, $keyword, $manual_html ] );
-            if ( function_exists( 'spawn_cron' ) ) {
-                spawn_cron();
-            }
+        if ( function_exists( 'set_time_limit' ) ) {
+            @set_time_limit( 120 );
         }
 
+        try {
+            $html     = '';
+            $strategy = 'direct';
+
+            if ( ! empty( $manual_html ) ) {
+                $html     = FetcherService::sanitize_manual_html( $manual_html );
+                $strategy = 'manual';
+            } else {
+                $fetched = FetcherService::fetch_html( $url );
+                if ( ! empty( $fetched['error'] ) ) {
+                    wp_send_json_error( [
+                        'message'      => $fetched['error'],
+                        'allow_manual' => true,
+                    ] );
+                }
+                $html     = $fetched['html'];
+                $strategy = $fetched['strategy'];
+            }
+
+            if ( empty( trim( (string) $html ) ) ) {
+                wp_send_json_error( [
+                    'message'      => __( 'HTML vacio o no recuperable.', 'baloa-structure-auditor-seo' ),
+                    'allow_manual' => true,
+                ] );
+            }
+
+            $api_key      = sanitize_text_field( \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'pagespeed_api_key' ) );
+            $results      = AnalysisService::analyze( $html, $url, $keyword, $api_key );
+            $result_array = $results->toArray();
+            $result_array['strategy'] = $strategy;
+            $result_array = ResultPresenter::localize_analysis_results( $result_array );
+
+            $user_id = get_current_user_id();
+            $hash    = md5( $url );
+            set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . $hash, $result_array, 2 * HOUR_IN_SECONDS );
+            set_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . $hash, $html, 2 * HOUR_IN_SECONDS );
+
+            $result_array['wordpress_data'] = self::detect_wordpress_and_get_posts( $url, $html );
+
+            if ( $post_id <= 0 && ! empty( $url ) && function_exists( 'url_to_postid' ) ) {
+                $post_id = (int) url_to_postid( $url );
+            }
+            if ( $post_id > 0 ) {
+                $result_array['post_id']  = $post_id;
+                $result_array['edit_url'] = get_edit_post_link( $post_id, 'raw' );
+            }
+            if ( class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
+                \BaloaStructureAuditorSEO\Services\HistoryService::save_snapshot_data( $post_id, (string) $url, $result_array, (string) $keyword );
+            }
+
+            wp_send_json_success( $result_array );
+        } catch ( \Throwable $e ) {
+            \BaloaStructureAuditorSEO\Core\Logger::error( 'analyze_url failed', [
+                'class'   => get_class( $e ),
+                'message' => $e->getMessage(),
+                'file'    => $e->getFile(),
+                'line'    => $e->getLine(),
+            ] );
+            wp_send_json_error( [ 'message' => __( 'Error interno durante el análisis.', 'baloa-structure-auditor-seo' ) ] );
+        }
+    }
+
+    /**
+     * AJAX handler to initialize modular analysis and fetch/cache HTML.
+     */
+    public static function init_analysis(): void {
+        check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
+
+        if ( ! self::check_rate_limit( 'init_analysis', 30, 300 ) ) {
+            wp_send_json_error( [ 'message' => __( 'Demasiadas solicitudes. Espera unos minutos.', 'baloa-structure-auditor-seo' ) ], 429 );
+        }
+
+        $params = self::get_init_request_params();
+        if ( empty( $params['url'] ) ) {
+            wp_send_json_error( [ 'message' => __( 'URL inválida o ausente.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        $html_res = self::resolve_init_html( $params );
+        if ( ! empty( $html_res['error'] ) ) {
+            wp_send_json_error( [ 'message' => $html_res['error'], 'allow_manual' => true ] );
+        }
+
+        self::cache_initial_analysis_state( $params['url'], $html_res['html'], $params['keyword'] );
+        $modules = self::build_pipeline_modules( ! empty( $params['keyword'] ) );
+
+        $post_id = $params['post_id'];
+        if ( $post_id <= 0 && ! empty( $params['url'] ) && function_exists( 'url_to_postid' ) ) {
+            $post_id = (int) url_to_postid( $params['url'] );
+        }
+        $edit_url = ( $post_id > 0 ) ? get_edit_post_link( $post_id, 'raw' ) : null;
+
         wp_send_json_success( [
-            'task_id' => $task_id,
-            'status'  => 'pending',
+            'url'            => $params['url'],
+            'hash'           => md5( $params['url'] ),
+            'modules'        => $modules,
+            'wordpress_data' => self::detect_wordpress_and_get_posts( $params['url'], $html_res['html'] ),
+            'post_id'        => $post_id > 0 ? $post_id : null,
+            'edit_url'       => $edit_url,
         ] );
+    }
+
+    // phpcs:disable WordPress.Security.NonceVerification.Missing
+    private static function get_init_request_params(): array {
+        $raw_html = isset( $_POST['manual_html'] ) ? wp_unslash( $_POST['manual_html'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        return [
+            'url'         => isset( $_POST['url'] ) ? self::sanitize_url( esc_url_raw( wp_unslash( $_POST['url'] ) ) ) : '',
+            'keyword'     => isset( $_POST['keyword'] ) ? sanitize_text_field( wp_unslash( $_POST['keyword'] ) ) : '',
+            'manual_html' => trim( (string) $raw_html ),
+            'post_id'     => isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0,
+        ];
+    }
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+    private static function resolve_init_html( array $p ): array {
+        if ( ! empty( $p['manual_html'] ) ) {
+            if ( strlen( $p['manual_html'] ) > self::MAX_HTML_SIZE ) {
+                return [ 'error' => __( 'El HTML manual excede 1MB.', 'baloa-structure-auditor-seo' ) ];
+            }
+            return [ 'html' => FetcherService::sanitize_manual_html( $p['manual_html'] ), 'error' => null ];
+        }
+        $fetched = FetcherService::fetch_html( $p['url'] );
+        if ( ! empty( $fetched['error'] ) ) {
+            return [ 'error' => $fetched['error'] ];
+        }
+        if ( empty( trim( (string) ( $fetched['html'] ?? '' ) ) ) ) {
+            return [ 'error' => __( 'HTML vacío o no recuperable.', 'baloa-structure-auditor-seo' ) ];
+        }
+        return [ 'html' => $fetched['html'], 'error' => null ];
+    }
+
+    private static function cache_initial_analysis_state( string $url, string $html, string $keyword ): void {
+        $user_id = get_current_user_id();
+        $hash    = md5( $url );
+        set_transient( 'baloa_structure_auditor_seo_html_' . $user_id . '_' . $hash, $html, 2 * HOUR_IN_SECONDS );
+
+        $initial_rep = [
+            'url'          => $url,
+            'global_score' => 0,
+            'keyword'      => $keyword,
+            'analyzed_at'  => time(),
+            'strategy'     => 'direct',
+        ];
+        set_transient( 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . $hash, $initial_rep, 2 * HOUR_IN_SECONDS );
+    }
+
+    private static function build_pipeline_modules( bool $has_keyword ): array {
+        $modules = [
+            [ 'key' => 'html',        'name' => __( 'Estructura HTML', 'baloa-structure-auditor-seo' ),       'icon' => 'file-text' ],
+            [ 'key' => 'metatags',    'name' => __( 'Meta Tags & Social', 'baloa-structure-auditor-seo' ),   'icon' => 'tags' ],
+            [ 'key' => 'links',       'name' => __( 'Enlaces', 'baloa-structure-auditor-seo' ),              'icon' => 'link' ],
+            [ 'key' => 'images',      'name' => __( 'Imágenes', 'baloa-structure-auditor-seo' ),             'icon' => 'image' ],
+            [ 'key' => 'schema',      'name' => __( 'Schema & Entidades', 'baloa-structure-auditor-seo' ),   'icon' => 'code' ],
+            [ 'key' => 'readability', 'name' => __( 'Legibilidad & UX', 'baloa-structure-auditor-seo' ),     'icon' => 'book-open' ],
+            [ 'key' => 'aeo',         'name' => __( 'Citabilidad & AEO', 'baloa-structure-auditor-seo' ),    'icon' => 'help-circle' ],
+            [ 'key' => 'llms',        'name' => __( 'Visibilidad IA', 'baloa-structure-auditor-seo' ),       'icon' => 'bot' ],
+            [ 'key' => 'eeat',        'name' => __( 'Confianza & E-E-A-T', 'baloa-structure-auditor-seo' ),  'icon' => 'shield-check' ],
+            [ 'key' => 'cwv',         'name' => __( 'Rendimiento & CWV', 'baloa-structure-auditor-seo' ),    'icon' => 'zap' ],
+        ];
+        if ( $has_keyword ) {
+            $modules[] = [ 'key' => 'keyword', 'name' => __( 'Palabra Clave', 'baloa-structure-auditor-seo' ), 'icon' => 'key' ];
+        }
+        return $modules;
+    }
+
+    /**
+     * AJAX handler to analyze a single module, update transient report and recalculate global score.
+     */
+    public static function analyze_module(): void {
+        check_ajax_referer( 'baloa_structure_auditor_seo_nonce', 'nonce' );
+        self::verify_request();
+
+        $params = self::get_module_request_params();
+        if ( empty( $params['url'] ) || empty( $params['module'] ) ) {
+            wp_send_json_error( [ 'message' => __( 'URL o módulo inválido.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        $html = self::get_or_fetch_module_html( $params['url'] );
+        if ( empty( $html ) ) {
+            wp_send_json_error( [ 'message' => __( 'No se pudo obtener el HTML de la página.', 'baloa-structure-auditor-seo' ) ] );
+        }
+
+        $api_key = sanitize_text_field( \BaloaStructureAuditorSEO\Admin\Settings::get_option( 'pagespeed_api_key' ) );
+        $module_res = AnalysisService::analyze_single_module( $params['module'], $html, $params['url'], $params['keyword'], $api_key );
+
+        $score = self::update_report_cache_and_score( $params['url'], $params['module'], $module_res, $params['post_id'], $params['keyword'] );
+
+        wp_send_json_success( [
+            'module'       => $params['module'],
+            'result'       => $module_res,
+            'global_score' => $score,
+            'is_deferred'  => $params['is_deferred'],
+        ] );
+    }
+
+    // phpcs:disable WordPress.Security.NonceVerification.Missing
+    private static function get_module_request_params(): array {
+        return [
+            'url'         => isset( $_POST['url'] ) ? self::sanitize_url( esc_url_raw( wp_unslash( $_POST['url'] ) ) ) : '',
+            'module'      => isset( $_POST['module'] ) ? sanitize_key( wp_unslash( $_POST['module'] ) ) : '',
+            'keyword'     => isset( $_POST['keyword'] ) ? sanitize_text_field( wp_unslash( $_POST['keyword'] ) ) : '',
+            'post_id'     => isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0,
+            'is_deferred' => ! empty( $_POST['is_deferred'] ),
+        ];
+    }
+    // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+    private static function get_or_fetch_module_html( string $url ): string {
+        $user_id = get_current_user_id();
+        $hash    = md5( $url );
+        $key     = 'baloa_structure_auditor_seo_html_' . $user_id . '_' . $hash;
+        $html    = (string) get_transient( $key );
+
+        if ( ! empty( $html ) ) {
+            return $html;
+        }
+        $fetched = FetcherService::fetch_html( $url );
+        if ( ! empty( $fetched['html'] ) ) {
+            set_transient( $key, (string) $fetched['html'], 2 * HOUR_IN_SECONDS );
+            return (string) $fetched['html'];
+        }
+        return '';
+    }
+
+    private static function update_report_cache_and_score( string $url, string $module, array $module_res, int $post_id, string $keyword ): int {
+        $user_id   = get_current_user_id();
+        $rep_key   = 'baloa_structure_auditor_seo_rep_' . $user_id . '_' . md5( $url );
+        $cached    = get_transient( $rep_key );
+        $report    = is_array( $cached ) ? $cached : [ 'url' => $url, 'strategy' => 'direct', 'analyzed_at' => time() ];
+        $report[ $module ] = $module_res;
+
+        $dtos = [];
+        $keys = [ 'html', 'keyword', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'geo', 'cwv', 'cwv_mobile', 'cwv_desktop', 'links', 'images' ];
+        foreach ( $keys as $k ) {
+            if ( isset( $report[ $k ] ) && is_array( $report[ $k ] ) ) {
+                $dtos[ $k ] = \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult::fromArray( $report[ $k ] );
+            }
+        }
+        $score = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_global_score_from_modules( $dtos );
+        $report['global_score'] = $score;
+        set_transient( $rep_key, $report, 2 * HOUR_IN_SECONDS );
+
+        if ( class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
+            \BaloaStructureAuditorSEO\Services\HistoryService::save_snapshot_data( $post_id, $url, $report, $keyword );
+        }
+        return $score;
     }
 
     /**
@@ -98,7 +320,16 @@ class AnalysisHandlers {
         }
 
         if ( $task_data['status'] === 'pending' ) {
-            wp_send_json_success( [ 'status' => 'pending' ] );
+            // Self-healing: if task was left in pending, execute it immediately on demand
+            if ( class_exists( '\BaloaStructureAuditorSEO\Core\BackgroundProcess' ) ) {
+                \BaloaStructureAuditorSEO\Core\BackgroundProcess::process_task(
+                    $task_id,
+                    (string) ( $task_data['url'] ?? '' ),
+                    (string) ( $task_data['keyword'] ?? '' ),
+                    (string) ( $task_data['manual_html'] ?? '' )
+                );
+                $task_data = get_transient( $transient_key );
+            }
         }
 
         if ( $task_data['status'] === 'error' ) {
@@ -119,10 +350,15 @@ class AnalysisHandlers {
             
             // History saving
             $post_id = $task_data['post_id'] ?? 0;
-            if ( $post_id > 0 && class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
-                // To save history we need the DTO or just skip because we already localized the array.
-                // It's better to pass just the array if we refactor HistoryService, but let's check it later.
-                // For now we don't block the frontend.
+            if ( $post_id <= 0 && ! empty( $url ) && function_exists( 'url_to_postid' ) ) {
+                $post_id = (int) url_to_postid( $url );
+            }
+            if ( class_exists( '\BaloaStructureAuditorSEO\Services\HistoryService' ) ) {
+                \BaloaStructureAuditorSEO\Services\HistoryService::save_snapshot_data( $post_id, (string) $url, $results, (string) ( $task_data['keyword'] ?? '' ) );
+            }
+            if ( $post_id > 0 ) {
+                $results['post_id']  = $post_id;
+                $results['edit_url'] = get_edit_post_link( $post_id, 'raw' );
             }
 
             // Cleanup task

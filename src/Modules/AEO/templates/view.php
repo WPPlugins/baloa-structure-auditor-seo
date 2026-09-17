@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-aeo" id="baloa-module-aeo-root" x-data="baloaAEOModule()">
+<div class="baloa-module-aeo" id="baloa-module-aeo-root" x-data="typeof baloaAEOModule === 'function' ? baloaAEOModule() : { criticalCount: 0, warningCount: 0, auditedCount: 0, contentInfo: {} }">
 
 
     <!-- Barra de Contexto: Contenido Analizado -->

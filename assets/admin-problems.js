@@ -91,9 +91,13 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     // Feedback visual inmediato en el detalle
     const detailViewEl = document.getElementById('baloa-prob-detail-view');
     if (detailViewEl) {
+      const loaderIcon = (typeof window.baloa !== 'undefined' && typeof window.baloa.icon === 'function')
+        ? window.baloa.icon('loader', { size: 36, class: 'baloa-spin' })
+        : '<svg style="width:36px;height:36px;animation:baloaSpin 1s linear infinite;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>';
+
       detailViewEl.innerHTML =
         '<div class="baloa-sol-loading" style="padding: 44px 20px; text-align: center; color: var(--text-secondary);">' +
-          '<div style="font-size: 36px; margin-bottom: 12px; display: inline-block; animation: spin 1.5s linear infinite;">🔄</div>' +
+          '<div style="font-size: 36px; margin-bottom: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--accent-bright); animation: baloaSpin 1.2s linear infinite;">' + loaderIcon + '</div>' +
           '<h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px 0;">Verificando correcciones en tu página...</h3>' +
           '<p style="font-size: 13px; color: var(--text-muted); margin: 0 auto; max-width: 380px; line-height: 1.5;">Re-analizando el documento para validar que las soluciones aplicadas surtieron efecto.</p>' +
         '</div>';
@@ -294,8 +298,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       }
 
       const tier = c.priority_tier || (c.severity === 'critical' || c.severity === 'error' ? 'high' : 'medium');
-      const tierBadge = tier === 'high' ? '<span class="baloa-prob-tier-pill high">🔴 Alta</span>' : (tier === 'medium' ? '<span class="baloa-prob-tier-pill medium">🟡 Media</span>' : '<span class="baloa-prob-tier-pill low">⚪ Baja</span>');
-      const autoBadge = c.supports_autofix ? '<span class="baloa-prob-auto-pill">✨ AutoFix</span>' : '';
+      const tierBadge = tier === 'high' ? '<span class="baloa-prob-tier-pill high">Alta</span>' : (tier === 'medium' ? '<span class="baloa-prob-tier-pill medium">Media</span>' : '<span class="baloa-prob-tier-pill low">Baja</span>');
+      const autoBadge = c.is_resolved
+        ? '<span class="baloa-prob-auto-pill resolved">Resuelto</span>'
+        : (c.is_expert
+            ? '<span class="baloa-prob-auto-pill expert">Fix Experto</span>'
+            : (c.supports_autofix ? '<span class="baloa-prob-auto-pill">AutoFix</span>' : ''));
       const modName = admin.getModuleName ? admin.getModuleName(c.module) : (c.module || '');
       const modBadge = modName ? '<span class="baloa-prob-mod-pill">' + admin.escHtml(modName) + '</span>' : '';
       const impactPtsBadge = (Number(c.score_impact_pts) >= 1) ? '<span class="baloa-prob-pts-pill">+' + Number(c.score_impact_pts) + ' pt</span>' : '';
@@ -412,27 +420,46 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const title = admin.escHtml(c.title ?? c.id ?? '—');
     const resState = admin.getProblemResolutionState(c, analyzedUrl);
 
-    // 1. Recurso / Página afectada
+    // 1. Recurso / Página afectada (Humanizado para comprensión clara del usuario)
     let affectedHtml = '';
+    const idLower = (c.id || '').toLowerCase();
+    const editUrl = c.wp_edit_url
+      || (admin.state && admin.state.lastResults && admin.state.lastResults.edit_url)
+      || (admin.state && admin.state.lastDashboardResult && admin.state.lastDashboardResult.edit_url)
+      || (admin.currentResults && admin.currentResults.edit_url)
+      || (admin.state && admin.state.edit_url)
+      || (typeof BALOA !== 'undefined' && BALOA.post_id ? 'post.php?post=' + BALOA.post_id + '&action=edit' : '');
+
     if (analyzedUrl) {
       let displayPath = analyzedUrl;
+      let humanLabel = '';
       try {
         const parsed = new URL(analyzedUrl);
         displayPath = parsed.pathname || '/';
       } catch (e) {}
 
+      if (displayPath === '/' || !displayPath) {
+        humanLabel = '🏠 Inicio / Portada ( / )';
+      } else {
+        humanLabel = '📄 Página: ' + displayPath;
+      }
+
+      const isCitationIssue = idLower.includes('citation') || idLower.includes('claim') || idLower.includes('sourcing') || idLower.includes('eeat') || idLower.includes('external');
+      const targetEditUrl = isCitationIssue ? (editUrl ? (editUrl + '#baloa-sidebar=citations') : '') : editUrl;
+      const editBtnRow = targetEditUrl ? ('<a href="' + admin.escHtml(targetEditUrl) + '" target="_blank" rel="noopener" class="baloa-prob-edit-direct-btn" style="margin-left:auto; display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; color:var(--accent-bright, #0073aa); text-decoration:none; padding:3px 8px; border-radius:4px; border:1px solid var(--border); background:var(--bg-card);"><span aria-hidden="true">✏️</span> <span>Abrir en el Editor ↗</span></a>') : '';
+
       affectedHtml =
-        '<div class="baloa-prob-field-block baloa-prob-affected-row">' +
+        '<div class="baloa-prob-field-block baloa-prob-affected-row" style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">' +
           '<span class="baloa-prob-field-title">Página afectada:</span>' +
-          '<a href="' + admin.escHtml(analyzedUrl) + '" target="_blank" rel="noopener" class="baloa-prob-affected-url">' +
-            admin.escHtml(displayPath) +
+          '<a href="' + admin.escHtml(analyzedUrl) + '" target="_blank" rel="noopener" class="baloa-prob-affected-url" title="' + admin.escHtml(analyzedUrl) + '">' +
+            admin.escHtml(humanLabel) +
           '</a>' +
+          editBtnRow +
         '</div>';
     }
 
     // 2. Medidor Visual / Barra de Rango Dinámico
     let gaugeHtml = '';
-    const idLower = (c.id || '').toLowerCase();
 
     if (idLower.includes('title') && (idLower.includes('short') || idLower.includes('long') || idLower.includes('length') || idLower.includes('missing') || idLower.includes('present'))) {
       const currentLen = (c.context && typeof c.context.length !== 'undefined') ? Number(c.context.length) : (c.context && c.context.title ? c.context.title.length : 28);
@@ -468,11 +495,85 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const whatText = admin.escHtml(c.problem || c.message || 'Se detectó una señal no optimizada en este parámetro.');
     const whyText = admin.escHtml(c.why || 'Los sistemas de IA (ChatGPT, Perplexity, Gemini) y motores de búsqueda utilizan esta información para contextualizar, indexar y citar el contenido con precisión.');
 
+    // 3a. Desglose detallado específico de elementos afectados
+    let extraBreakdownHtml = '';
+
+    // Desglose de enlaces sin texto ancla
+    if (c.id === 'links_no_anchor_text' && (c.context?.items || c.context?.samples)) {
+      const anchorItems = c.context.items || c.context.samples;
+      const totalAnchors = c.context.count || anchorItems.length;
+      extraBreakdownHtml =
+        '<div class="baloa-prob-breakdown-box" style="margin-top: 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;">' +
+          '<div style="font-size: 12.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">' +
+            '🔗 Enlaces detectados sin texto descriptivo (' + totalAnchors + '):' +
+          '</div>' +
+          '<div style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">' +
+            anchorItems.map(function(item) {
+              const href = typeof item === 'string' ? item : (item.href || item.url || '');
+              const isInt = typeof item === 'object' && item.type === 'internal';
+              const typeBadge = isInt
+                ? '<span style="font-size: 10.5px; font-weight: 600; background: rgba(59,130,246,0.12); color: var(--accent-blue); padding: 2px 7px; border-radius: 4px;">Interno</span>'
+                : '<span style="font-size: 10.5px; font-weight: 600; background: rgba(139,92,246,0.12); color: #8b5cf6; padding: 2px 7px; border-radius: 4px;">Externo</span>';
+              return '<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 12px;">' +
+                       '<span style="font-family: var(--font-mono); color: var(--text-primary); word-break: break-all;">' + admin.escHtml(href || '(href vacío o #)') + '</span>' +
+                       '<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">' +
+                         typeBadge +
+                         (href && !href.startsWith('#') ? '<a href="' + admin.escHtml(href) + '" target="_blank" rel="noopener" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;" title="Abrir enlace">↗ Abrir</a>' : '') +
+                       '</div>' +
+                     '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+    }
+
+    // Desglose de enlaces rotos
+    if ((c.id === 'links_broken_check' || c.id.includes('broken')) && (c.context?.broken_links || c.context?.items || c.context?.samples)) {
+      const brokenList = c.context.broken_links || c.context.items || c.context.samples;
+      const countBroken = c.context.broken_count || brokenList.length;
+      extraBreakdownHtml =
+        '<div class="baloa-prob-breakdown-box" style="margin-top: 14px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px 14px;">' +
+          '<div style="font-size: 12.5px; font-weight: 700; color: var(--red); margin-bottom: 8px;">' +
+            '❌ Enlaces rotos encontrados (' + countBroken + '):' +
+          '</div>' +
+          '<div style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">' +
+            brokenList.map(function(item) {
+              const url = typeof item === 'string' ? item : (item.url || item.href || '');
+              const statusCode = typeof item === 'object' && item.status_code ? 'HTTP ' + item.status_code : (item.error || '404 No encontrado');
+              return '<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-card); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 6px; padding: 7px 10px; font-size: 12px;">' +
+                       '<span style="font-family: var(--font-mono); color: var(--text-primary); word-break: break-all;">' + admin.escHtml(url) + '</span>' +
+                       '<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">' +
+                         '<span style="font-size: 11px; font-weight: 700; background: var(--red); color: #ffffff; padding: 2px 7px; border-radius: 4px;">' + admin.escHtml(statusCode) + '</span>' +
+                         (url ? '<a href="' + admin.escHtml(url) + '" target="_blank" rel="noopener" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;" title="Verificar enlace">↗ Probar</a>' : '') +
+                       '</div>' +
+                     '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+    }
+
+    // Desglose contextual de propiedad Schema recomendada
+    if (c.id && c.id.startsWith('schema_field_')) {
+      const fName = (c.context && c.context.field) || c.id.split('_').pop();
+      const eType = (c.context && (c.context.type || c.context.entity)) || 'WebPage';
+      extraBreakdownHtml =
+        '<div class="baloa-prob-breakdown-box" style="margin-top: 14px; background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 8px; padding: 12px 14px;">' +
+          '<div style="font-size: 12.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">' +
+            '🏷️ Detalle técnico Schema.org: Entidad <code>' + admin.escHtml(eType) + '</code>' +
+          '</div>' +
+          '<div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55;">' +
+            (fName === 'url'
+              ? 'La propiedad <code>"url"</code> es el identificador canónico en datos estructurados. Asocia este objeto <code>' + admin.escHtml(eType) + '</code> con la URL <code>' + admin.escHtml(analyzedUrl || '/') + '</code> para que Google Knowledge Graph y las IAs atribuyan tu contenido con certeza.'
+              : 'La propiedad <code>"' + admin.escHtml(fName) + '"</code> es recomendada para enriquecer la entidad <code>' + admin.escHtml(eType) + '</code> según las directrices de Schema.org.') +
+          '</div>' +
+        '</div>';
+    }
+
     // 3a. Card Principal: Qué ocurre en tu página (Ancho completo)
     const mainDiagnosisCardHtml =
       '<div class="baloa-prob-narrative-item full-width">' +
         '<div class="baloa-prob-narrative-title">🔍 Qué ocurre en tu página</div>' +
         '<div class="baloa-prob-narrative-text">' + whatText + '</div>' +
+        extraBreakdownHtml +
         (gaugeHtml ? '<div class="baloa-prob-gauge-container">' + gaugeHtml + '</div>' : '') +
       '</div>';
 
@@ -510,8 +611,10 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     const modName = admin.getModuleName ? admin.getModuleName(c.module) : (c.module || '');
     const moduleLinkHtml = c.module ? '<button type="button" class="baloa-prob-sub-link baloa-prob-module-link" data-module="' + admin.escHtml(c.module) + '" data-id="' + admin.escHtml(c.id) + '"><span>🔍 Ver en módulo ' + admin.escHtml(modName) + ' →</span></button>' : '';
     let wpEditBtnHtml = '';
-    if (c.wp_edit_url) {
-      wpEditBtnHtml = '<a href="' + admin.escHtml(c.wp_edit_url) + '" target="_blank" rel="noopener" class="baloa-prob-sub-link wp-edit-link"><span>↗ Abrir en WordPress</span></a>';
+    if (editUrl) {
+      const isCitationIssue = idLower.includes('citation') || idLower.includes('claim') || idLower.includes('sourcing') || idLower.includes('eeat') || idLower.includes('external');
+      const targetEditUrl = isCitationIssue ? (editUrl + '#baloa-sidebar=citations') : editUrl;
+      wpEditBtnHtml = '<a href="' + admin.escHtml(targetEditUrl) + '" target="_blank" rel="noopener" class="baloa-prob-sub-link wp-edit-link"><span>✏️ Abrir en el Editor de WordPress ↗</span></a>';
     }
 
     const secondaryActionsHtml =
@@ -534,8 +637,8 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
     const tier = c.priority_tier || (c.severity === 'critical' || c.severity === 'error' ? 'high' : 'medium');
     const tierPill = tier === 'high' 
-      ? '<span class="baloa-prob-tier-pill high">🔴 Alto impacto en IA</span>'
-      : (tier === 'medium' ? '<span class="baloa-prob-tier-pill medium">🟡 Impacto medio</span>' : '<span class="baloa-prob-tier-pill low">⚪ Mejora menor</span>');
+      ? '<span class="baloa-prob-tier-pill high">Alto impacto en IA</span>'
+      : (tier === 'medium' ? '<span class="baloa-prob-tier-pill medium">Impacto medio</span>' : '<span class="baloa-prob-tier-pill low">Mejora menor</span>');
 
     const impactPtsHtml = (Number(c.score_impact_pts) >= 1) ? '<span class="baloa-impact-pts-badge">+' + Number(c.score_impact_pts) + ' pts est.</span>' : '';
 
@@ -622,22 +725,51 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     // 3. Panel de Ejecución de Solución según resState
     let executionPanelHtml = '';
     let wpEditBtnHtml = '';
-    if (c.wp_edit_url) {
-      wpEditBtnHtml = '<a href="' + admin.escHtml(c.wp_edit_url) + '" target="_blank" rel="noopener" class="baloa-btn-secondary-link wp-edit-link"><span>↗ Abrir en WordPress</span></a>';
+    const step3EditUrl = c.wp_edit_url
+      || (admin.state && admin.state.lastResults && admin.state.lastResults.edit_url)
+      || (admin.state && admin.state.lastDashboardResult && admin.state.lastDashboardResult.edit_url)
+      || (admin.currentResults && admin.currentResults.edit_url)
+      || (admin.state && admin.state.edit_url)
+      || (typeof BALOA !== 'undefined' && BALOA.post_id ? 'post.php?post=' + BALOA.post_id + '&action=edit' : '');
+
+    if (step3EditUrl) {
+      const step3IdLower = (c.id || '').toLowerCase();
+      const isCit = step3IdLower.includes('citation') || step3IdLower.includes('claim') || step3IdLower.includes('sourcing') || step3IdLower.includes('eeat') || step3IdLower.includes('external');
+      const targetStep3EditUrl = isCit ? (step3EditUrl + '#baloa-sidebar=citations') : step3EditUrl;
+      wpEditBtnHtml = '<a href="' + admin.escHtml(targetStep3EditUrl) + '" target="_blank" rel="noopener" class="baloa-btn-secondary-link wp-edit-link"><span>✏️ Abrir en el Editor ↗</span></a>';
     }
 
-    if (resState.state === 'A') {
-      // Estado A: AutoFix Disponible y Ejecutable
+    if (resState.state === 'RESOLVED' || resState.isResolved) {
       executionPanelHtml =
-        '<div class="baloa-prob-action-highlight auto">' +
+        '<div class="baloa-prob-action-highlight resolved" style="border-left-color: var(--green, #10b981); background: rgba(16, 185, 129, 0.05);">' +
           '<div class="highlight-header">' +
-            '<span class="highlight-badge">✨ AutoFix Disponible</span>' +
+            '<span class="highlight-badge" style="background: var(--green, #10b981); color: #fff;">✓ Solución Aplicada</span>' +
+            (resState.isExpert ? '<span class="baloa-prob-badge-expert" style="margin-left:8px; font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(139,92,246,0.15); color:#a78bfa; border:1px solid rgba(139,92,246,0.3);">🧠 Fix Experto</span>' : '') +
+          '</div>' +
+          '<p class="highlight-desc">' + admin.escHtml(resState.message) + '</p>' +
+          '<div class="highlight-actions-flex">' +
+            '<button type="button" class="baloa-btn-solucionar-now btn-revert-autofix" data-id="' + admin.escHtml(c.id) + '" data-module="' + admin.escHtml(c.module) + '" data-url="' + admin.escHtml(analyzedUrl) + '" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);">' +
+              '<span>↺ Revertir solución aplicada</span>' +
+            '</button>' +
+            '<button type="button" class="baloa-btn-secondary-link btn-load-inline-guide" data-id="' + admin.escHtml(c.id) + '" data-module="' + admin.escHtml(c.module) + '" data-desc="' + admin.escHtml(c.recommendation || c.why || '') + '">' +
+              '<span>📖 Ver guía manual</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+    } else if (resState.state === 'A') {
+      // Estado A: AutoFix Disponible y Ejecutable
+      const autoBadgeTitle = resState.isExpert ? '🧠 Fix Experto Disponible' : '✨ AutoFix Disponible';
+      const btnText = resState.isExpert ? '🧠 Aplicar Fix Experto ahora' : '✨ Aplicar AutoFix ahora';
+      executionPanelHtml =
+        '<div class="baloa-prob-action-highlight auto' + (resState.isExpert ? ' expert' : '') + '">' +
+          '<div class="highlight-header">' +
+            '<span class="highlight-badge">' + autoBadgeTitle + '</span>' +
             '<span class="highlight-meta">⚡ Corrección en 1-clic</span>' +
           '</div>' +
-          '<p class="highlight-desc">Baloa aplicará la corrección de forma segura directamente en tu sitio y re-verificará el resultado automáticamente.</p>' +
+          '<p class="highlight-desc">' + admin.escHtml(resState.message) + '</p>' +
           '<div class="highlight-actions-flex">' +
             '<button type="button" class="baloa-btn-solucionar-now btn-autofix" data-id="' + admin.escHtml(c.id) + '" data-module="' + admin.escHtml(c.module) + '" data-url="' + admin.escHtml(analyzedUrl) + '">' +
-              '<span>✨ Aplicar AutoFix ahora</span>' +
+              '<span>' + btnText + '</span>' +
             '</button>' +
             '<button type="button" class="baloa-btn-secondary-link btn-load-inline-guide" data-id="' + admin.escHtml(c.id) + '" data-module="' + admin.escHtml(c.module) + '" data-desc="' + admin.escHtml(c.recommendation || c.why || '') + '">' +
               '<span>📖 Ver guía manual paso a paso</span>' +
@@ -916,21 +1048,46 @@ if (typeof window.BALOA_Admin !== 'undefined') {
   // 5. Recursos e Imágenes/Enlaces Widget
   admin.renderResourcesWidget = function (c, analyzedUrl) {
     const isImage = (c.module === 'images' || (c.id || '').toLowerCase().includes('image') || (c.id || '').toLowerCase().includes('alt'));
-    const headerIcon = isImage ? '🖼️' : '🔗';
-    const headerTitle = isImage ? 'Auditoría Multimedia & Atributos Alt' : 'Arquitectura de Enlaces & Conexiones';
-    const badgeText = isImage ? 'Imágenes' : 'Enlaces';
+    const isBroken = (c.id || '').toLowerCase().includes('broken');
+    const headerIcon = isImage ? '🖼️' : (isBroken ? '⚠️' : '🔗');
+    const headerTitle = isImage ? 'Auditoría Multimedia & Atributos Alt' : (isBroken ? 'Auditoría de Enlaces Rotos (404/500)' : 'Arquitectura de Enlaces & Conexiones');
+    const badgeText = isImage ? 'Imágenes' : (isBroken ? 'Enlaces Rotos' : 'Enlaces');
 
+    const rawList = (c.context && (c.context.broken_links || c.context.items || c.context.samples)) || [];
     let countItems = 0;
     if (c.context && c.context.count) countItems = c.context.count;
-    else if (c.context && Array.isArray(c.context.items)) countItems = c.context.items.length;
+    else if (c.context && c.context.broken_count) countItems = c.context.broken_count;
+    else if (Array.isArray(rawList)) countItems = rawList.length;
     else countItems = 1;
 
     let itemsPreview = '';
-    if (c.context && Array.isArray(c.context.items) && c.context.items.length > 0) {
-      itemsPreview = c.context.items.slice(0, 3).map(function (it) {
-        const txt = typeof it === 'string' ? it : (it.src || it.url || it.text || JSON.stringify(it));
-        return '<div class="res-item-row"><span class="res-dot">•</span><span class="res-txt">' + admin.escHtml(txt) + '</span></div>';
+    if (Array.isArray(rawList) && rawList.length > 0) {
+      itemsPreview = rawList.slice(0, 5).map(function (it) {
+        let txt = '';
+        let extraBadge = '';
+        if (typeof it === 'string') {
+          txt = it;
+        } else if (it.url || it.href) {
+          txt = it.url || it.href;
+          if (it.status_code) {
+            extraBadge = '<span style="font-size:10.5px; font-weight:700; background:#ef4444; color:#fff; padding:1px 5px; border-radius:3px; flex-shrink:0;">HTTP ' + it.status_code + '</span>';
+          } else if (it.type) {
+            const isInternal = it.type === 'internal';
+            extraBadge = '<span style="font-size:10px; font-weight:600; padding:1px 5px; border-radius:3px; flex-shrink:0; background:' + (isInternal ? 'rgba(59,130,246,0.12); color:var(--accent-blue);' : 'rgba(139,92,246,0.12); color:#8b5cf6;') + '">' + (isInternal ? 'Interno' : 'Externo') + '</span>';
+          }
+        } else {
+          txt = it.src || it.text || JSON.stringify(it);
+        }
+        return '<div class="res-item-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 0;">' +
+                 '<div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center;">' +
+                   '<span class="res-dot">•</span><span class="res-txt" style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-primary);">' + admin.escHtml(txt) + '</span>' +
+                 '</div>' +
+                 extraBadge +
+               '</div>';
       }).join('');
+      if (rawList.length > 5) {
+        itemsPreview += '<div style="font-size:11px; color:var(--text-muted); margin-top:4px; padding-left:12px;">+ ' + (rawList.length - 5) + ' elementos más detectados</div>';
+      }
     } else {
       itemsPreview = '<div class="res-item-row"><span class="res-dot">•</span><span class="res-txt">' + admin.escHtml(c.title || c.id) + ' en la página analizada</span></div>';
     }
@@ -994,32 +1151,74 @@ if (typeof window.BALOA_Admin !== 'undefined') {
            '</div>';
   };
 
+  // 6b. Schema & Datos Estructurados JSON-LD Widget
+  admin.renderSchemaStructureWidget = function (c, analyzedUrl) {
+    const fieldName = (c.context && c.context.field) || (c.id ? c.id.split('_').pop() : 'url');
+    const entityType = (c.context && (c.context.type || c.context.entity)) || 'WebPage';
+    const cleanUrl = analyzedUrl || 'https://tudominio.com/';
+
+    let mockSnippet = '';
+    if (fieldName === 'url') {
+      mockSnippet = '{\n  "@context": "https://schema.org",\n  "@type": "' + entityType + '",\n  "name": "Título de tu sitio web",\n  "url": "' + cleanUrl + '" /* ← Añadir esta propiedad */\n}';
+    } else {
+      mockSnippet = '{\n  "@context": "https://schema.org",\n  "@type": "' + entityType + '",\n  "' + fieldName + '": "Valor recomendado descriptivo" /* ← Añadir */\n}';
+    }
+
+    return '<div class="baloa-prob-context-card baloa-prob-schema-card">' +
+             '<div class="baloa-prob-context-header">' +
+               '<div class="baloa-prob-context-title-wrap">' +
+                 '<span class="baloa-context-icon">🏷️</span>' +
+                 '<div>' +
+                   '<strong class="baloa-context-title">Datos Estructurados & JSON-LD</strong>' +
+                   '<span class="baloa-context-sub">Schema.org & Google Rich Results</span>' +
+                 '</div>' +
+               '</div>' +
+               '<span class="baloa-context-tag">Schema</span>' +
+             '</div>' +
+             '<div class="baloa-prob-schema-body" style="padding: 14px 16px;">' +
+               '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px; font-size: 12px;">' +
+                 '<span><strong>Entidad:</strong> <code style="background:var(--bg-secondary); padding:2px 6px; border-radius:4px;">' + admin.escHtml(entityType) + '</code></span>' +
+                 '<span style="color:var(--orange); font-weight:700;">Recomendada: "' + admin.escHtml(fieldName) + '"</span>' +
+               '</div>' +
+               '<div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px;">' +
+                 'Estructura JSON-LD recomendada para Google y motores de IA:' +
+               '</div>' +
+               '<pre class="baloa-solution-code" style="margin: 0; padding: 10px 12px; font-size: 11.5px; max-height: 120px;"><code>' + admin.escHtml(mockSnippet) + '</code></pre>' +
+             '</div>' +
+           '</div>';
+  };
+
   // 7. Selector Maestro Contextual
   admin.getContextualProblemWidget = function (c, analyzedUrl) {
     const mod = (c.module || '').toLowerCase();
     const id = (c.id || '').toLowerCase();
 
-    // 1. Schema / Voice / Speakable
-    if (mod === 'schema' || id.includes('speakable') || id.includes('schema') || id.includes('voice') || id.includes('faq') || id.includes('jsonld') || id.includes('article')) {
+    // 1. Asistente de Voz / Google Speakable (Solo si es específicamente sobre voz o speakable)
+    if (id.includes('speakable') || id.includes('voice') || id.includes('read_aloud')) {
       return admin.renderVoiceAssistantWidget(c, analyzedUrl);
     }
 
-    // 2. Readability / Fluidez
+    // 2. Schema / Datos Estructurados JSON-LD
+    if (mod === 'schema' || id.includes('schema') || id.includes('jsonld') || id.includes('faq') || id.includes('article')) {
+      return admin.renderSchemaStructureWidget(c, analyzedUrl);
+    }
+
+    // 3. Readability / Fluidez
     if (mod === 'readability' || id.includes('flesch') || id.includes('gunning') || id.includes('readability') || id.includes('sentence') || id.includes('paragraph') || id.includes('fog')) {
       return admin.renderReadabilityWidget(c, analyzedUrl);
     }
 
-    // 3. EEAT / Autor / Citas
+    // 4. EEAT / Autor / Citas
     if (mod === 'eeat' || id.includes('author') || id.includes('bio') || id.includes('credenc') || id.includes('citas') || id.includes('fuente') || id.includes('expert')) {
       return admin.renderEeatWidget(c, analyzedUrl);
     }
 
-    // 4. Multimedia / Imágenes / Enlaces
+    // 5. Multimedia / Imágenes / Enlaces
     if (mod === 'images' || mod === 'links' || id.includes('image') || id.includes('alt') || id.includes('broken') || id.includes('enlace') || id.includes('link')) {
       return admin.renderResourcesWidget(c, analyzedUrl);
     }
 
-    // 5. AEO / GEO / Motores de IA
+    // 6. AEO / GEO / Motores de IA
     if (mod === 'aeo' || mod === 'llms' || mod === 'geo' || id.includes('llms') || id.includes('ai') || id.includes('perplexity') || id.includes('grounding')) {
       return admin.renderAiGroundingWidget(c, analyzedUrl);
     }

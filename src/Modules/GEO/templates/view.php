@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-geo" id="baloa-module-geo-root" x-data="typeof baloaGEOModule === 'function' ? baloaGEOModule() : {}">
+<div class="baloa-module-geo" id="baloa-module-geo-root" x-data="typeof baloaGEOModule === 'function' ? baloaGEOModule() : { criticalCount: 0, warningCount: 0, auditedCount: 4 }">
     <div class="baloa-geo-main-view">
         <!-- A. HERO DE ESTADO GENERAL -->
         <section class="bsa-hero" data-module="11_geo" aria-label="<?php echo esc_attr__( 'Resumen del módulo GEO', 'baloa-structure-auditor-seo' ); ?>">

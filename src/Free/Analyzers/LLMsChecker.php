@@ -51,7 +51,11 @@ class LLMsChecker extends BaseAnalyzer {
 
 		self::check_llms_files( $base_url, $checks, $details );
 		self::check_robots_txt( $base_url, $checks, $details );
+		self::check_agent_link_headers( $base_url, $checks, $details );
+		self::check_markdown_negotiation( $page_url, $checks, $details );
 		self::check_citation_readiness( $html, $checks, $details );
+		self::check_token_density( $html, $checks, $details );
+		self::check_entity_grounding( $html, $checks, $details );
 
 		return ScoringEngine::build_result( $checks, $details );
 	}
@@ -60,29 +64,38 @@ class LLMsChecker extends BaseAnalyzer {
 		$llms      = self::fetch_file( $base_url . '/llms.txt' );
 		$llms_full = self::fetch_file( $base_url . '/llms-full.txt' );
 
-		$details['llms_found']      = $llms['found'];
-		$details['llms_full_found'] = $llms_full['found'];
-		$details['llms_preview']    = $llms['found'] ? mb_substr( $llms['body'], 0, 400 ) : null;
+		$details['llms_found']        = $llms['found'];
+		$details['llms_full_found']   = $llms_full['found'];
+		$details['llms_preview']      = $llms['found'] ? mb_substr( $llms['body'], 0, 400 ) : null;
+		$details['has_physical_llms'] = defined( 'ABSPATH' ) && file_exists( ABSPATH . 'llms.txt' );
 
+		self::evaluate_llms_main_check( $llms, $checks );
+		self::evaluate_llms_full_check( $llms_full, $checks );
+	}
+
+	private static function evaluate_llms_main_check( array $llms, array &$checks ): void {
 		if ( ! $llms['found'] ) {
 			$checks[] = [ 'id' => 'llms_txt_present', 'severity' => 'error', 'category' => 'geo', 'message' => '/llms.txt ausente', 'recommendation' => 'Crea un archivo /llms.txt en la raiz de tu sitio. Es el estandar GEO para guiar a los LLMs (ChatGPT, Claude, Perplexity) sobre el contenido de tu sitio. Ver spec en https://llmstxt.org' ];
-		} else {
-			$checks[] = [ 'id' => 'llms_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms.txt encontrado' ];
-			foreach ( self::validate_llms_structure( $llms['body'] ) as $c ) {
-				$checks[] = $c;
-			}
+			return;
 		}
+		$checks[] = [ 'id' => 'llms_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms.txt encontrado' ];
+		foreach ( self::validate_llms_structure( $llms['body'] ) as $c ) {
+			$checks[] = $c;
+		}
+	}
 
+	private static function evaluate_llms_full_check( array $llms_full, array &$checks ): void {
 		if ( ! $llms_full['found'] ) {
 			$checks[] = [ 'id' => 'llms_full_txt_present', 'severity' => 'warning', 'category' => 'geo', 'message' => '/llms-full.txt ausente (opcional pero recomendado)', 'recommendation' => 'Crea /llms-full.txt con el contenido completo de tu sitio en formato markdown. Permite a los LLMs acceder a todo tu contenido en una sola peticion, mejorando la probabilidad de ser citado.' ];
-		} else {
-			$checks[] = [ 'id' => 'llms_full_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms-full.txt encontrado' ];
+			return;
 		}
+		$checks[] = [ 'id' => 'llms_full_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms-full.txt encontrado' ];
 	}
 
 	private static function check_robots_txt( string $base_url, array &$checks, array &$details ): void {
 		$robots = self::fetch_file( $base_url . '/robots.txt' );
-		$details['robots_found'] = $robots['found'];
+		$details['robots_found']        = $robots['found'];
+		$details['has_physical_robots'] = defined( 'ABSPATH' ) && file_exists( ABSPATH . 'robots.txt' );
 
 		if ( ! $robots['found'] ) {
 			$checks[] = [ 'id' => 'robots_txt_present', 'severity' => 'error', 'category' => 'seo', 'message' => '/robots.txt ausente', 'recommendation' => 'Crea un /robots.txt. Es fundamental para controlar que crawlers (incluyendo los de IA) pueden acceder a tu sitio.', 'supports_autofix' => false ];
@@ -94,6 +107,7 @@ class LLMsChecker extends BaseAnalyzer {
 		$details['crawler_status'] = $results;
 
 		self::process_crawler_rules( $results, $checks );
+		self::check_content_signals_in_robots( $robots['body'], $checks, $details );
 	}
 
 	private static function process_crawler_rules( array $results, array &$checks ): void {
@@ -269,6 +283,113 @@ class LLMsChecker extends BaseAnalyzer {
 				'recommendation' => 'Para que ChatGPT, Perplexity y Gemini citen tu contenido, incluye definiciones directas (ej: "X es..."), listas con viñetas y datos numéricos o porcentajes concretos.',
 			];
 		}
+	}
+
+	private static function check_content_signals_in_robots( string $robots_content, array &$checks, array &$details ): void {
+		$found = (bool) preg_match( '/^Content-Signal:\s*(.+)$/mi', $robots_content, $matches );
+		$details['content_signals_found'] = $found;
+
+		if ( $found ) {
+			$raw = trim( $matches[1] );
+			$details['content_signals_raw'] = $raw;
+			$checks[] = [ 'id' => 'content_signals_present', 'severity' => 'pass', 'category' => 'geo', 'message' => "Content-Signals en robots.txt: {$raw}", 'context' => [ 'signals' => $raw ] ];
+			return;
+		}
+
+		$checks[] = [
+			'id'             => 'content_signals_present',
+			'severity'       => 'warning',
+			'category'       => 'geo',
+			'message'        => 'Sin directivas Content-Signal en robots.txt',
+			'recommendation' => 'Declara preferencias de IA en robots.txt con Content-Signal (ej: "Content-Signal: ai-train=no, search=yes, ai-input=yes"). Protege el entrenamiento mientras permites citabilidad.',
+			'supports_autofix' => false,
+		];
+	}
+
+	private static function check_agent_link_headers( string $base_url, array &$checks, array &$details ): void {
+		$response = wp_remote_head( $base_url, Http::args( [ 'timeout' => 5, 'headers' => [ 'User-Agent' => 'Baloa-Structure-Auditor-SEO/1.0' ] ] ) );
+		if ( is_wp_error( $response ) ) {
+			return;
+		}
+
+		$link_header = wp_remote_retrieve_header( $response, 'link' );
+		$has_links   = ! empty( $link_header ) && ( str_contains( $link_header, 'rel="service-doc"' ) || str_contains( $link_header, 'rel="sitemap"' ) );
+		$details['link_headers_found'] = $has_links;
+
+		if ( $has_links ) {
+			$checks[] = [ 'id' => 'agent_link_headers', 'severity' => 'pass', 'category' => 'geo', 'message' => 'Cabeceras HTTP Link (RFC 8288) detectadas para agentes de IA', 'context' => [ 'link' => $link_header ] ];
+			return;
+		}
+
+		$checks[] = [
+			'id'             => 'agent_link_headers',
+			'severity'       => 'warning',
+			'category'       => 'geo',
+			'message'        => 'Sin cabeceras HTTP Link (RFC 8288) para agentes de IA',
+			'recommendation' => 'Anuncia recursos como /llms.txt y sitemap.xml mediante cabeceras HTTP Link para descubrimiento agéntico automático.',
+			'supports_autofix' => false,
+		];
+	}
+
+	private static function check_markdown_negotiation( string $url, array &$checks, array &$details ): void {
+		if ( empty( $url ) || ! filter_var( $url, FILTER_VALIDATE_URL ) ) {
+			return;
+		}
+
+		$response = wp_remote_get( $url, Http::args( [
+			'timeout' => 5,
+			'headers' => [ 'Accept' => 'text/markdown', 'User-Agent' => 'Baloa-Structure-Auditor-SEO/1.0' ],
+		] ) );
+
+		if ( is_wp_error( $response ) ) {
+			return;
+		}
+
+		$content_type = (string) wp_remote_retrieve_header( $response, 'content-type' );
+		$tokens       = (string) wp_remote_retrieve_header( $response, 'x-markdown-tokens' );
+		$is_markdown  = str_contains( strtolower( $content_type ), 'text/markdown' );
+
+		$details['markdown_negotiation_active'] = $is_markdown;
+		$details['markdown_tokens_header']       = $tokens;
+
+		if ( $is_markdown ) {
+			$checks[] = [ 'id' => 'markdown_negotiation', 'severity' => 'pass', 'category' => 'geo', 'message' => 'Negociación de contenido Markdown activa (Accept: text/markdown)', 'context' => [ 'content_type' => $content_type, 'tokens' => $tokens ] ];
+			return;
+		}
+
+		$checks[] = [
+			'id'             => 'markdown_negotiation',
+			'severity'       => 'warning',
+			'category'       => 'geo',
+			'message'        => 'Sin soporte de Negociación Markdown para agentes de IA',
+			'recommendation' => 'Habilita la Negociación de Contenido Markdown en el plugin para que agentes como Cursor, Perplexity o Claude reciban el contenido limpio sin HTML, ahorrando 90% de tokens.',
+			'supports_autofix' => false,
+		];
+	}
+
+	private static function check_token_density( string $html, array &$checks, array &$details ): void {
+		if ( empty( $html ) || strlen( $html ) === 0 ) return;
+
+		$clean = trim( strip_tags( preg_replace( '/<(script|style|svg|noscript|iframe)\b[^>]*>(.*?)<\/\1>/is', '', $html ) ) );
+		$ratio = round( ( strlen( $clean ) / strlen( $html ) ) * 100, 1 );
+
+		$details['token_bloat_ratio'] = $ratio;
+		$checks[] = ( $ratio >= 15.0 )
+			? [ 'id' => 'ai_token_efficiency', 'severity' => 'pass', 'category' => 'geo', 'message' => "Densidad de contenido eficiente para LLMs ({$ratio}% de texto útil)", 'context' => [ 'ratio' => $ratio ] ]
+			: [ 'id' => 'ai_token_efficiency', 'severity' => 'warning', 'category' => 'geo', 'message' => "Alto nivel de Token Bloat para IA ({$ratio}% de texto útil)", 'recommendation' => 'El código HTML circundante supera el 85% del tamaño de la página. Activa la negociación Markdown para ahorrar tokens en agentes IA.', 'context' => [ 'ratio' => $ratio ], 'supports_autofix' => false ];
+	}
+
+	private static function check_entity_grounding( string $html, array &$checks, array &$details ): void {
+		if ( empty( $html ) ) return;
+
+		$has_sameas = (bool) preg_match( '/"sameAs"\s*:\s*(\[|"[^"]+")/i', $html );
+		$has_id     = (bool) preg_match( '/"@id"\s*:\s*"/i', $html );
+		$grounded   = $has_sameas || $has_id;
+
+		$details['entity_grounded'] = $grounded;
+		$checks[] = $grounded
+			? [ 'id' => 'ai_entity_grounding', 'severity' => 'pass', 'category' => 'geo', 'message' => 'Entidad desambiguada para Knowledge Graph de LLMs (@id / sameAs detectado)' ]
+			: [ 'id' => 'ai_entity_grounding', 'severity' => 'warning', 'category' => 'geo', 'message' => 'Sin identificadores unívocos de entidad para IA (@id o sameAs ausente)', 'recommendation' => 'Añade enlaces @id o sameAs hacia perfiles canónicos (Wikidata, Wikipedia, LinkedIn) en tu Schema JSON-LD para evitar alucinaciones en modelos de lenguaje.', 'supports_autofix' => false ];
 	}
 
 	private static function slug( string $text ): string {

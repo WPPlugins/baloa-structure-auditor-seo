@@ -3,9 +3,9 @@ Contributors:      bbaloa
 Donate link:       https://paypal.me/brianbaloa
 Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
-Tested up to:      6.7
+Tested up to:      7.1
 Requires PHP:      8.0
-Stable tag:        3.0.5
+Stable tag:        4.0.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,54 @@ Yes, but only for specific, transparent operations:
 4. Target URL Fetching: The plugin fetches the HTML of target URLs (using standard WordPress HTTP APIs) to audit and evaluate their structures locally.
 
 == Changelog ==
+
+= 4.0.0 =
+* Baloa Editor Assistant (Suite Integral en Panel Lateral de Gutenberg): Evolución completa del panel lateral hacia una suite de 4 pestañas interactivas (Estructura, Imágenes, AEO, Citas) gobernada por la directriz DLG-EXEC y contrastes WCAG AA.
+* Árbol de Encabezados Interactivo (Outline en Vivo): Auditoría en tiempo real de jerarquía H1-H6, detección instantánea de H1 ausente o duplicado, alerta de saltos ilegales de nivel, desplazamiento suave al bloque y botón de normalización automática de niveles en un solo clic.
+* Auditor de Imágenes y Accesibilidad: Escaneo reactivo de bloques de imagen, detección de atributos ALT faltantes con alertas visuales y campo interactivo para redactar y guardar el texto alternativo directamente desde el panel lateral.
+* Asistente AEO & Snippets: Detección de encabezados interrogativos, verificación de longitud óptima de párrafos de respuesta directa (40-60 palabras) para AI Overviews y Perplexity, y generador rápido de secciones FAQ estructuradas.
+* Citas & Smart Sourcing IA: Integración como pestaña dedicada para la auditoría semántica de afirmaciones, recomendación de fuentes primarias de alta autoridad y generación de bibliografía al pie del contenido.
+
+= 3.1.2 =
+* Panel Lateral en Gutenberg (Citas & Bibliografía con IA): Asistente en tiempo real para el editor de bloques de WordPress que audita afirmaciones factuales en vivo, sugiere fuentes primarias de alta autoridad (PubMed, leyes oficiales, estándares ISO, bancos centrales) y permite localizar bloques o insertar bibliografías formateadas al pie del artículo en 1 clic.
+* Navegación Directa al Editor desde el Escáner: Botón "Abrir en el Editor de WordPress ↗" en el detalle de problemas y tarjetas de diagnóstico, con enfoque automático en el panel lateral de citas mediante hash `#baloa-sidebar=citations`.
+* Compatibilidad y Flujo Editorial Asistido: Integración nativa con `PluginSidebar` respetando la línea corporativa DLG-EXEC y accesibilidad WCAG AA.
+
+= 3.1.1 =
+* AutoFix Engine & Diagnóstico Visual: Mejoras en la suite de autofixes estructurales y de contenido, reversión segura, y afinamiento de reglas de validación en tiempo de ejecución.
+* Optimizaciones E-E-A-T y AEO: Refuerzo en la detección de fuentes de autoridad y enriquecimiento de directivas de indexación.
+
+= 3.1.0 =
+* Cloudflare AI Readiness & Token Efficiency: Análisis de eficiencia de tokens (`ai_token_efficiency`) para alertar sobre sobrecarga de HTML/CSS frente a contenido sustantivo, y desambiguación de entidades en Knowledge Graphs (`ai_entity_grounding`) mediante marcado Schema con `@id` y `sameAs`.
+* Entrega Limpia de Markdown para IAs: Negociación de contenido con entrega directa de Markdown puro desprovisto de HTML/CSS/scripts para rastreadores de IA mediante cabecera HTTP `Accept: text/markdown` o parámetros URL (`?format=markdown`, `?format=md`, `?ai=1`), con frontmatter YAML estructurado y cabecera de tokens.
+* Gobernanza UI/UX DLG-EXEC y Accesibilidad Universal WCAG AA: Cumplimiento estricto con directiva global `prefers-reduced-motion: reduce`, indicador de foco de teclado `:focus-visible` de alto contraste, componentes Skeleton Loader para transiciones sin saltos CLS, y erradicación total de emojis en insignias y controles UI en favor de iconografía vectorial Lucide SVG.
+* Extracto Real en Soluciones y Diagnóstico: La caja "Código o contenido detectado en tu página" muestra el fragmento real del DOM analizado con normalización de IDs dinámicos. El check de jerarquía de encabezados (H1 -> H3) muestra encabezados reales y selectores exactos con contexto de riesgo, dónde editar y cómo revertir.
+* Panel de IA y AutoFix con Visual Diff: Recomendaciones enriquecidas con extracto real, ubicación, guía paso a paso y previsualización interactiva "Antes vs Propuesta (Después)" en drawer guiado de 4 fases (Detectar → Revisar → Solucionar → Verificar).
+* Blindaje de Calidad y Arquitectura DACS: Suite de 172 tests unitarios (613 aserciones, 100% éxito), protección anti-SSRF en redirecciones remotas, cumplimiento de directrices BAGP y sincronización del mapa DACS (3.548 nodos indexados, 0 inconsistencias).
+
+= 3.0.9 =
+* Automatización del Pipeline de Release: Incorporación de banderas de ejecución en consola (`--skip-svn`, `--no-svn`, `-y`, `--yes`) en el script de compilación para permitir builds desatendidos, integración continua y empaquetado directo a la carpeta de releases.
+* Manejo No Interactivo de Confirmaciones: Tratamiento seguro de STDIN en entornos automatizados para evitar bloqueos durante la comprobación de estado de Git y registro de tags en el manifiesto.
+* Consistencia de Versión: Actualización integral de metadatos de producción y paridad estricta para el empaquetado de las versiones Free y PRO.
+
+= 3.0.8 =
+* Análisis Modular Desacoplado: Separación de la auditoría técnica en evaluaciones independientes por módulo para evitar bloqueos globales ante fallos o demoras individuales.
+* Reanálisis Aislado por Módulo: Al realizar cambios o solicitar un nuevo escaneo desde cualquier módulo, la reevaluación se ejecuta exclusivamente para ese componente sin recargar los demás ni alterar la vista activa.
+* Modal Corporativo Minimalista: Rediseño del modal de progreso con desenfoque de fondo (backdrop blur), matriz compacta de 2 columnas para supervisar los 10 módulos sin scroll, adaptación automática a temas claro/oscuro y animaciones fluidas con curvas cúbicas.
+* Tolerancia a Fallos y Procesamiento en Diferido: Aislamiento automático de módulos lentos o con timeout mediante AbortController para garantizar que el análisis alcance el 100% sin atascos, con icono animado de sincronización en modal, barra lateral y tarjetas de resumen.
+* Notificaciones Globales Toast: Notificación flotante automática de confirmación al completarse en segundo plano la evaluación de todos los módulos diferidos.
+
+= 3.0.7 =
+* Navegación y Marca Baloa SEO: Reorganización del menú principal en WordPress bajo la marca "Baloa SEO" y ordenamiento limpio de submenús (Glosario, Control de Cambios y Configuración) eliminando ítems redundantes.
+* Sidebar Unificado Multi-Pantalla: Creación de componente aside estandarizado con todos los módulos y grupos de auditoría activos tanto en el Dashboard como en Configuración y Control de Cambios, unificando la etiqueta "Resumen".
+* Enlace Interactivo en Logo: La mascota del búho en la cabecera del menú lateral ahora enlaza directamente al Resumen del auditor en todas las pantallas.
+* Optimización de Interfaz: Eliminación del selector de alcance inactivo ("Esta página") y desactivación del botón de comparación de competidores para simplificar y enfocar la experiencia de uso.
+
+= 3.0.6 =
+* Licensing Fault Tolerance: Incorporación de reintentos automáticos ante timeouts o respuestas 502/503/504 del servidor, optimización de peticiones REST internas y compatibilidad con entornos de desarrollo locales.
+* Licensing Diagnostics & Telemetry: Registro y visualización detallada del estado de red, código de error HTTP, medio de transporte y prueba de conexión en tiempo real con latencia en la pestaña de Licencia.
+* Grace Period Improvements: Avisos interactivos de período de gracia con diagnóstico en línea, opción de descarte temporal por 24 horas y reintento directo por AJAX.
+* Auto-Fix & Reversion Refactoring: Mejoras en la arquitectura modular de soluciones automáticas (RobotsFixes, StructuralFixes, MetaFixes y ContentFixes) con gestión robusta de reversiones.
 
 = 3.0.5 =
 * Overview Dashboard Redesign: Rediseño visual del Hero de estado con widget hexagonal compacto para la puntuación SEO, panel central de estado general y tarjetas métricas críticas/advertencias en columna lateral.

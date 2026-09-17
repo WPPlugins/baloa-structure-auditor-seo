@@ -54,6 +54,87 @@ class AnalysisService {
         return self::apply_hooks( $result, $url );
     }
 
+    /**
+     * Run isolated analysis for a single module.
+     *
+     * @param string $module_key Module identifier.
+     * @param string $html       HTML content.
+     * @param string $url        Page URL.
+     * @param string $keyword    Optional target keyword.
+     * @param string $api_key    Optional PageSpeed API key.
+     * @return array Localized module result array.
+     */
+    public static function analyze_single_module( string $module_key, string $html, string $url, string $keyword = '', string $api_key = '' ): array {
+        $raw = self::run_single_module_raw( $module_key, $html, $url, $keyword, $api_key );
+        $dto = self::array_to_module_result( $raw );
+        $dto = self::apply_resolved_checks( $dto, $url );
+
+        return \BaloaStructureAuditorSEO\Core\ResultPresenter::localize_single_module( $dto, $module_key, $url );
+    }
+
+    private static function run_single_module_raw( string $module_key, string $html, string $url, string $keyword, string $api_key ): array|\BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        if ( in_array( $module_key, [ 'cwv', 'cwv_mobile', 'cwv_desktop' ], true ) ) {
+            $cwv = self::run_core_web_vitals( $url, $api_key );
+            return $cwv[ $module_key ] ?? $cwv['cwv'] ?? [];
+        }
+
+        $context = new AnalysisContext( $html, $url, [ 'keyword' => $keyword ] );
+
+        return match ( $module_key ) {
+            'eeat'        => self::run_eeat_compound( $context ),
+            'readability' => self::run_readability_compound( $context ),
+            'llms'        => self::run_llms_compound( $context ),
+            default       => self::run_registry_analyzer( $module_key, $context ),
+        };
+    }
+
+    private static function run_registry_analyzer( string $key, AnalysisContext $context ): array|\BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        try {
+            $analyzer = AnalyzerRegistry::get( $key );
+            if ( $analyzer ) {
+                return $analyzer->analyze( $context );
+            }
+            return [ 'error' => sprintf( 'Analizador %s no registrado.', $key ), 'skipped' => true ];
+        } catch ( \Throwable $e ) {
+            \BaloaStructureAuditorSEO\Core\Logger::error( sprintf( 'Fallo al ejecutar analizador %s: %s', $key, $e->getMessage() ) );
+            return [ 'error' => $e->getMessage(), 'skipped' => false ];
+        }
+    }
+
+    private static function run_eeat_compound( AnalysisContext $context ): array|\BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        $raw = [ 'eeat' => self::run_registry_analyzer( 'eeat', $context ) ];
+        if ( AnalyzerRegistry::get( 'entities' ) ) {
+            $raw['entities'] = self::run_registry_analyzer( 'entities', $context );
+        }
+        if ( AnalyzerRegistry::get( 'content_quality' ) ) {
+            $raw['content_quality'] = self::run_registry_analyzer( 'content_quality', $context );
+        }
+        self::merge_pro_analyzers( $raw );
+        return $raw['eeat'];
+    }
+
+    private static function run_readability_compound( AnalysisContext $context ): array|\BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        $raw = [ 'readability' => self::run_registry_analyzer( 'readability', $context ) ];
+        if ( AnalyzerRegistry::get( 'naturalness' ) ) {
+            $raw['naturalness'] = self::run_registry_analyzer( 'naturalness', $context );
+        }
+        self::merge_pro_analyzers( $raw );
+        return $raw['readability'];
+    }
+
+    private static function run_llms_compound( AnalysisContext $context ): array|\BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
+        $llms = self::run_registry_analyzer( 'llms', $context );
+        if ( ! AnalyzerRegistry::get( 'geo' ) ) {
+            return $llms;
+        }
+        $geo = self::run_registry_analyzer( 'geo', $context );
+        $llms_res = self::array_to_module_result( $llms );
+        $geo_res  = self::array_to_module_result( $geo );
+        $checks   = array_merge( $llms_res->checks, $geo_res->checks );
+        $details  = array_merge( $llms_res->details, $geo_res->details );
+        return \BaloaStructureAuditorSEO\Core\ScoringEngine::build_result( $checks, $details );
+    }
+
 	private static function run_all_analyzers( string $html, string $url, string $keyword, string $api_key ): array {
 		$raw_results = self::run_core_web_vitals( $url, $api_key );
         $context = new AnalysisContext( $html, $url, [ 'keyword' => $keyword ] );

@@ -7,16 +7,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class SnippetExtractor {
 
-	public static function extract( string $check_id, string $html ): ?string {
-		if ( empty( trim( $html ) ) ) {
-			return null;
+	public static function extract( string $check_id, string $html, array $details = [] ): ?string {
+		$check_id = self::normalize_id( $check_id );
+
+		if ( '' === trim( $html ) ) {
+			// Without raw HTML only detail-driven checks can build an extract.
+			return ( 'heading_order' === $check_id && ! empty( $details['heading_order'] ) )
+				? self::extract_heading_order( $details, $html )
+				: null;
 		}
 
 		return match ( $check_id ) {
 			'single_h1'              => self::extract_h1_tags( $html ),
 			'single_body'            => self::extract_body_tags( $html ),
 			'heading_hierarchy'      => self::extract_heading_structure( $html ),
-			'heading_order'          => self::extract_heading_structure( $html ),
+			'heading_order'          => self::extract_heading_order( $details, $html ),
 			'has_main'               => self::extract_tag( $html, 'main' ),
 			'has_footer'             => self::extract_tag( $html, 'footer' ),
 			'semantic_tags'          => self::extract_semantic_tags( $html ),
@@ -42,6 +47,52 @@ class SnippetExtractor {
 			'aeo_qa_pairs'           => self::extract_qa_pairs( $html ),
 			default                  => self::extract_fallback( $html, $check_id ),
 		};
+	}
+
+	/**
+	 * Strips dynamic variants from a check ID (e.g. heading_order_0 -> heading_order).
+	 */
+	public static function normalize_id( string $check_id ): string {
+		$normalized = preg_replace( '/_\d+$/', '', $check_id );
+		return ( is_string( $normalized ) && $normalized !== '' ) ? $normalized : $check_id;
+	}
+
+	/**
+	 * Renders the real heading sequence, flagging any skipped level.
+	 */
+	private static function extract_heading_order( array $details, string $html ): string {
+		$headings = $details['heading_order'] ?? [];
+		if ( ! is_array( $headings ) || empty( $headings ) ) {
+			return self::extract_heading_structure( $html );
+		}
+
+		$level_map = [ 'h1' => 1, 'h2' => 2, 'h3' => 3 ];
+		$result    = '';
+		$prev      = 0;
+
+		foreach ( $headings as $heading ) {
+			$tag   = strtolower( (string) ( $heading['tag'] ?? '' ) );
+			$level = $level_map[ $tag ] ?? null;
+			$mark  = ( $level !== null && $prev > 0 && $level > $prev + 1 )
+				? '   <-- SALTO: se esperaba <h' . ( $prev + 1 ) . '>'
+				: '';
+			$result .= self::heading_line( $heading ) . $mark . "\n";
+			if ( $level !== null ) {
+				$prev = $level;
+			}
+		}
+
+		return trim( $result );
+	}
+
+	private static function heading_line( array $heading ): string {
+		$outer = trim( (string) ( $heading['outer_html'] ?? '' ) );
+		if ( $outer !== '' ) {
+			return $outer;
+		}
+		$tag  = strtolower( (string) ( $heading['tag'] ?? '' ) );
+		$text = trim( (string) ( $heading['text'] ?? '' ) );
+		return ( $tag !== '' ) ? "<{$tag}>{$text}</{$tag}>" : $text;
 	}
 
 	private static function extract_h1_tags( string $html ): string {

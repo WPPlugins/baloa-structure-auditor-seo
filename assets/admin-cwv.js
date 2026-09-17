@@ -178,6 +178,10 @@
         return this.checks.filter(c => c.severity === 'pass' || c.passed).length;
       },
 
+      get auditedCount() {
+        return this.checks.length || 0;
+      },
+
       // ─────────────────────────────────────────────
       // CORE WEB VITALS METRICS DATA
       // ─────────────────────────────────────────────
@@ -408,6 +412,10 @@
       },
 
       reanalyze() {
+        if (this.admin && typeof this.admin.reanalyzeModule === 'function') {
+          this.admin.reanalyzeModule('cwv');
+          return;
+        }
         const btn = document.getElementById('baloa-analyze-btn-dash');
         if (btn) {
           btn.click();

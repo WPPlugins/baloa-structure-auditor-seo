@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-links" id="baloa-module-links-root" x-data="baloaLinksModule()">
+<div class="baloa-module-links" id="baloa-module-links-root" x-data="typeof baloaLinksModule === 'function' ? baloaLinksModule() : { criticalCount: 0, warningCount: 0, internalCount: 0, externalCount: 0 }">
 
 
     <!-- ═══════════════════════════════════════════════════
@@ -137,66 +137,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         
 
-        <!-- B. PROBLEMAS PRIORITARIOS (REQUIERE ATENCIÓN) -->
-        <div class="baloa-links-section">
-            <div class="baloa-links-section-header">
-                <div>
-                    <h2 class="baloa-links-section-title"><?php echo esc_html__( 'Requiere atención', 'baloa-structure-auditor-seo' ); ?></h2>
-                    <p class="baloa-links-section-desc"><?php echo esc_html__( 'Problemas detectados en los enlaces que afectan la indexación, el rastreo o la experiencia de navegación.', 'baloa-structure-auditor-seo' ); ?></p>
-                </div>
+        <!-- B. ENLACE CONTEXTUAL AL AUDITOR CENTRAL DE PROBLEMAS -->
+        <div class="baloa-links-problems-strip" x-show="priorityProblems.length > 0" style="display:flex; justify-content:space-between; align-items:center; background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: var(--radius-sm); padding: 10px 16px; margin-top: 16px; margin-bottom: 20px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--red); font-weight:700;">⚠</span>
+                <span style="font-size:13px; color:var(--text-secondary);">
+                    <?php echo esc_html__( 'Se detectaron incidencias de enlaces, canonical o rastreo.', 'baloa-structure-auditor-seo' ); ?>
+                    <strong style="color:var(--text-primary);" x-text="totalProblemsCount + ' <?php echo esc_js( __( 'problemas detectados', 'baloa-structure-auditor-seo' ) ); ?>'"></strong>
+                </span>
             </div>
-
-            <!-- Lista de Problemas (Máximo 3-5) -->
-            <div class="baloa-links-issues-list" x-show="priorityProblems.length > 0">
-                <template x-for="p in priorityProblems" :key="p.id">
-                    <div class="baloa-prob-row" :class="'sev-' + p.severity">
-                        <div class="baloa-prob-main" @click="solveProblem(p)">
-                            <div class="baloa-prob-icon-col">
-                                <div class="baloa-prob-icon" :class="'sev-' + p.severity" aria-hidden="true">
-                                    <span x-html="admin.getSeverityIcon(p.severity, 18)"></span>
-                                </div>
-                            </div>
-                            <div class="baloa-prob-info-col">
-                                <div class="baloa-prob-title-row">
-                                    <h3 class="baloa-prob-title" x-text="p.title"></h3>
-                                    <span class="baloa-prob-badge" :class="'sev-' + p.severity" x-text="p.severityLabel"></span>
-                                    <span class="baloa-prob-scope-tag"><?php echo esc_html__( '1 página', 'baloa-structure-auditor-seo' ); ?></span>
-                                </div>
-                                <div class="baloa-prob-meta-row">
-                                    <span class="baloa-prob-summary-text" x-text="p.recommendation"></span>
-                                </div>
-                            </div>
-                            <div class="baloa-prob-action-col" @click.stop>
-                                <button type="button" 
-                                        :class="p.hasAutofix ? 'baloa-btn-action-dominant' : 'baloa-btn-action-secondary'" 
-                                        @click="solveProblem(p)">
-                                    <span x-show="p.hasAutofix" aria-hidden="true">✨</span>
-                                    <span x-text="p.hasAutofix ? '<?php echo esc_js( __( 'Solucionar ahora', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Revisar', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                                    <span aria-hidden="true">→</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-
-                <div class="baloa-links-issues-footer" x-show="totalProblemsCount > priorityProblems.length">
-                    <button type="button" class="btn btn-secondary" @click="goToProblems">
-                        <span><?php echo esc_html__( 'Ver todos los problemas', 'baloa-structure-auditor-seo' ); ?></span>
-                        <span aria-hidden="true">→</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Estado Positivo (Sin Problemas) -->
-            <div class="baloa-links-positive-card" x-show="priorityProblems.length === 0">
-                <div class="baloa-links-positive-icon" aria-hidden="true">
-                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'check-circle-2', [ 'size' => 32 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                </div>
-                <div class="baloa-links-positive-text">
-                    <h3><?php echo esc_html__( 'Tus enlaces están en buenas condiciones', 'baloa-structure-auditor-seo' ); ?></h3>
-                    <p><?php echo esc_html__( 'No encontramos enlaces rotos ni problemas críticos de conectividad o canonical en esta página.', 'baloa-structure-auditor-seo' ); ?></p>
-                </div>
-            </div>
+            <button type="button" class="btn btn-sm btn-secondary" @click="goToProblems" style="font-size:12px;">
+                <span><?php echo esc_html__( 'Resolver en Auditoría Central →', 'baloa-structure-auditor-seo' ); ?></span>
+            </button>
         </div>
 
         <!-- C. ENLACES ROTOS Y REDIRECCIONES (PROTAGONISTA CUANDO EXISTAN) -->
@@ -271,89 +223,92 @@ if ( ! defined( 'ABSPATH' ) ) {
             </div>
         </div>
 
-        <!-- E. EXPLORACIÓN DE ENLACES (INTERNOS & EXTERNOS) -->
-        <div class="baloa-links-columns-grid">
-            
-            <!-- COLUMNA 1: ENLACES INTERNOS -->
-            <div class="baloa-links-box">
-                <div class="baloa-links-box-head">
-                    <div class="baloa-links-box-title-wrap">
-                        <span aria-hidden="true" style="color: var(--accent-blue);">
-                            <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'link', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        </span>
-                        <h3 class="baloa-links-box-title"><?php echo esc_html__( 'Enlaces internos', 'baloa-structure-auditor-seo' ); ?></h3>
-                    </div>
-                    <span class="baloa-links-count-chip" x-text="internalCount + ' <?php echo esc_js( __( 'enlaces', 'baloa-structure-auditor-seo' ) ); ?>'">0 enlaces</span>
-                </div>
-
-                <div class="baloa-links-list" x-show="internalSamples.length > 0">
-                    <template x-for="(link, idx) in (showAllInternal ? internalSamples : internalSamples.slice(0, 5))" :key="'int-' + idx">
-                        <div class="baloa-link-row" @click="openLinkDetail(link)">
-                            <div class="baloa-link-row-left">
-                                <span class="baloa-link-text" :class="{ 'is-empty': !link.text }" x-text="link.text || '<?php echo esc_js( __( 'Sin texto ancla', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                                <span class="baloa-link-url" x-text="link.href"></span>
-                            </div>
-                            <div class="baloa-link-row-right">
-                                <span class="baloa-link-pill" x-show="link.type" x-text="link.type === 'internal' ? '<?php echo esc_js( __( 'Interno', 'baloa-structure-auditor-seo' ) ); ?>' : link.type"></span>
-                                <span aria-hidden="true" style="color: var(--text-muted);">
-                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'chevron-right', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                </span>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="baloa-links-empty-note" x-show="internalSamples.length === 0" style="padding: 12px; color: var(--text-muted); font-size: 12px;">
-                    <?php echo esc_html__( 'No se detectaron enlaces internos en el HTML auditado.', 'baloa-structure-auditor-seo' ); ?>
-                </div>
-
-                <div class="baloa-links-box-footer" x-show="internalSamples.length > 5">
-                    <button type="button" class="btn btn-secondary btn-sm" @click="toggleAllInternal">
-                        <span x-text="showAllInternal ? '<?php echo esc_js( __( 'Mostrar menos', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Ver todos los enlaces internos', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                    </button>
+        <!-- E. DATA-TABLE DE ENLACES: EXPLORACIÓN, ANCHORS & CANIBALIZACIÓN -->
+        <div class="baloa-links-section baloa-links-datatable-section">
+            <div class="baloa-links-section-header" style="margin-bottom: 16px;">
+                <div>
+                    <h2 class="baloa-links-section-title"><?php echo esc_html__( 'Inventario y Auditoría de Enlaces', 'baloa-structure-auditor-seo' ); ?></h2>
+                    <p class="baloa-links-section-desc"><?php echo esc_html__( 'Inspección exhaustiva de textos ancla, enlaces internos, salientes y códigos de estado.', 'baloa-structure-auditor-seo' ); ?></p>
                 </div>
             </div>
 
-            <!-- COLUMNA 2: ENLACES EXTERNOS -->
-            <div class="baloa-links-box">
-                <div class="baloa-links-box-head">
-                    <div class="baloa-links-box-title-wrap">
-                        <span aria-hidden="true" style="color: var(--accent-bright);">
-                            <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'globe', [ 'size' => 16 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        </span>
-                        <h3 class="baloa-links-box-title"><?php echo esc_html__( 'Enlaces externos', 'baloa-structure-auditor-seo' ); ?></h3>
+            <div class="baloa-links-table-card" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+                <!-- Controles: Tabs y Buscador en vivo -->
+                <div class="baloa-links-table-toolbar" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-subtle, #f8fafc);">
+                    <!-- Filter Tabs -->
+                    <div class="baloa-links-filter-tabs" style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-sm" :class="linksActiveTab === 'all' ? 'btn-primary' : 'btn-secondary'" @click="linksActiveTab = 'all'" style="font-size: 12px;">
+                            <?php echo esc_html__( 'Todos', 'baloa-structure-auditor-seo' ); ?> (<span x-text="inventoryLinks.length"></span>)
+                        </button>
+                        <button type="button" class="btn btn-sm" :class="linksActiveTab === 'internal' ? 'btn-primary' : 'btn-secondary'" @click="linksActiveTab = 'internal'" style="font-size: 12px;">
+                            <?php echo esc_html__( 'Internos', 'baloa-structure-auditor-seo' ); ?> (<span x-text="internalCount"></span>)
+                        </button>
+                        <button type="button" class="btn btn-sm" :class="linksActiveTab === 'external' ? 'btn-primary' : 'btn-secondary'" @click="linksActiveTab = 'external'" style="font-size: 12px;">
+                            <?php echo esc_html__( 'Salientes', 'baloa-structure-auditor-seo' ); ?> (<span x-text="externalCount"></span>)
+                        </button>
+                        <button type="button" class="btn btn-sm" :class="linksActiveTab === 'empty_anchor' ? 'btn-primary' : 'btn-secondary'" @click="linksActiveTab = 'empty_anchor'" style="font-size: 12px;">
+                            ⚠ <?php echo esc_html__( 'Sin Anchor', 'baloa-structure-auditor-seo' ); ?> (<span x-text="notextCount"></span>)
+                        </button>
+                        <button type="button" class="btn btn-sm" :class="linksActiveTab === 'problematic' ? 'btn-primary' : 'btn-secondary'" @click="linksActiveTab = 'problematic'" style="font-size: 12px;" x-show="brokenCount > 0 || (details.broken_links && details.broken_links.results && details.broken_links.results.length > 0)">
+                            ❌ <?php echo esc_html__( 'Rotos / Error', 'baloa-structure-auditor-seo' ); ?> (<span x-text="brokenCount"></span>)
+                        </button>
                     </div>
-                    <span class="baloa-links-count-chip" x-text="externalCount + ' <?php echo esc_js( __( 'enlaces', 'baloa-structure-auditor-seo' ) ); ?>'">0 enlaces</span>
+
+                    <!-- Search Input -->
+                    <div class="baloa-links-search-box" style="position: relative; min-width: 240px; flex: 1; max-width: 340px;">
+                        <input type="text" x-model="linksSearchTerm" placeholder="<?php echo esc_attr__( 'Buscar enlace o anchor...', 'baloa-structure-auditor-seo' ); ?>" class="baloa-input" style="width: 100%; padding: 6px 12px; font-size: 12.5px; border-radius: 4px;" />
+                    </div>
                 </div>
 
-                <div class="baloa-links-list" x-show="externalSamples.length > 0">
-                    <template x-for="(link, idx) in (showAllExternal ? externalSamples : externalSamples.slice(0, 5))" :key="'ext-' + idx">
-                        <div class="baloa-link-row" @click="openLinkDetail(link)">
-                            <div class="baloa-link-row-left">
-                                <span class="baloa-link-text" :class="{ 'is-empty': !link.text }" x-text="link.text || '<?php echo esc_js( __( 'Sin texto ancla', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                                <span class="baloa-link-url" x-text="extractDomain(link.href)"></span>
-                            </div>
-                            <div class="baloa-link-row-right">
-                                <span class="baloa-link-pill"><?php echo esc_html__( 'Saliente', 'baloa-structure-auditor-seo' ); ?></span>
-                                <span aria-hidden="true" style="color: var(--text-muted);">
-                                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'chevron-right', [ 'size' => 14 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                </span>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="baloa-links-empty-note" x-show="externalSamples.length === 0" style="padding: 12px; color: var(--text-muted); font-size: 12px;">
-                    <?php echo esc_html__( 'No se detectaron enlaces salientes a otros dominios.', 'baloa-structure-auditor-seo' ); ?>
-                </div>
-
-                <div class="baloa-links-box-footer" x-show="externalSamples.length > 5">
-                    <button type="button" class="btn btn-secondary btn-sm" @click="toggleAllExternal">
-                        <span x-text="showAllExternal ? '<?php echo esc_js( __( 'Mostrar menos', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Ver todos los enlaces externos', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                    </button>
+                <!-- Tabla de Datos (DLG-EXEC: Alta densidad, Sticky Header, Scroll Contenido) -->
+                <div class="baloa-links-table-container" style="max-height: 400px; overflow-y: auto; overflow-x: auto;">
+                    <table class="baloa-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
+                        <thead style="position: sticky; top: 0; background: var(--bg-card); z-index: 2; border-bottom: 2px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+                            <tr>
+                                <th style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary); width: 28%;"><?php echo esc_html__( 'Texto Ancla (Anchor)', 'baloa-structure-auditor-seo' ); ?></th>
+                                <th style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary); width: 44%;"><?php echo esc_html__( 'URL de Destino', 'baloa-structure-auditor-seo' ); ?></th>
+                                <th style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary); width: 12%;"><?php echo esc_html__( 'Tipo', 'baloa-structure-auditor-seo' ); ?></th>
+                                <th style="padding: 10px 14px; font-weight: 700; color: var(--text-secondary); width: 16%; text-align: right;"><?php echo esc_html__( 'Acción', 'baloa-structure-auditor-seo' ); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(link, idx) in filteredInventoryLinks" :key="'inv-' + idx">
+                                <tr style="border-bottom: 1px solid var(--border); transition: background 0.1s ease;" class="baloa-link-tr-hover">
+                                    <td style="padding: 9px 14px; vertical-align: middle;">
+                                        <div style="display: flex; align-items: center; gap: 6px;">
+                                            <span x-show="link.isEmptyAnchor" class="baloa-badge-warn-pill" style="background: rgba(239,68,68,0.1); color: var(--red); font-size: 11px; padding: 2px 6px; border-radius: 3px; font-weight: 600;">
+                                                ⚠ <?php echo esc_html__( 'Sin anchor', 'baloa-structure-auditor-seo' ); ?>
+                                            </span>
+                                            <span x-show="!link.isEmptyAnchor" style="font-weight: 600; color: var(--text-primary);" x-text="link.text"></span>
+                                        </div>
+                                    </td>
+                                    <td style="padding: 9px 14px; vertical-align: middle;">
+                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                            <span style="color: var(--accent-bright); font-family: monospace; font-size: 12px; word-break: break-all;" x-text="link.href"></span>
+                                            <a :href="link.href" target="_blank" rel="noopener" style="color: var(--text-muted); opacity: 0.7;" title="<?php echo esc_attr__( 'Abrir enlace en pestaña nueva', 'baloa-structure-auditor-seo' ); ?>">
+                                                ↗
+                                            </a>
+                                        </div>
+                                    </td>
+                                    <td style="padding: 9px 14px; vertical-align: middle;">
+                                        <span class="baloa-link-pill" :class="link.type === 'internal' ? 'status-pass' : 'status-info'" x-text="link.type === 'internal' ? '<?php echo esc_js( __( 'Interno', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Saliente', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
+                                    </td>
+                                    <td style="padding: 9px 14px; vertical-align: middle; text-align: right;">
+                                        <button type="button" class="btn btn-sm btn-secondary" @click="openLinkDetail(link)" style="font-size: 11px; padding: 3px 8px;">
+                                            <span><?php echo esc_html__( 'Detalles', 'baloa-structure-auditor-seo' ); ?></span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr x-show="filteredInventoryLinks.length === 0">
+                                <td colspan="4" style="text-align: center; padding: 28px; color: var(--text-muted); font-size: 13px;">
+                                    <?php echo esc_html__( 'No se encontraron enlaces con los criterios seleccionados.', 'baloa-structure-auditor-seo' ); ?>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
-
         </div>
 
         <!-- F. SECCIÓN CANONICAL -->

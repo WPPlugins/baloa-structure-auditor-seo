@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-images" id="baloa-module-images-root" x-data="baloaImagesModule()">
+<div class="baloa-module-images" id="baloa-module-images-root" x-data="typeof baloaImagesModule === 'function' ? baloaImagesModule() : { criticalCount: 0, warningCount: 0, auditedCount: 0, totalImages: 0 }">
 
 
     <!-- ═══════════════════════════════════════════════════

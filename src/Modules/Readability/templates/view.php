@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="baloa-module-readability" id="baloa-module-readability-root" x-data="baloaReadabilityModule()">
+<div class="baloa-module-readability" id="baloa-module-readability-root" x-data="typeof baloaReadabilityModule === 'function' ? baloaReadabilityModule() : { criticalCount: 0, warningCount: 0, correctPercentText: '100%', contentInfo: {} }">
 
 
     <!-- Barra de Contexto: Contenido Analizado -->
@@ -198,63 +198,18 @@ if ( ! defined( 'ABSPATH' ) ) {
             </div>
         </section>
 
-        <!-- B. REQUIERE ATENCIÓN (PROBLEMAS PRIORITARIOS) -->
-        <div class="readability-section">
-            <div class="readability-section-header">
-                <div>
-                    <h2 class="readability-section-title"><?php echo esc_html__( 'Requiere atención', 'baloa-structure-auditor-seo' ); ?></h2>
-                    <p class="readability-section-desc"><?php echo esc_html__( 'Factores lingüísticos y estructurales que están dificultando la comprensión del contenido.', 'baloa-structure-auditor-seo' ); ?></p>
-                </div>
+        <!-- B. ENLACE CONTEXTUAL AL AUDITOR CENTRAL DE PROBLEMAS -->
+        <div class="readability-problems-strip" x-show="priorityProblems.length > 0" style="display:flex; justify-content:space-between; align-items:center; background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: var(--radius-sm); padding: 10px 16px; margin-top: 16px; margin-bottom: 20px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--red); font-weight:700;">⚠</span>
+                <span style="font-size:13px; color:var(--text-secondary);">
+                    <?php echo esc_html__( 'Se detectaron factores que dificultan la comprensión del contenido.', 'baloa-structure-auditor-seo' ); ?>
+                    <strong style="color:var(--text-primary);" x-text="totalProblemsCount + ' <?php echo esc_js( __( 'problemas detectados', 'baloa-structure-auditor-seo' ) ); ?>'"></strong>
+                </span>
             </div>
-
-            <!-- Lista de Problemas -->
-            <div class="readability-issues-list" x-show="priorityProblems.length > 0">
-                <template x-for="p in priorityProblems" :key="p.id">
-                    <div class="readability-issue-card" :class="'sev-' + p.severity">
-                        <div class="readability-issue-icon" :class="'sev-' + p.severity" aria-hidden="true">
-                            <span x-html="p.severity === 'critical' || p.severity === 'error' ? iconAlertCircle : iconAlertTriangle"></span>
-                        </div>
-                        <div class="readability-issue-content">
-                            <div class="readability-issue-top">
-                                <h3 class="readability-issue-title" x-text="p.title || p.message || p.id"></h3>
-                                <span class="readability-issue-badge" :class="'sev-' + p.severity" x-text="p.severityLabel"></span>
-                                <span class="readability-issue-area-tag" x-text="p.areaName" x-show="p.areaName"></span>
-                            </div>
-                            <p class="readability-issue-desc" x-text="p.recommendation || p.message || ''"></p>
-                            <div class="readability-issue-meta" x-show="p.affectedText">
-                                <span class="readability-affected-badge" x-text="p.affectedText"></span>
-                            </div>
-                        </div>
-                        <div class="readability-issue-actions">
-                            <button type="button" class="btn btn-sm readability-btn-action" 
-                                    :class="p.hasAutofix ? 'btn-primary readability-btn-autofix' : 'btn-secondary'" 
-                                    @click="solveProblem(p)">
-                                <span x-show="p.hasAutofix" aria-hidden="true">✨</span>
-                                <span x-text="p.hasAutofix ? '<?php echo esc_js( __( 'Solucionar ahora', 'baloa-structure-auditor-seo' ) ); ?>' : '<?php echo esc_js( __( 'Revisar →', 'baloa-structure-auditor-seo' ) ); ?>'"></span>
-                            </button>
-                        </div>
-                    </div>
-                </template>
-
-                <div class="readability-issues-footer" x-show="totalProblemsCount > priorityProblems.length">
-                    <button type="button" class="btn btn-secondary readability-btn-see-all" @click="goToProblems">
-                        <span><?php echo esc_html__( 'Ver todos los problemas en el auditor general', 'baloa-structure-auditor-seo' ); ?></span>
-                        <span class="readability-count-pill" x-text="totalProblemsCount"></span>
-                        <span aria-hidden="true">→</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Estado Positivo (Cuando no hay problemas) -->
-            <div class="readability-positive-card" x-show="priorityProblems.length === 0">
-                <div class="readability-positive-icon" aria-hidden="true">
-                    <?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'check-circle-2', [ 'size' => 32 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                </div>
-                <div class="readability-positive-text">
-                    <h3 class="readability-positive-title"><?php echo esc_html__( 'Tu contenido tiene una legibilidad excelente', 'baloa-structure-auditor-seo' ); ?></h3>
-                    <p class="readability-positive-desc"><?php echo esc_html__( 'No encontramos oraciones excesivamente complejas, exceso de voz pasiva ni muros de texto densos.', 'baloa-structure-auditor-seo' ); ?></p>
-                </div>
-            </div>
+            <button type="button" class="btn btn-sm btn-secondary" @click="goToProblems" style="font-size:12px;">
+                <span><?php echo esc_html__( 'Resolver en Auditoría Central →', 'baloa-structure-auditor-seo' ); ?></span>
+            </button>
         </div>
 
         <!-- C. ÁREAS DE ANÁLISIS (GRID CENTRAL) -->

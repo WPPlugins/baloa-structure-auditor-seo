@@ -29,7 +29,11 @@ if (!defined('ABSPATH')) {
                 data-url="<?php echo esc_attr( $permalink ); ?>"
                 <?php disabled( ! $permalink ); ?>
             >
-                <?php echo $permalink ? esc_html__( 'Analizar', 'baloa-structure-auditor-seo' ) : esc_html__( 'Guarda primero el post', 'baloa-structure-auditor-seo' ); ?>
+                <?php if ( ! empty( $permalink ) ) : ?>
+                    <?php esc_html_e( 'Analizar', 'baloa-structure-auditor-seo' ); ?>
+                <?php else : ?>
+                    <?php esc_html_e( 'Guarda primero el post', 'baloa-structure-auditor-seo' ); ?>
+                <?php endif; ?>
             </button>
         </div>
 
