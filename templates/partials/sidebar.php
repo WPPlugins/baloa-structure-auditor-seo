@@ -81,6 +81,14 @@ $bsa_group_titles = \BaloaStructureAuditorSEO\Admin\AdminPage::get_group_titles(
                     <?php echo esc_html__( 'Centro de Optimización', 'baloa-structure-auditor-seo' ); ?>
                 </span>
             </a>
+            <?php if ( $bsa_is_premium && \BaloaStructureAuditorSEO\Core\Capabilities::user_can_manage_settings() ) : ?>
+            <a class="nav-item <?php echo ( $current_page === 'search-console' ) ? 'active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=baloa-search-console' ) ); ?>">
+                <span class="nav-left">
+                    <span class="nav-icon"><?php echo \BaloaStructureAuditorSEO\UI\Icon::render( 'chart-bar', [ 'size' => 18 ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <?php echo esc_html__( 'Search Console', 'baloa-structure-auditor-seo' ); ?>
+                </span>
+            </a>
+            <?php endif; ?>
         </div>
     </nav>
 

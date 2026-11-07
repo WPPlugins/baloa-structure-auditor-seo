@@ -84,8 +84,8 @@ class KeywordAnalyzer extends BaseAnalyzer {
 		if ( $h1 === '' ) {
 			$checks[] = array_merge( $check, [
 				'severity'     => 'error',
-				'message'      => __( 'No hay H1 en la pagina, no se puede verificar la palabra clave', 'baloa-structure-auditor-seo' ),
-				'recommendation' => __( 'Anade un unico H1 que contenga tu palabra clave objetivo.', 'baloa-structure-auditor-seo' ),
+				'message'      => __( 'No hay H1 en la página, no se puede verificar la palabra clave', 'baloa-structure-auditor-seo' ),
+				'recommendation' => __( 'Añade un único H1 que contenga tu palabra clave objetivo.', 'baloa-structure-auditor-seo' ),
 			] );
 			return;
 		}
@@ -111,7 +111,7 @@ class KeywordAnalyzer extends BaseAnalyzer {
 			$checks[] = array_merge( $check, [
 				'severity'     => 'warning',
 				'message'      => __( 'No hay meta description, no se puede verificar la palabra clave', 'baloa-structure-auditor-seo' ),
-				'recommendation' => __( 'Anade una meta description que incluya tu palabra clave objetivo.', 'baloa-structure-auditor-seo' ),
+				'recommendation' => __( 'Añade una meta description que incluya tu palabra clave objetivo.', 'baloa-structure-auditor-seo' ),
 			] );
 			return;
 		}
@@ -168,7 +168,7 @@ class KeywordAnalyzer extends BaseAnalyzer {
 			$details['density'] = 0.0;
 			$checks[] = array_merge( $check, [
 				'severity' => 'info',
-				'message'  => __( 'Contenido insuficiente para calcular densidad de palabra clave (minimo 50 palabras)', 'baloa-structure-auditor-seo' ),
+				'message'  => __( 'Contenido insuficiente para calcular la densidad de la palabra clave (mínimo 50 palabras)', 'baloa-structure-auditor-seo' ),
 				'context'  => [ 'total_words' => $total_words ],
 			] );
 			return;
@@ -189,7 +189,7 @@ class KeywordAnalyzer extends BaseAnalyzer {
 				'severity'     => 'warning',
 				/* translators: %.2f%%: densidad de palabra clave calculada. */
 				'message'      => sprintf( __( 'Densidad de palabra clave excesiva: %.2f%% (riesgo de keyword stuffing)', 'baloa-structure-auditor-seo' ), $density ),
-				'recommendation' => __( 'Reduce la repeticion de la palabra clave. Usa sinonimos y variaciones semanticas para evitar penalizacion por keyword stuffing.', 'baloa-structure-auditor-seo' ),
+				'recommendation' => __( 'Reduce la repetición de la palabra clave. Usa sinónimos y variaciones para que el texto no parezca forzado.', 'baloa-structure-auditor-seo' ),
 				'context'      => [ 'density' => $density, 'occurrences' => $occurrences ],
 			] );
 		} else {
@@ -217,7 +217,7 @@ class KeywordAnalyzer extends BaseAnalyzer {
 		$check = [ 'id' => 'kw_in_alt', 'category' => 'keyword' ];
 
 		if ( count( $alts ) === 0 ) {
-			$checks[] = array_merge( $check, [ 'severity' => 'info', 'message' => __( 'No hay imagenes con alt en la pagina', 'baloa-structure-auditor-seo' ) ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'info', 'message' => __( 'No hay imágenes con alt en la página', 'baloa-structure-auditor-seo' ) ] );
 		} elseif ( $found ) {
 			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => __( 'La palabra clave aparece en el alt de al menos una imagen', 'baloa-structure-auditor-seo' ) ] );
 		} else {

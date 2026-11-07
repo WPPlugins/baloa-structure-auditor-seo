@@ -5,7 +5,7 @@ Tags:              seo, schema, structured-data, technical-seo, core-web-vitals
 Requires at least: 6.0
 Tested up to:      7.1
 Requires PHP:      8.0
-Stable tag:        4.0.0
+Stable tag:        5.2.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,7 +41,6 @@ agencies, and advanced WordPress users who need more than basic meta tag checks.
 * **Advanced AEO Analyzer** — Deep scoring and AI-driven question-and-answer rewriting recommendations.
 * **Advanced Core Web Vitals** — Simultaneous, unlimited mobile and desktop audits with metric history and no 24-hour rate limit.
 * **Semantic Schema Graphing** — Dynamic Schema.org JSON-LD generation with entity networks.
-* **Auditing History** — Track and compare technical SEO score evolution over time.
 * **Sitemap Batch Analyzer** — Audit multiple URLs at once from your XML sitemaps in the background.
 * **Scheduled Re-Analysis** — Periodic automatic auditing of your content with email alerts.
 * **Changes & Reversion Control** — Single-click rollback of all applied optimizations.
@@ -63,14 +62,13 @@ Particularly relevant for:
 
 We highly value your data privacy. The Free version operates 100% locally on your WordPress server. All local diagnostic tips from our local rules database are processed locally without sending any data to external servers.
 
-In the PRO version, optional integration with cloud AI services (OpenAI GPT-4o, Anthropic Claude 3.5 Sonnet, and Google Gemini 1.5 Pro) is available. If configured with your own API keys, only the plain-text content of the post or page being analyzed is transmitted to these APIs for analysis. No database credentials, admin details, passwords, or personal user data are ever sent.
+In the PRO version, optional integration with cloud AI services (OpenAI, Anthropic Claude, and Google Gemini) is available. If configured with your own API keys, only the plain-text content of the post or page being analyzed is transmitted to these APIs for analysis. No database credentials, admin details, passwords, or personal user data are ever sent.
 
 To provide its complete auditing capabilities, the plugin may perform outgoing HTTP requests to the following external services:
 1. **Google PageSpeed Insights API**: Used (optionally, only if PageSpeed API key is set or requested) to query Core Web Vitals performance scores.
-2. **Google Web Cache**: Used strictly as a fallback mechanism to fetch the public HTML structure of the target URL when direct local requests are blocked by firewalls or security plugins. No personal data or credentials are sent.
-3. **OpenAI API**: Used optionally if OpenAI API key is configured by the admin to fetch premium GPT-4o recommendations. (Privacy Policy: https://openai.com/policies/privacy-policy)
-4. **Anthropic Claude API**: Used optionally if Claude API key is configured by the admin to fetch Claude 3.5 Sonnet recommendations. (Privacy Policy: https://www.anthropic.com/legal/privacy)
-5. **Google Gemini API**: Used optionally if Gemini API key is configured by the admin to fetch Gemini 1.5 Pro recommendations. (Privacy Policy: https://policies.google.com/privacy)
+2. **OpenAI API**: Used optionally if OpenAI API key is configured by the admin to fetch premium AI recommendations. (Privacy Policy: https://openai.com/policies/privacy-policy)
+3. **Anthropic Claude API**: Used optionally if Claude API key is configured by the admin to fetch premium AI recommendations. (Privacy Policy: https://www.anthropic.com/legal/privacy)
+4. **Google Gemini API**: Used optionally if Gemini API key is configured by the admin to fetch premium AI recommendations. (Privacy Policy: https://policies.google.com/privacy)
 
 All operations are transparent, public, and do not require third-party registration or accounts.
 
@@ -84,8 +82,9 @@ All operations are transparent, public, and do not require third-party registrat
 == Frequently Asked Questions ==
 
 = Do I need an API key? =
-No. All features work without an API key. A Google PageSpeed API key is optional
-and only required for Core Web Vitals analysis.
+No. All structural audits work without an API key. Core Web Vitals use the public
+Google PageSpeed API, which works without a key but has a low shared quota; adding
+your own free PageSpeed API key in Settings avoids rate-limit errors.
 
 = Does it work with any theme? =
 Yes. Baloa Structure Auditor for SEO analyzes the rendered HTML of any URL, regardless
@@ -110,6 +109,96 @@ Yes, but only for specific, transparent operations:
 4. Target URL Fetching: The plugin fetches the HTML of target URLs (using standard WordPress HTTP APIs) to audit and evaluate their structures locally.
 
 == Changelog ==
+
+= 5.2.0 =
+* llms.txt y llms-full.txt los gestiona el plugin: se generan en cada visita con tus páginas publicadas y se mantienen al día solos. Sus Auto-Fix ya no piden texto y descongelan una copia guardada antes.
+* Nuevo: se comprueba que el sitio tenga sitemap XML y que robots.txt indique dónde está. Auto-Fix para volver a activar el sitemap de WordPress y para añadir la línea «Sitemap:» a robots.txt.
+* llms.txt enlaza el sitemap real del sitio.
+* Quitado el aviso «Generador llms.txt dinámico», que no medía nada.
+
+= 5.1.5 =
+* Un problema con Auto-Fix aplicado vuelve a darse por solucionado: desaparece de la lista y no reaparece al volver a analizar.
+* Al aplicar un Auto-Fix, la nota, los módulos y el informe se actualizan al momento, sin volver a analizar; ninguna nota baja al aplicarlo.
+* Corregido: siete puntos cuyo Auto-Fix reutiliza el de otro volvían a salir al analizar de nuevo.
+* Imágenes: con la carga diferida ya aplicada, la pestaña deja de marcar «Sin lazy» y el resumen nombra solo lo que falta.
+
+= 5.1.4 =
+* Auditoría más fiable: un Auto-Fix aplicado ya no da un punto por resuelto si la página publicada sigue igual; el aviso se mantiene y explica por qué (caché o tema).
+* Menos falsos positivos (probado con 29 webs reales con Yoast, Rank Math, All in One SEO y sin plugin SEO): autoría reconocida en temas habituales y solo exigida en artículos; en la portada, FAQ, definiciones y fecha son una oportunidad; preguntas de llamada a la acción no cuentan como FAQ; WhatsApp cuenta como teléfono visible; Twitter usa las etiquetas og: de respaldo; los rastreadores bloqueados desde Baloa son una decisión, no un fallo.
+* Imágenes: alt vacío es informativo (imagen decorativa); no se cuentan copias en noscript, imágenes con carga diferida por JavaScript ni SVG; recursos bloqueantes e imágenes sin tamaño son advertencias y el crítico lo pone la medición real de Google.
+* Schema: avisos agrupados con el dato concreto que falta; detecta fichas de negocio duplicadas y dice cómo quitar la de Baloa; con Rank Math o Yoast sin configurar, Baloa imprime su Schema para no perderlo.
+* Search Console: los 404 de bots (wp-login, *.php…) ya no aparecen como direcciones rotas aunque no haya datos de Google.
+* Corregido: el análisis de Schema fallaba con algunos grafos; la caché de PageSpeed no se guardaba en servidores con límite de tamaño; geo.position se guarda e imprime en formato latitud;longitud.
+
+= 5.1.3 =
+* Informe: cada tarea tiene su propio título y todas las revisiones se nombran en español; las cifras del resumen, la lista y el checklist coinciden; si la nota cambia porque hay revisiones nuevas, el informe lo explica.
+* Informe: etiqueta «Trabajo de redacción» en las tareas de texto, tarjeta del tema principal en gris cuando no hay palabra clave, tabla de prioridades alineada en el PDF, sin JSON-LD sugerido que duplique lo que ya publica tu web y ejemplos con los datos reales de la página.
+* Auditoría: en la portada, FAQ y las revisiones de preguntas y respuestas son una oportunidad y no restan nota; un solo aviso de citas, sin contar redes sociales ni enlaces de WhatsApp o Maps.
+* Auditoría: el NAP avisa si el nombre del negocio no es idéntico en todas las fuentes; geo.position propone el formato correcto; las redirecciones de acortadores, WhatsApp y Maps ya no cuentan como problema; WebP no cuenta iconos pequeños.
+* Panel: los módulos que terminan en diferido se actualizan sin recargar y los contadores salen siempre iguales; aviso previo si falta la clave de PageSpeed y la cuota agotada se explica en español.
+* Corregido: el módulo de llms.txt fallaba con sitios que envían varias cabeceras Link.
+
+= 5.1.2 =
+* Auditoría: corregidos falsos positivos. Los enlaces con aria-label o con imagen con alt ya cuentan como enlaces con texto; los enlaces que rechazan comprobaciones automáticas (LinkedIn, Instagram) se marcan como «no verificables» en vez de rotos; los mensajes dicen qué enlace y qué código.
+* Auditoría: la consistencia NAP compara todas las fichas del negocio (JSON-LD y microdata), con teléfonos y nombres normalizados, y avisa cuando hay versiones distintas.
+* Auditoría: legibilidad con la fórmula Fernández-Huerta, sílabas en español y frases cortadas por bloque; Gunning Fog solo en inglés; el nicho se deduce del Schema y del texto, sin leer código.
+* Auditoría: E-E-A-T reconoce «Acerca de», todos los tipos de Organization y credenciales regulatorias; umbrales de DOM de Lighthouse; un único CSS ya no se marca como bloqueante; alt demasiado largo separado de relleno de palabras clave.
+* Nuevas revisiones: entidades Schema duplicadas, enlaces tel: mal formados, geo.region inválido o de otro país y selectores de Speakable que no existen.
+* Schema (Pro): con Rank Math o Yoast, el Speakable y el LocalBusiness se añaden a su grafo en lugar de imprimirse sueltos; sin plugin SEO, el WebPage lleva @id y url. El código geo.region se valida al guardarlo.
+
+= 5.1.1 =
+* Search Console (Pro): el panel sigue el diseño aprobado: señales con icono, cifras en tarjetas, gráfica con selector de 28 o 90 días junto al análisis con IA, y cajas de errores con color.
+* Search Console (Pro): los 404 se muestran en filas con el motivo y el destino de la redirección al lado; el registro completo de 404 se abre con «Ver lista».
+* Corregido: la barra de pestañas de Search Console ya no se desplaza al cambiar de pestaña.
+
+= 5.1.0 =
+* Search Console (Pro): nueva pestaña Resumen con señales de un vistazo, cifras explicadas, gráfica de 90 días con tus publicaciones y redirecciones, lo que mejor funciona y hacia dónde se mueve el tráfico.
+* Search Console (Pro): los 404 se separan en los que cuestan visitas y el ruido de bots; nueva sección para URLs con 403 o errores del servidor.
+* Search Console (Pro): informe de IA con un marco de acción fijo, nivel de confianza en cada conclusión y botones solo para acciones que se pueden ejecutar.
+
+= 5.0.1 =
+* Corregido: el informe de auditoría y su PDF no se generaban con el add-on PRO instalado («No se pudo generar el reporte»).
+
+= 5.0.0 =
+* Módulo Google Search Console (Pro): conexión con una cuenta de servicio propia del usuario. El JSON se guarda cifrado y las peticiones van directas a Google, sin servidores intermedios.
+* Redirecciones 301 y registro de errores 404. Las redirecciones aprobadas siguen activas aunque caduque la licencia.
+* Botón «Pedir indexación», que abre la inspección de la URL en Search Console, y envío opcional a IndexNow.
+* Informes revisados: sin notas inventadas, estado «sin datos» cuando falta información y lenguaje llano.
+* Los problemas de indexación que confirma Google (404, noindex, canónica distinta) cuentan en el score.
+* Corregido el nicho por defecto en el análisis de entidades.
+
+= 4.3.0 =
+* Marco Pedagógico de Resolución 4D: Reingeniería completa de las soluciones del auditor (SolutionBuilder y SolutionService) respondiendo a 4 preguntas esenciales: ¿Por qué se necesita?, ¿Cómo te ayuda?, ¿Cómo te afecta no tenerlo?, y ¿De dónde sacar los datos reales en WordPress?
+* Erradicación de Respuestas y Snippets Genéricos: Eliminación de fragmentos HTML planos huérfanos. Se sustituyeron por guías en 3 niveles (pasos en Gutenberg sin código, hooks PHP para functions.php, y aplicación directa vía AutoFix).
+* Generador de Schema Dinámico: Sustitución de stubs vacíos de JSON-LD por esquemas poblados dinámicamente con la entidad del sitio, jerarquía canónica y datos de autor.
+* Salud Estructural en Tiempo Real en Gutenberg: Nuevo indicador de salud interactivo (0-100) en el panel lateral del editor con micro-etiquetas instantáneas de H1, H2, atributos ALT, jerarquía continua y conteo de palabras.
+* Píldora de AutoFixes Activos en Frontend: Desplegable en el editor de bloques que detalla los parches activos aplicados por el plugin en tiempo de ejecución para la entrada actual.
+* Acceso Rápido al Dashboard de 14 Módulos: Botón directo en la barra lateral del editor para abrir la auditoría integral precargando la URL del post en análisis.
+* Nuevos AutoFixes Deterministas: Corrección automática de dimensiones de imagen (width y height) para prevenir CLS, inyección de Schema BreadcrumbList jerárquico y dimensiones en Open Graph.
+* Modernización del Módulo GEO: Separación inteligente de intención local vs global (sin penalizaciones injustas para SaaS o blogs) y nuevas auditorías generativas en PRO (densidad de datos factuales, citas de autoridad en blockquote, tablas estructuradas y frescura semántica).
+* Optimización de Core Web Vitals (LCP): Exclusión de la imagen Hero/LCP del lazy loading y asignación automática de fetchpriority="high".
+* Actualización de Modelos de IA: Sustitución de modelos retirados (Claude 3.5 Sonnet y Gemini 1.5 Pro) por versiones vigentes (Gemini usa gemini-3.5-flash, disponible en el plan gratuito), con el ID de cada modelo centralizado en su proveedor y sobrescribible mediante filtros (`baloa_structure_auditor_seo_claude_model`, `_gemini_model`, `_openai_model`). La clave de Gemini viaja en cabecera y no en la URL.
+* Endurecimiento SSRF en el Verificador LLMs: Las descargas de llms.txt, robots.txt y la negociación Markdown usan `wp_safe_remote_get`, que valida también cada redirección.
+* Blindaje de Seguridad en Negociación Markdown y Telemetría: Protección de contenidos no publicados o con contraseña, validación de host seguro en telemetría y mitigación SSRF en peticiones remotas.
+
+= 4.2.1 =
+* Blindaje del Mecanismo de Actualizaciones PRO: Incorporación de filtro dinámico en `site_transient_update_plugins` para interceptar y descartar notificaciones anómalas de versión (0.0.0 o inferiores/iguales a la instalada).
+* Detección Dinámica de Slug del Add-on PRO: Introducción de la constante `BALOA_PRO_PLUGIN_BASENAME` para desacoplar el comprobador de actualizaciones del nombre de carpeta de instalación.
+* Depuración y Limpieza Reactiva de Caché: Invalidación y reseteo inmediato de transitorios de actualización en base de datos al realizar comprobaciones y pruebas de conectividad de licencias.
+
+= 4.2.0 =
+* Rediseño Integral del Informe Ejecutivo (Auditoría de Salud y Gestión de Riesgos Digitales): Transformación completa del reporte directivo hacia un enfoque de ingeniería y salud del activo digital, eliminando todo lenguaje publicitario, sesgos comerciales y alarmismos apocalípticos.
+* Panel Modular con Donut y 9 Pilares: Incorporación de gráfico circular Donut con el porcentaje de Salud Global y matriz visual de barras de progreso con las notas de los 9 pilares de auditoría (HTML, Core Web Vitals, Schema.org, Metatags, EEAT, Motores IA/GEO, AEO, Legibilidad, Enlaces e Imágenes).
+* Criterio Pedagógico de Evaluación de Riesgos: Nueva nota directiva que contextualiza serenamente que las alertas y factores de alta atención señalan cuellos de botella para maximizar probabilidades de éxito, no penalizaciones inmediatas.
+* Plan de Acción Priorizado: Desglose estructurado por impacto y recomendación de ataque en tres fases (Fase 1: Prioridad Inmediata, Fase 2: Optimización Estratégica, Fase 3: Mantenimiento Estructural).
+* Refactorización de Prompts y Heurísticas: Actualización del prompt de IA y del generador heurístico local para producir dictámenes objetivos orientados a la toma de decisiones directivas.
+
+= 4.1.0 =
+* Botón de Acceso Rápido Baloa SEO: Integración de imagotipo oficial del búho y distintivo visual en la barra superior de Gutenberg ([ 🦉 BALOA SEO ]) bajo estándares DLG-EXEC, garantizando visibilidad inmediata y contraste accesible.
+* Suite AEO & Snippets Modular: Reemplazo del bloque único de FAQ por un catálogo versátil de patrones de respuesta para IA (Puntos Clave para AI Overviews, Respuesta Directa/Definición para Featured Snippets, Tabla Comparativa de Atributos y FAQ opcional).
+* Búsqueda Manual de Bibliografía y Fuentes E-E-A-T: Nuevo flujo de trabajo bajo demanda para examinar afirmaciones y descubrir referencias primarias oficiales (organismos reguladores, estándares ISO, W3C, leyes, etc.) con inserción formateada al pie del artículo en un clic.
+* Centralización de Palabra Clave: Migración del campo "Palabra Clave Objetivo" directamente al asistente lateral de Gutenberg con sincronización automática de metadatos.
+* Modernización del Editor de Entradas: Desactivación limpia del antiguo metabox inferior y su textarea manual de JSON-LD al editar con Gutenberg, delegando la generación semántica al motor automático del plugin.
 
 = 4.0.0 =
 * Baloa Editor Assistant (Suite Integral en Panel Lateral de Gutenberg): Evolución completa del panel lateral hacia una suite de 4 pestañas interactivas (Estructura, Imágenes, AEO, Citas) gobernada por la directriz DLG-EXEC y contrastes WCAG AA.
@@ -341,6 +430,12 @@ Yes, but only for specific, transparent operations:
 
 == Upgrade Notice ==
 
+= 4.2.0 =
+Rediseño integral del Informe Ejecutivo en PDF: auditoría técnica de salud del activo digital con panel donut de salud global, desglose porcentual de los 9 pilares, criterio pedagógico de riesgos y plan de acción priorizado por impacto.
+
+= 4.1.0 =
+Mejoras integrales en la edición de artículos: nuevo acceso rápido con botón e icono oficial BALOA SEO en Gutenberg, catálogo modular AEO para AI Overviews y Featured Snippets, búsqueda manual de bibliografía E-E-A-T con 1 clic y centralización de la palabra clave en el panel lateral.
+
 = 2.3.0 =
 Security hardening, strict types enforcement, i18n escaping fixes, and new agent tooling for automated release pipelines.
 
@@ -407,26 +502,21 @@ This plugin relies on the following third-party services to perform advanced aud
    - Terms of Use: https://developers.google.com/speed/docs/insights/v5/get-started
    - Privacy Policy: https://policies.google.com/privacy
 
-2. Google Web Cache (https://webcache.googleusercontent.com/search)
-   - What is sent: The target URL (safely rawurlencoded) is sent to query Google's public cache if direct HTML fetching fails or gets blocked by WAFs.
-   - Purpose: Fallback mechanism to parse HTML structure when local server fetches are blocked.
-   - Privacy Policy: https://policies.google.com/privacy
-
-3. OpenAI API (https://api.openai.com/v1/chat/completions)
+2. OpenAI API (https://api.openai.com/v1/chat/completions)
    - What is sent: The analyzed URL and local technical diagnostic scores (no private database credentials, admin details, passwords, or personal user data are ever sent).
-   - Purpose: Used optionally to fetch premium GPT-4o recommendations if configured by the administrator with their own API key.
+   - Purpose: Used optionally to fetch premium AI recommendations if configured by the administrator with their own API key.
    - Terms of Use: https://openai.com/policies/terms-of-use
    - Privacy Policy: https://openai.com/policies/privacy-policy
 
-4. Anthropic Claude API (https://api.anthropic.com/v1/messages)
+3. Anthropic Claude API (https://api.anthropic.com/v1/messages)
    - What is sent: The analyzed URL and local technical diagnostic scores (no private database credentials, admin details, passwords, or personal user data are ever sent).
-   - Purpose: Used optionally to fetch premium Claude 3.5 Sonnet recommendations if configured by the administrator with their own API key.
+   - Purpose: Used optionally to fetch premium AI recommendations if configured by the administrator with their own API key.
    - Terms of Use: https://www.anthropic.com/legal/terms
    - Privacy Policy: https://www.anthropic.com/legal/privacy
 
-5. Google Gemini API (https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent)
+4. Google Gemini API (https://generativelanguage.googleapis.com/v1beta/models/)
    - What is sent: The analyzed URL and local technical diagnostic scores (no private database credentials, admin details, passwords, or personal user data are ever sent).
-   - Purpose: Used optionally to fetch premium Gemini 1.5 Pro recommendations if configured by the administrator with their own API key.
+   - Purpose: Used optionally to fetch premium AI recommendations if configured by the administrator with their own API key.
    - Terms of Use: https://developers.google.com/terms
    - Privacy Policy: https://policies.google.com/privacy
 

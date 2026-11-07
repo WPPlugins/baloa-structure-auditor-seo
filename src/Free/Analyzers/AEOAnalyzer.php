@@ -15,6 +15,7 @@ namespace BaloaStructureAuditorSEO\Free\Analyzers;
 use BaloaStructureAuditorSEO\Core\ScoringEngine;
 use BaloaStructureAuditorSEO\Core\BaseAnalyzer;
 use BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult;
+use BaloaStructureAuditorSEO\Services\PageTypeDetector;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -34,6 +35,9 @@ class AEOAnalyzer extends BaseAnalyzer {
 		$checks  = [];
 		$details = [];
 
+		$details['page_type'] = PageTypeDetector::detect( $dom, $url );
+		$relaxed              = PageTypeDetector::is_home( $details['page_type'] );
+
 		self::check_questions( $dom, $checks, $details );
 		self::check_faq( $dom, $checks, $details );
 		self::check_qa_pairs( $dom, $checks, $details );
@@ -42,7 +46,32 @@ class AEOAnalyzer extends BaseAnalyzer {
 		self::check_snippet_length_paragraphs( $dom, $checks, $details );
 		self::check_instructional_patterns( $dom, $checks, $details );
 
+		if ( $relaxed ) {
+			$checks = self::relax_for_home( $checks, [ 'aeo_question_headings', 'aeo_qa_pairs', 'aeo_answer_lists', 'aeo_how_patterns', 'aeo_faq_schema', 'aeo_definitions', 'aeo_snippet_length' ] );
+		}
+
 		return ScoringEngine::build_result( $checks, $details );
+	}
+
+	/**
+	 * En una portada los patrones de contenido informativo son una oportunidad, no un fallo:
+	 * los avisos indicados pasan a info (no restan nota).
+	 *
+	 * @param array[]  $checks
+	 * @param string[] $ids
+	 * @return array[]
+	 */
+	protected static function relax_for_home( array $checks, array $ids ): array {
+		foreach ( $checks as &$check ) {
+			if ( 'warning' !== ( $check['severity'] ?? '' ) || ! in_array( $check['id'] ?? '', $ids, true ) ) {
+				continue;
+			}
+			$check['severity']       = 'info';
+			$check['recommendation'] = 'Oportunidad: aplícalo en tus páginas de servicio o del blog. ' . ( $check['recommendation'] ?? '' );
+			$check['context']        = array_merge( is_array( $check['context'] ?? null ) ? $check['context'] : [], [ 'page_type' => PageTypeDetector::HOME ] );
+		}
+		unset( $check );
+		return $checks;
 	}
 
 	private static function check_questions( \DOMDocument $dom, array &$checks, array &$details ): void {
@@ -56,7 +85,7 @@ class AEOAnalyzer extends BaseAnalyzer {
 		} elseif ( $count === 1 ) {
 			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Solo 1 heading en formato pregunta', 'recommendation' => 'Agrega mas headings con formato pregunta (H2/H3 terminados en ?). Cada pregunta es una oportunidad de aparecer en un featured snippet o en respuestas de IA.', 'context' => [ 'count' => $count ] ] );
 		} else {
-			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin headings en formato pregunta', 'recommendation' => 'Usa H2/H3 con preguntas reales que tu audiencia busca. Ejemplo: "Como instalar WordPress?" o "Que es el SEO tecnico?". Es la tecnica mas directa para aparecer en featured snippets.' ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin headings en formato pregunta', 'recommendation' => 'Usa H2/H3 con preguntas reales que tu audiencia busca. Ejemplo: "¿Cuánto cuesta…?", "¿Cómo funciona…?" o "¿Qué incluye…?". Es la técnica más directa para aparecer en featured snippets.' ] );
 		}
 	}
 
@@ -65,11 +94,32 @@ class AEOAnalyzer extends BaseAnalyzer {
 		$details['faq_schema'] = $faq;
 		$check = [ 'id' => 'aeo_faq_schema', 'category' => 'aeo' ];
 
+		$limit = ' Google limita hoy los resultados enriquecidos de FAQ a sitios de gobierno y salud; aun así, el marcado ayuda a buscadores e IA a leer cada pregunta con su respuesta.';
+
 		if ( $faq['found'] ) {
 			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => "Schema {$faq['type']} detectado ({$faq['count']} entradas)", 'context' => $faq ] );
-		} else {
-			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin Schema FAQPage ni QAPage', 'recommendation' => 'Agrega JSON-LD con @type FAQPage si tienes una seccion de preguntas frecuentes. Habilita rich results en Google y ayuda a los LLMs a extraer pares pregunta-respuesta directamente.' ] );
+			return;
 		}
+
+		$pairs = self::find_qa_pairs( $dom );
+		$count = count( $pairs );
+		if ( $count >= 2 ) {
+			$questions = array_slice( array_column( $pairs, 'question' ), 0, 3 );
+			$checks[]  = array_merge( $check, [
+				'severity'       => 'warning',
+				'message'        => "La página tiene {$count} preguntas con su respuesta visibles (" . implode( ', ', array_map( static fn( $q ) => '«' . $q . '»', $questions ) ) . ') y no están marcadas con Schema FAQPage ni QAPage',
+				'recommendation' => 'Marca esas preguntas y respuestas con JSON-LD @type FAQPage, con el mismo texto que se ve en la página.' . $limit,
+				'context'        => [ 'count' => $count, 'items' => $questions ],
+			] );
+			return;
+		}
+
+		$checks[] = array_merge( $check, [
+			'severity'       => 'info',
+			'message'        => 'La página no tiene preguntas frecuentes visibles, así que no necesita Schema FAQPage',
+			'recommendation' => 'Si tienes una página de preguntas frecuentes, márcala allí con FAQPage.' . $limit,
+			'context'        => [ 'count' => $count ],
+		] );
 	}
 
 	private static function check_qa_pairs( \DOMDocument $dom, array &$checks, array &$details ): void {
@@ -96,7 +146,7 @@ class AEOAnalyzer extends BaseAnalyzer {
 		if ( $count >= 1 ) {
 			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => "{$count} oracion(es) definitoria(s) detectada(s)", 'context' => [ 'count' => $count, 'samples' => array_slice( $defs, 0, 2 ) ] ] );
 		} else {
-			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin oraciones de definicion directa', 'recommendation' => 'Incluye oraciones que definan claramente el tema: "X es...", "X se define como...", "X consiste en...". Son las frases que Google y los LLMs usan para knowledge panels y definiciones rapidas.' ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin oraciones de definición directa', 'recommendation' => 'Incluye oraciones que definan claramente el tema: "X es...", "X se define como...", "X consiste en...". Son las frases que Google y los LLMs usan para definiciones rápidas.' ] );
 		}
 	}
 
@@ -106,9 +156,9 @@ class AEOAnalyzer extends BaseAnalyzer {
 		$check = [ 'id' => 'aeo_answer_lists', 'category' => 'aeo' ];
 
 		if ( $count >= 1 ) {
-			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => "{$count} lista(s) de respuesta detectada(s) (ul/ol despues de heading)", 'context' => [ 'count' => $count ] ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => ( 1 === $count ? '1 lista de respuesta detectada' : "{$count} listas de respuesta detectadas" ) . ' (ul/ol después de un encabezado)', 'context' => [ 'count' => $count ] ] );
 		} else {
-			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin listas de respuesta (ul/ol despues de heading)', 'recommendation' => 'Agrega listas ordenadas o no ordenadas despues de headings. Las listas son el formato preferido para featured snippets de tipo lista en Google.' ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin listas de respuesta (ul/ol después de un encabezado)', 'recommendation' => 'Agrega listas ordenadas o no ordenadas después de los encabezados. Google usa listas para los fragmentos destacados de tipo lista.' ] );
 		}
 	}
 
@@ -120,7 +170,7 @@ class AEOAnalyzer extends BaseAnalyzer {
 		if ( $count >= 1 ) {
 			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => "{$count} parrafo(s) con longitud ideal para featured snippet (40-60 palabras)", 'context' => [ 'count' => $count ] ] );
 		} else {
-			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Ningun parrafo con longitud ideal para featured snippet (40-60 palabras)', 'recommendation' => 'Escribe parrafos de respuesta de entre 40 y 60 palabras. Este rango es el optimo para que Google los seleccione como featured snippets y para que los LLMs los citen directamente.' ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Ningún párrafo con la longitud recomendada para un fragmento destacado (40-60 palabras)', 'recommendation' => 'Escribe párrafos de respuesta de entre 40 y 60 palabras. Es la longitud habitual de los fragmentos destacados de Google y facilita que los LLMs los citen.' ] );
 		}
 	}
 
@@ -131,7 +181,7 @@ class AEOAnalyzer extends BaseAnalyzer {
 		if ( $count >= 1 ) {
 			$checks[] = array_merge( $check, [ 'severity' => 'pass', 'message' => "{$count} patron(es) instructivo(s) detectado(s) (como, que es, pasos)", 'context' => [ 'count' => $count ] ] );
 		} else {
-			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin patrones instructivos explicitos', 'recommendation' => 'Incluye headings con patrones como "Como hacer X", "Que es X", "Pasos para X". Estos patrones tienen alta probabilidad de capturar trafico de busqueda informacional y apariciones en respuestas de IA.' ] );
+			$checks[] = array_merge( $check, [ 'severity' => 'warning', 'message' => 'Sin patrones instructivos explícitos', 'recommendation' => 'Incluye encabezados con patrones como "Cómo hacer X", "Qué es X", "Pasos para X". Responden a búsquedas informativas frecuentes y a preguntas que se hacen a la IA.' ] );
 		}
 	}
 
@@ -167,7 +217,7 @@ class AEOAnalyzer extends BaseAnalyzer {
 		foreach ( [ 'h2', 'h3', 'h4' ] as $tag ) {
 			foreach ( $dom->getElementsByTagName( $tag ) as $node ) {
 				$text = trim( $node->textContent );
-				if ( ! ( preg_match( '/[?]$/', $text ) || preg_match( '/^[?]/u', $text ) ) ) {
+				if ( ! ( preg_match( '/[?]$/', $text ) || preg_match( '/^[?]/u', $text ) ) || self::is_cta_question( $text ) ) {
 					continue;
 				}
 				$answer = self::get_sibling_paragraph( $node );
@@ -177,6 +227,15 @@ class AEOAnalyzer extends BaseAnalyzer {
 			}
 		}
 		return $pairs;
+	}
+
+	/**
+	 * Preguntas que invitan a actuar («¿Hablamos de tu proyecto?», «¿Qué necesita tu negocio hoy?»):
+	 * son llamadas a la acción, no preguntas frecuentes con su respuesta.
+	 */
+	private static function is_cta_question( string $text ): bool {
+		$q = mb_strtolower( trim( $text, " \t\n\r\0\x0B¿?" ) );
+		return (bool) preg_match( '/^(hablamos|empezamos|comenzamos|conversamos|listos?|listas?|preparad[oa]s?|quieres|necesitas|buscas|tienes un|tienes una|te ayudamos|te interesa|qué necesita tu|qué necesitas|por qué elegirnos|por qué nosotros|y si|cómo podemos ayudarte|en qué podemos ayudarte|ready|want|need|looking for|let\'s|shall we|how can we help|why choose)\b/u', $q );
 	}
 
 	private static function get_sibling_paragraph( \DOMNode $node ): ?string {

@@ -406,7 +406,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     <div class="readability-tech-card">
                         <h4 class="readability-tech-card-title"><?php echo esc_html__( 'Índices y Fórmulas Aplicadas', 'baloa-structure-auditor-seo' ); ?></h4>
                         <div class="readability-tech-row">
-                            <span class="param-label"><?php echo esc_html__( 'Fórmula Flesch-Szigriszt (ES):', 'baloa-structure-auditor-seo' ); ?></span>
+                            <span class="param-label"><?php echo esc_html__( 'Fórmula Fernández-Huerta (ES):', 'baloa-structure-auditor-seo' ); ?></span>
                             <code class="param-code">206.84 - (60.1×ASW) - (1.02×ASL)</code>
                         </div>
                         <div class="readability-tech-row">

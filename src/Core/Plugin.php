@@ -232,6 +232,9 @@ class Plugin {
 
     public static function deactivate(): void {
         wp_clear_scheduled_hook( BALOA_STRUCTURE_AUDITOR_SEO_CRON_HOOK );
+        // Crons del módulo Search Console (Pro). Se vuelven a programar solas al cargar el plugin.
+        wp_clear_scheduled_hook( 'baloa_gsc_daily_cleanup' );
+        wp_clear_scheduled_hook( 'baloa_gsc_indexnow_flush' );
     }
 
     public function get_version(): string {

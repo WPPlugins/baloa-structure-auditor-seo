@@ -79,8 +79,156 @@ class CheckCatalog {
             'content_signals_present' => self::present_content_signals( $severity, $context, $check ),
             'agent_link_headers' => self::present_agent_link_headers( $severity, $context, $check ),
             'markdown_negotiation' => self::present_markdown_negotiation( $severity, $context, $check ),
-            default => self::present_unknown( $id, $severity, $context, $check ),
+            default => self::present_from_bookman( $id, $severity, $check ) ?? self::present_unknown( $id, $severity, $context, $check ),
         };
+    }
+
+    /**
+     * Nombre visible (en español) de un check. Fuente única para listas, informes y tablas:
+     * nunca devuelve el ID ni su versión con ucwords ("Html Dom Depth").
+     */
+    public static function display_name( string $id ): string {
+        $id    = trim( $id );
+        $names = self::get_display_names();
+        if ( isset( $names[ $id ] ) ) {
+            return $names[ $id ];
+        }
+
+        $dynamic = self::get_dynamic_display_name( $id );
+        if ( null !== $dynamic ) {
+            return $dynamic;
+        }
+
+        $base  = SnippetExtractor::normalize_id( $id );
+        $terms = Bookman::get_terms();
+        foreach ( array_unique( [ $id, $base ] ) as $candidate ) {
+            if ( isset( $names[ $candidate ] ) ) {
+                return $names[ $candidate ];
+            }
+            if ( ! empty( $terms[ $candidate ]['name'] ) ) {
+                return (string) $terms[ $candidate ]['name'];
+            }
+            if ( Bookman::has_plain_language( $candidate ) ) {
+                return Bookman::get_plain_language( $candidate )['plain_title'];
+            }
+        }
+
+        return __( 'Revisión técnica', 'baloa-structure-auditor-seo' );
+    }
+
+    /**
+     * Nombre legible de un rastreador de IA a partir del sufijo de su ID (p. ej. "gptbot_openai_chatgpt").
+     */
+    public static function crawler_bot_label( string $suffix ): string {
+        $suffix = trim( strtolower( $suffix ), '_' );
+        $slug   = static fn( string $t ): string => trim( strtolower( (string) preg_replace( '/[^a-z0-9]+/i', '_', $t ) ), '_' );
+        $bots   = class_exists( '\BaloaStructureAuditorSEO\Free\Analyzers\LLMsChecker' ) ? \BaloaStructureAuditorSEO\Free\Analyzers\LLMsChecker::AI_CRAWLERS : [];
+        foreach ( $bots as $bot => $label ) {
+            if ( $suffix === $slug( "{$bot} ({$label})" ) || $suffix === $slug( (string) $bot ) ) {
+                return "{$bot} ({$label})";
+            }
+        }
+        return '' !== $suffix ? str_replace( '_', ' ', $suffix ) : __( 'rastreador de IA', 'baloa-structure-auditor-seo' );
+    }
+
+    /**
+     * Nombres en español de checks sin término Bookman o cuyo título de catálogo está en inglés o es genérico.
+     *
+     * @return array<string,string>
+     */
+    private static function get_display_names(): array {
+        return [
+            'agent_link_headers'           => __( 'Cabeceras HTTP Link para agentes de IA', 'baloa-structure-auditor-seo' ),
+            'ai_crawlers_wildcard_blocked' => __( 'Rastreadores de IA bloqueados por la regla general (*) de robots.txt', 'baloa-structure-auditor-seo' ),
+            'ai_crawlers_unlisted'         => __( 'Rastreadores de IA sin regla propia en robots.txt', 'baloa-structure-auditor-seo' ),
+            'content_signals_present'      => __( 'Señales de uso de contenido para IA (Content Signals en robots.txt)', 'baloa-structure-auditor-seo' ),
+            'geo_authoritative_citations'  => __( 'Citas a fuentes de autoridad', 'baloa-structure-auditor-seo' ),
+            'geo_citation_readiness'       => __( 'Citabilidad para IA', 'baloa-structure-auditor-seo' ),
+            'geo_data_density'             => __( 'Densidad de datos cuantitativos', 'baloa-structure-auditor-seo' ),
+            'geo_freshness_signals'        => __( 'Fecha de actualización del contenido (dateModified/<time>)', 'baloa-structure-auditor-seo' ),
+            'geo_structured_tables'        => __( 'Tablas de datos estructuradas', 'baloa-structure-auditor-seo' ),
+            'gsc_not_indexed'              => __( 'Página no indexada en Google (Search Console)', 'baloa-structure-auditor-seo' ),
+            'html_dom_depth'               => __( 'Profundidad y tamaño del DOM', 'baloa-structure-auditor-seo' ),
+            'html_render_blocking'         => __( 'Recursos que bloquean el renderizado', 'baloa-structure-auditor-seo' ),
+            'html_text_ratio'              => __( 'Proporción de texto frente a código HTML', 'baloa-structure-auditor-seo' ),
+            'image_cls_prevention'         => __( 'Dimensiones de imagen para evitar saltos de diseño (CLS)', 'baloa-structure-auditor-seo' ),
+            'image_semantic_alt'           => __( 'Calidad del texto alternativo (ALT) de las imágenes', 'baloa-structure-auditor-seo' ),
+            'links_anchor_diversity'       => __( 'Variedad del texto de los enlaces (anchor text)', 'baloa-structure-auditor-seo' ),
+            'links_equity_loss'            => __( 'Pérdida de autoridad por enlaces salientes', 'baloa-structure-auditor-seo' ),
+            'markdown_negotiation'         => __( 'Versión Markdown para agentes de IA (Accept: text/markdown)', 'baloa-structure-auditor-seo' ),
+            'meta_canonical'               => __( 'URL canónica (rel="canonical")', 'baloa-structure-auditor-seo' ),
+            'meta_ctr_cta'                 => __( 'Llamada a la acción en la meta descripción', 'baloa-structure-auditor-seo' ),
+            'meta_ctr_power_words'         => __( 'Palabras llamativas en el title', 'baloa-structure-auditor-seo' ),
+            'meta_intent_sync'             => __( 'Coherencia entre el title y el H1', 'baloa-structure-auditor-seo' ),
+            'meta_robots'                  => __( 'Meta robots (indexación de la página)', 'baloa-structure-auditor-seo' ),
+            'meta_viewport'                => __( 'Meta viewport (adaptación al móvil)', 'baloa-structure-auditor-seo' ),
+            'narrative_intro_missing'      => __( 'Introducción que presente el tema', 'baloa-structure-auditor-seo' ),
+            'og_incomplete'                => __( 'Etiquetas Open Graph (vista previa en redes sociales)', 'baloa-structure-auditor-seo' ),
+            'readability_ai_chunking'      => __( 'Estructura en bloques para la IA (listas y tablas)', 'baloa-structure-auditor-seo' ),
+            'schema_aeo_presence'          => __( 'Schema para motores de respuesta (FAQPage, HowTo, QAPage)', 'baloa-structure-auditor-seo' ),
+            'schema_entity_graph'          => __( 'Grafo de entidades Schema (@id conectados)', 'baloa-structure-auditor-seo' ),
+            'schema_microdata'             => __( 'Microdatos (microdata) en el HTML', 'baloa-structure-auditor-seo' ),
+            'structure_single_h1'          => __( 'Un único H1 en la página', 'baloa-structure-auditor-seo' ),
+            'twitter_card'                 => __( 'Twitter Card (twitter:card)', 'baloa-structure-auditor-seo' ),
+            'twitter_incomplete'           => __( 'Etiquetas de la Twitter Card incompletas', 'baloa-structure-auditor-seo' ),
+            'seogeoaeo_json_ld'            => __( 'Datos estructurados JSON-LD (resumen SEO/GEO/AEO)', 'baloa-structure-auditor-seo' ),
+            'seogeoaeo_llms_txt'           => __( 'Archivo llms.txt (resumen SEO/GEO/AEO)', 'baloa-structure-auditor-seo' ),
+        ];
+    }
+
+    /**
+     * Nombres de los IDs con prefijo dinámico (crawler_*, schema_field_*, og_*, twitter_*, claim_*, rec_*…).
+     */
+    private static function get_dynamic_display_name( string $id ): ?string {
+        foreach ( [
+            'crawler_allowed_'  => __( 'Rastreador de IA permitido: %s', 'baloa-structure-auditor-seo' ),
+            'crawler_blocked_'  => __( 'Rastreador de IA bloqueado en robots.txt: %s', 'baloa-structure-auditor-seo' ),
+            'crawler_unlisted_' => __( 'Rastreador de IA sin regla propia en robots.txt: %s', 'baloa-structure-auditor-seo' ),
+        ] as $prefix => $format ) {
+            if ( str_starts_with( $id, $prefix ) ) {
+                return sprintf( $format, self::crawler_bot_label( substr( $id, strlen( $prefix ) ) ) );
+            }
+        }
+        if ( str_starts_with( $id, 'schema_field_' ) ) {
+            $parts = explode( '_', substr( $id, 13 ), 2 );
+            /* translators: %s: propiedad de schema.org */
+            return sprintf( __( 'Propiedad Schema recomendada: %s', 'baloa-structure-auditor-seo' ), $parts[1] ?? $parts[0] );
+        }
+        if ( str_starts_with( $id, 'schema_complete_' ) ) {
+            /* translators: %s: tipo de schema.org */
+            return sprintf( __( 'Campos recomendados del Schema %s', 'baloa-structure-auditor-seo' ), substr( $id, 16 ) );
+        }
+        if ( str_starts_with( $id, 'heading_order_' ) ) {
+            return (string) ( Bookman::get_terms()['heading_order']['name'] ?? __( 'Orden de los encabezados', 'baloa-structure-auditor-seo' ) );
+        }
+        if ( str_starts_with( $id, 'og_' ) ) {
+            $prop = str_replace( '_', ':', str_starts_with( $id, 'og_og_' ) ? substr( $id, 3 ) : $id );
+            /* translators: %s: propiedad Open Graph */
+            return sprintf( __( 'Propiedad Open Graph: %s', 'baloa-structure-auditor-seo' ), $prop );
+        }
+        if ( str_starts_with( $id, 'twitter_' ) ) {
+            /* translators: %s: etiqueta de Twitter */
+            return sprintf( __( 'Etiqueta de Twitter: %s', 'baloa-structure-auditor-seo' ), str_replace( '_', ':', $id ) );
+        }
+        if ( 1 === preg_match( '/^claim(_|$)/', $id ) ) {
+            return __( 'Afirmación sin fuente verificable', 'baloa-structure-auditor-seo' );
+        }
+        if ( str_starts_with( $id, 'rec_' ) && strlen( $id ) > 4 ) {
+            /* translators: %s: nombre del check */
+            return sprintf( __( 'Recomendación: %s', 'baloa-structure-auditor-seo' ), self::display_name( substr( $id, 4 ) ) );
+        }
+        if ( str_starts_with( $id, 'cwv_cat_' ) ) {
+            $cats = [
+                'performance'    => __( 'Rendimiento', 'baloa-structure-auditor-seo' ),
+                'accessibility'  => __( 'Accesibilidad', 'baloa-structure-auditor-seo' ),
+                'best_practices' => __( 'Buenas prácticas', 'baloa-structure-auditor-seo' ),
+                'seo'            => 'SEO',
+            ];
+            $cat = substr( $id, 8 );
+            /* translators: %s: categoría de Lighthouse */
+            return sprintf( __( 'Categoría Lighthouse: %s', 'baloa-structure-auditor-seo' ), $cats[ $cat ] ?? str_replace( '_', ' ', $cat ) );
+        }
+        return null;
     }
 
     private static function present_from_bookman( string $id, string $severity, array $check ): ?array {
@@ -98,11 +246,14 @@ class CheckCatalog {
             $problem = $term['recommendation'];
         }
 
+        // La recomendación concreta del check (con datos de la página) prevalece sobre la genérica de Bookman.
+        $own_rec = is_string( $check['recommendation'] ?? null ) ? trim( $check['recommendation'] ) : '';
+
         return [
             'title'   => $term['name'],
             'problem' => $problem,
             'why'     => $term['why_it_matters'],
-            'how'     => [ $term['recommendation'] ],
+            'how'     => [ '' !== $own_rec ? $own_rec : $term['recommendation'] ],
         ];
     }
 
@@ -126,7 +277,8 @@ class CheckCatalog {
     }
 
     private static function build_schema_field_presentation( string $type, string $field ): array {
-        $title = sprintf( 'Propiedad Schema recomendada: %s', $field );
+        /* translators: %s: propiedad de schema.org */
+        $title = sprintf( __( 'Propiedad Schema recomendada: %s', 'baloa-structure-auditor-seo' ), $field );
         if ( $field === 'url' ) {
             return [
                 'title'   => $title,
@@ -149,7 +301,7 @@ class CheckCatalog {
             return $crawler;
         }
 
-        $title   = ucwords( str_replace( '_', ' ', $id ) );
+        $title   = self::display_name( $id );
         $message = (string) ( $check['message'] ?? $context['message'] ?? '' );
         if ( $message !== '' ) {
             $problem = $message;
@@ -303,7 +455,7 @@ class CheckCatalog {
                 : __('Heading hierarchy has issues.', 'baloa-structure-auditor-seo'),
             'why'     => __('Skipping heading levels reduces structural clarity, which can harm SEO and AI extraction.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Structure headings in order: h1 Ã¢â€ â€™ h2 Ã¢â€ â€™ h3 without skipping levels.', 'baloa-structure-auditor-seo'),
+                __('Structure headings in order: H1 → H2 → H3 without skipping levels.', 'baloa-structure-auditor-seo'),
                 __('If you need a sub-section under an H1, start with an H2.', 'baloa-structure-auditor-seo'),
             ],
         ];
@@ -476,21 +628,21 @@ class CheckCatalog {
         $value = (string) ( $context['value'] ?? '' );
         if ( $severity === 'pass' ) {
             return [
-                'title'   => __('Canonical URL', 'baloa-structure-auditor-seo'),
+                'title'   => __('URL canónica', 'baloa-structure-auditor-seo'),
                 /* translators: %s: Canonical URL. */
-                'problem' => $value !== '' ? sprintf( __('Canonical is set: %s', 'baloa-structure-auditor-seo'), $value ) : __('Canonical is set.', 'baloa-structure-auditor-seo'),
-                'why'     => __('Canonicals help consolidate duplicate URLs and ensure the correct version is indexed.', 'baloa-structure-auditor-seo'),
+                'problem' => $value !== '' ? sprintf( __('La URL canónica está definida: %s', 'baloa-structure-auditor-seo'), $value ) : __('La URL canónica está definida.', 'baloa-structure-auditor-seo'),
+                'why'     => __('La URL canónica agrupa las URLs duplicadas y hace que se indexe la versión correcta.', 'baloa-structure-auditor-seo'),
                 'how'     => [],
             ];
         }
 
         return [
-            'title'   => __('Canonical URL', 'baloa-structure-auditor-seo'),
-            'problem' => __('No canonical URL was found (<link rel="canonical">).', 'baloa-structure-auditor-seo'),
-            'why'     => __('Without a canonical, search engines may index unintended URL variants and split ranking signals.', 'baloa-structure-auditor-seo'),
+            'title'   => __('URL canónica', 'baloa-structure-auditor-seo'),
+            'problem' => __('No se encontró la URL canónica (<link rel="canonical">).', 'baloa-structure-auditor-seo'),
+            'why'     => __('Sin URL canónica, los buscadores pueden indexar variantes de la URL que no quieres y repartir entre ellas el posicionamiento.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Add a canonical tag pointing to the preferred URL of the page.', 'baloa-structure-auditor-seo'),
-                __('Ensure it matches the final URL after redirects.', 'baloa-structure-auditor-seo'),
+                __('Añade una etiqueta canónica que apunte a la URL principal de la página.', 'baloa-structure-auditor-seo'),
+                __('Comprueba que coincide con la URL final, después de las redirecciones.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -500,30 +652,30 @@ class CheckCatalog {
 
         return match ( $severity ) {
             'error' => [
-                'title'   => __('Robots meta', 'baloa-structure-auditor-seo'),
+                'title'   => __('Meta robots', 'baloa-structure-auditor-seo'),
                 'problem' => $value !== ''
                     /* translators: %s: Directives found in robots meta tag. */
-                    ? sprintf( __('Robots meta contains "noindex": %s', 'baloa-structure-auditor-seo'), $value )
-                    : __('Robots meta contains "noindex".', 'baloa-structure-auditor-seo'),
-                'why'     => __('Pages marked noindex will not appear in search results and are often skipped by AI crawlers.', 'baloa-structure-auditor-seo'),
+                    ? sprintf( __('La meta robots contiene "noindex": %s', 'baloa-structure-auditor-seo'), $value )
+                    : __('La meta robots contiene "noindex".', 'baloa-structure-auditor-seo'),
+                'why'     => __('Las páginas con noindex no aparecen en los resultados de búsqueda y los rastreadores de IA suelen ignorarlas.', 'baloa-structure-auditor-seo'),
                 'how'     => [
-                    __('Remove "noindex" if this page should be indexed.', 'baloa-structure-auditor-seo'),
-                    __('Confirm the directive is not being injected by another plugin or template.', 'baloa-structure-auditor-seo'),
+                    __('Quita "noindex" si esta página debe aparecer en los buscadores.', 'baloa-structure-auditor-seo'),
+                    __('Comprueba que no la añade otro plugin o la plantilla del tema.', 'baloa-structure-auditor-seo'),
                 ],
             ],
             'warning' => [
-                'title'   => __('Robots meta', 'baloa-structure-auditor-seo'),
-                'problem' => __('Robots meta is missing (defaults to index, follow).', 'baloa-structure-auditor-seo'),
-                'why'     => __('Explicit directives reduce ambiguity and prevent accidental indexing issues.', 'baloa-structure-auditor-seo'),
+                'title'   => __('Meta robots', 'baloa-structure-auditor-seo'),
+                'problem' => __('Falta la meta robots (por defecto se interpreta como index, follow).', 'baloa-structure-auditor-seo'),
+                'why'     => __('Indicarlo de forma explícita evita dudas y problemas de indexación accidentales.', 'baloa-structure-auditor-seo'),
                 'how'     => [
-                    __('Add <meta name="robots" content="index, follow"> if appropriate.', 'baloa-structure-auditor-seo'),
+                    __('Añade <meta name="robots" content="index, follow"> si corresponde.', 'baloa-structure-auditor-seo'),
                 ],
             ],
             default => [
-                'title'   => __('Robots meta', 'baloa-structure-auditor-seo'),
+                'title'   => __('Meta robots', 'baloa-structure-auditor-seo'),
                 /* translators: %s: Robots meta tag value. */
-                'problem' => $value !== '' ? sprintf( __('Robots meta is set: %s', 'baloa-structure-auditor-seo'), $value ) : __('Robots meta is set.', 'baloa-structure-auditor-seo'),
-                'why'     => __('Correct indexing directives help search engines crawl and index your content as intended.', 'baloa-structure-auditor-seo'),
+                'problem' => $value !== '' ? sprintf( __('La meta robots está definida: %s', 'baloa-structure-auditor-seo'), $value ) : __('La meta robots está definida.', 'baloa-structure-auditor-seo'),
+                'why'     => __('Unas directivas correctas hacen que los buscadores rastreen e indexen tu contenido como quieres.', 'baloa-structure-auditor-seo'),
                 'how'     => [],
             ],
         };
@@ -534,20 +686,20 @@ class CheckCatalog {
 
         if ( $severity === 'pass' ) {
             return [
-                'title'   => __('Viewport meta', 'baloa-structure-auditor-seo'),
+                'title'   => __('Meta viewport', 'baloa-structure-auditor-seo'),
                 /* translators: %s: Viewport meta tag content. */
-                'problem' => $value !== '' ? sprintf( __('Viewport meta is set: %s', 'baloa-structure-auditor-seo'), $value ) : __('Viewport meta is set.', 'baloa-structure-auditor-seo'),
-                'why'     => __('Viewport configuration is required for mobile-friendly rendering, which affects SEO.', 'baloa-structure-auditor-seo'),
+                'problem' => $value !== '' ? sprintf( __('La meta viewport está definida: %s', 'baloa-structure-auditor-seo'), $value ) : __('La meta viewport está definida.', 'baloa-structure-auditor-seo'),
+                'why'     => __('La meta viewport es necesaria para que la página se vea bien en el móvil, y eso influye en el SEO.', 'baloa-structure-auditor-seo'),
                 'how'     => [],
             ];
         }
 
         return [
-            'title'   => __('Viewport meta', 'baloa-structure-auditor-seo'),
-            'problem' => __('Viewport meta is missing.', 'baloa-structure-auditor-seo'),
-            'why'     => __('Without it, pages may not render correctly on mobile devices, hurting usability and rankings.', 'baloa-structure-auditor-seo'),
+            'title'   => __('Meta viewport', 'baloa-structure-auditor-seo'),
+            'problem' => __('Falta la meta viewport.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Sin ella, la página puede verse mal en el móvil, lo que empeora la experiencia y el posicionamiento.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Add <meta name="viewport" content="width=device-width, initial-scale=1">.', 'baloa-structure-auditor-seo'),
+                __('Añade <meta name="viewport" content="width=device-width, initial-scale=1">.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -575,18 +727,18 @@ class CheckCatalog {
             return [
                 'title'   => __('Twitter Card', 'baloa-structure-auditor-seo'),
                 /* translators: %s: Twitter Card card type value. */
-                'problem' => $value !== '' ? sprintf( __('Twitter Card is set: %s', 'baloa-structure-auditor-seo'), $value ) : __('Twitter Card is set.', 'baloa-structure-auditor-seo'),
-                'why'     => __('It controls how content appears when shared on X/Twitter.', 'baloa-structure-auditor-seo'),
+                'problem' => $value !== '' ? sprintf( __('La Twitter Card está definida: %s', 'baloa-structure-auditor-seo'), $value ) : __('La Twitter Card está definida.', 'baloa-structure-auditor-seo'),
+                'why'     => __('Controla cómo se ve tu contenido cuando se comparte en X/Twitter.', 'baloa-structure-auditor-seo'),
                 'how'     => [],
             ];
         }
 
         return [
             'title'   => __('Twitter Card', 'baloa-structure-auditor-seo'),
-            'problem' => __('Twitter Card meta is missing (twitter:card).', 'baloa-structure-auditor-seo'),
-            'why'     => __('Without it, shared previews may be inconsistent and less clickable.', 'baloa-structure-auditor-seo'),
+            'problem' => __('Falta la etiqueta de la Twitter Card (twitter:card).', 'baloa-structure-auditor-seo'),
+            'why'     => __('Sin ella, la vista previa al compartir puede salir incompleta y atraer menos clics.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Add <meta name="twitter:card" content="summary_large_image">.', 'baloa-structure-auditor-seo'),
+                __('Añade <meta name="twitter:card" content="summary_large_image">.', 'baloa-structure-auditor-seo'),
             ],
         ];
     }
@@ -654,28 +806,28 @@ class CheckCatalog {
         ];
     }
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ AI Crawler consolidated warning Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+    // -- AI Crawler consolidated warning ------------------------------------
 
     private static function present_ai_crawlers_wildcard( string $severity, array $context ): array {
         $count      = (int) ( $context['blocked_count'] ?? 0 );
         $bots       = is_array( $context['blocked_bots'] ?? null ) ? $context['blocked_bots'] : [];
         $directives = (string) ( $context['allow_directives'] ?? '' );
 
-        $bot_list = ! empty( $bots ) ? implode( ', ', $bots ) : __('Multiple AI crawlers', 'baloa-structure-auditor-seo');
+        $bot_list = ! empty( $bots ) ? implode( ', ', $bots ) : __('Varios rastreadores de IA', 'baloa-structure-auditor-seo');
 
         return [
-            'title'   => __('AI crawlers blocked by wildcard rule', 'baloa-structure-auditor-seo'),
+            'title'   => __('Rastreadores de IA bloqueados por una regla general', 'baloa-structure-auditor-seo'),
             'problem' => sprintf(
                 /* translators: 1: Count of blocked AI crawlers, 2: List of blocked bots. */
-                __('%1$d AI crawler(s) are blocked indirectly by a wildcard (*) Disallow rule in robots.txt: %2$s.', 'baloa-structure-auditor-seo'),
+                __('%1$d rastreador(es) de IA quedan bloqueados de forma indirecta por una regla general (*) Disallow en robots.txt: %2$s.', 'baloa-structure-auditor-seo'),
                 $count,
                 $bot_list
             ),
-            'why'     => __('A blanket "User-agent: * / Disallow: /" rule prevents all AI crawlers from indexing your content. This means services like ChatGPT, Claude, Perplexity, and Google AI Overviews cannot access your pages, significantly reducing your AI visibility. The plugin does NOT modify robots.txt automatically for security reasons.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Una regla general "User-agent: * / Disallow: /" impide que los rastreadores de IA lean tu contenido: ChatGPT, Claude, Perplexity o las AI Overviews de Google no pueden acceder a tus páginas, y tu visibilidad en IA baja mucho. Por seguridad, el plugin NO modifica robots.txt de forma automática.', 'baloa-structure-auditor-seo'),
             'how'     => [
-                __('Copy the Allow directives shown below and paste them into your robots.txt file, BEFORE the wildcard Disallow rule.', 'baloa-structure-auditor-seo'),
-                __('Each directive explicitly allows a specific AI crawler to access your site.', 'baloa-structure-auditor-seo'),
-                __('After editing, verify your robots.txt is accessible at yourdomain.com/robots.txt.', 'baloa-structure-auditor-seo'),
+                __('Copia las directivas Allow que se muestran abajo y pégalas en tu robots.txt ANTES de la regla Disallow general.', 'baloa-structure-auditor-seo'),
+                __('Cada directiva permite de forma explícita el acceso de un rastreador de IA concreto.', 'baloa-structure-auditor-seo'),
+                __('Después de editarlo, comprueba que tu robots.txt se ve en tudominio.com/robots.txt.', 'baloa-structure-auditor-seo'),
             ],
             'context' => [
                 'allow_directives' => $directives,
@@ -689,27 +841,27 @@ class CheckCatalog {
 
             if ( $severity === 'pass' ) {
                 return [
-                    'title'   => __('AI crawler policy', 'baloa-structure-auditor-seo'),
+                    'title'   => self::display_name( $id ),
                     /* translators: %s: AI crawler name. */
-                    'problem' => $bot !== '' ? sprintf( __('AI crawler allowed: %s', 'baloa-structure-auditor-seo'), $bot ) : __('AI crawler is allowed.', 'baloa-structure-auditor-seo'),
-                    'why'     => __('Allowing AI crawlers to access your content improves your visibility in AI-generated answers.', 'baloa-structure-auditor-seo'),
+                    'problem' => $bot !== '' ? sprintf( __( 'Rastreador de IA permitido: %s', 'baloa-structure-auditor-seo' ), $bot ) : __( 'El rastreador de IA tiene acceso permitido.', 'baloa-structure-auditor-seo' ),
+                    'why'     => __( 'Permitir el acceso a los rastreadores de IA mejora tu visibilidad en las respuestas generadas por IA.', 'baloa-structure-auditor-seo' ),
                     'how'     => [],
                 ];
             }
 
             $is_blocked = str_starts_with( $id, 'crawler_blocked_' );
             return [
-                'title'   => __('AI crawler policy', 'baloa-structure-auditor-seo'),
+                'title'   => self::display_name( $id ),
                 'problem' => $bot !== ''
                     ? ( $is_blocked 
                         /* translators: %s: AI crawler name. */
-                        ? sprintf( __('AI crawler explicitly blocked: %s', 'baloa-structure-auditor-seo'), $bot ) 
+                        ? sprintf( __( 'Rastreador de IA bloqueado explícitamente en robots.txt: %s', 'baloa-structure-auditor-seo' ), $bot ) 
                         /* translators: %s: AI crawler name. */
-                        : sprintf( __('AI crawler has no explicit rule: %s', 'baloa-structure-auditor-seo'), $bot ) )
-                    : __('AI crawler access issue detected.', 'baloa-structure-auditor-seo'),
-                'why'     => __('Blocking or not explicitly allowing AI crawlers reduces the chance of your content being cited in AI-generated responses.', 'baloa-structure-auditor-seo'),
+                        : sprintf( __( 'Rastreador de IA sin regla explícita en robots.txt: %s', 'baloa-structure-auditor-seo' ), $bot ) )
+                    : __( 'Se detectó un problema de acceso de un rastreador de IA.', 'baloa-structure-auditor-seo' ),
+                'why'     => __( 'Bloquear un rastreador de IA, o no indicar si puede entrar, reduce la probabilidad de que tu contenido se cite en sus respuestas.', 'baloa-structure-auditor-seo' ),
                 'how'     => [
-                    __('Review and adjust the relevant User-agent rules in your robots.txt file manually.', 'baloa-structure-auditor-seo'),
+                    __( 'Revisa y ajusta a mano las reglas User-agent correspondientes en tu archivo robots.txt.', 'baloa-structure-auditor-seo' ),
                 ],
             ];
         }
@@ -718,13 +870,18 @@ class CheckCatalog {
     }
 
     private static function present_html_dom_depth( string $severity, array $context ): array {
-        $depth = $context['depth'] ?? 0;
+        $depth     = (int) ( $context['depth'] ?? 0 );
+        $nodes     = (int) ( $context['nodes'] ?? 0 );
+        $max_depth = (int) ( $context['max_depth'] ?? 32 );
+        $max_nodes = (int) ( $context['max_nodes'] ?? 1400 );
         return [
             'title'   => __('Profundidad del DOM', 'baloa-structure-auditor-seo'),
-            'problem' => $severity === 'pass' 
-                ? sprintf( __('Profundidad del DOM óptima (%d niveles).', 'baloa-structure-auditor-seo'), $depth )
-                : sprintf( __('La profundidad del DOM es excesiva (%d niveles).', 'baloa-structure-auditor-seo'), $depth ),
-            'why'     => __('Un DOM muy profundo retrasa el renderizado inicial y penaliza Core Web Vitals.', 'baloa-structure-auditor-seo'),
+            'problem' => $severity === 'pass'
+                /* translators: 1: DOM depth, 2: depth limit, 3: element count, 4: element limit. */
+                ? sprintf( __('Tamaño del DOM correcto: %1$d niveles de profundidad (límite %2$d) y %3$d elementos (límite %4$d).', 'baloa-structure-auditor-seo'), $depth, $max_depth, $nodes, $max_nodes )
+                /* translators: 1: DOM depth, 2: depth limit, 3: element count, 4: element limit. */
+                : sprintf( __('El DOM es demasiado grande: %1$d niveles de profundidad (límite %2$d) y %3$d elementos (límite %4$d).', 'baloa-structure-auditor-seo'), $depth, $max_depth, $nodes, $max_nodes ),
+            'why'     => __('Un DOM muy profundo o con demasiados elementos retrasa el renderizado y empeora Core Web Vitals. Los límites son los de Lighthouse.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Reduce contenedores anidados innecesarios en tu constructor de páginas.', 'baloa-structure-auditor-seo') ],
         ];
     }
@@ -735,21 +892,56 @@ class CheckCatalog {
             'title'   => __('Ratio Texto-HTML', 'baloa-structure-auditor-seo'),
             'problem' => $severity === 'pass'
                 ? sprintf( __('Ratio de texto adecuado (%.2f%%).', 'baloa-structure-auditor-seo'), $ratio )
-                : sprintf( __('Ratio de texto muy bajo (%.2f%%).', 'baloa-structure-auditor-seo'), $ratio ),
-            'why'     => __('Páginas con mucho código y poco texto son consideradas de bajo valor ("Thin content") por los buscadores.', 'baloa-structure-auditor-seo'),
-            'how'     => [ __('Añade más contenido semántico o reduce el HTML innecesario de maquetación.', 'baloa-structure-auditor-seo') ],
+                /* translators: %.2f: text to HTML ratio percentage. */
+                : sprintf( __('Ratio de texto bajo (%.2f%%). Dato informativo: no afecta a la nota.', 'baloa-structure-auditor-seo'), $ratio ),
+            'why'     => __('Google no usa el ratio texto/HTML para posicionar. Un ratio bajo solo indica mucho código de maquetación, que puede hacer la página más pesada.', 'baloa-structure-auditor-seo'),
+            'how'     => $severity === 'pass' ? [] : [ __('Si quieres aligerar la página, elimina HTML de maquetación que no aporte (contenedores vacíos, widgets que no se usan).', 'baloa-structure-auditor-seo') ],
         ];
     }
 
     private static function present_html_render_blocking( string $severity, array $context ): array {
-        $count = $context['count'] ?? 0;
+        $js_count  = (int) ( $context['js_count'] ?? 0 );
+        $css_count = (int) ( $context['css_count'] ?? 0 );
+        $js_files  = is_array( $context['js_files'] ?? null ) ? $context['js_files'] : [];
+        $css_files = is_array( $context['css_files'] ?? null ) ? $context['css_files'] : [];
+        $why       = __('Los recursos bloqueantes impiden que la página se muestre rápidamente al usuario, afectando el First Contentful Paint (FCP).', 'baloa-structure-auditor-seo');
+
+        if ( $severity === 'pass' ) {
+            return [
+                'title'   => __('Bloqueo de Renderizado', 'baloa-structure-auditor-seo'),
+                'problem' => __('No hay scripts síncronos en la cabecera ni varias hojas CSS que bloqueen el renderizado.', 'baloa-structure-auditor-seo'),
+                'why'     => $why,
+                'how'     => [],
+            ];
+        }
+
+        $parts = [];
+        $how   = [];
+        if ( $js_count > 0 ) {
+            $parts[] = sprintf(
+                /* translators: 1: number of scripts, 2: file names. */
+                _n( '%1$d script síncrono en la cabecera (%2$s)', '%1$d scripts síncronos en la cabecera (%2$s)', $js_count, 'baloa-structure-auditor-seo' ),
+                $js_count,
+                implode( ', ', $js_files )
+            );
+            $how[] = __('JS: añade "defer" (o "async" si el script no depende de otros) a los scripts de la cabecera, o muévelos al final del body.', 'baloa-structure-auditor-seo');
+        }
+        if ( $css_count > 0 ) {
+            $parts[] = sprintf(
+                /* translators: 1: number of stylesheets, 2: file names. */
+                __('%1$d hojas CSS que bloquean el renderizado (%2$s)', 'baloa-structure-auditor-seo'),
+                $css_count,
+                implode( ', ', $css_files )
+            );
+            $how[] = __('CSS: incluye en línea el CSS crítico (lo visible al cargar) y carga el resto de forma diferida, o combina las hojas en una sola.', 'baloa-structure-auditor-seo');
+        }
+
         return [
             'title'   => __('Bloqueo de Renderizado', 'baloa-structure-auditor-seo'),
-            'problem' => $severity === 'pass'
-                ? __('No se encontraron recursos que bloqueen el renderizado.', 'baloa-structure-auditor-seo')
-                : sprintf( __('Se encontraron %d recursos (CSS/JS) bloqueando el renderizado inicial.', 'baloa-structure-auditor-seo'), $count ),
-            'why'     => __('Los recursos bloqueantes impiden que la página se muestre rápidamente al usuario, afectando el First Contentful Paint (FCP).', 'baloa-structure-auditor-seo'),
-            'how'     => [ __('Aplica atributos "defer" o "async" a tus scripts, y posterga o divide tus hojas de estilo CSS.', 'baloa-structure-auditor-seo') ],
+            /* translators: %s: list of blocking resources found. */
+            'problem' => sprintf( __('Recursos que bloquean el renderizado inicial: %s.', 'baloa-structure-auditor-seo'), implode( '; ', $parts ) ),
+            'why'     => $why,
+            'how'     => $how,
         ];
     }
 
@@ -791,13 +983,20 @@ class CheckCatalog {
     }
 
     private static function present_links_anchor_diversity( string $severity, array $context ): array {
-        $terms = $context['terms'] ?? '';
+        $anchors = is_array( $context['anchors'] ?? null ) ? $context['anchors'] : [];
+        $labels  = [];
+        foreach ( $anchors as $a ) {
+            /* translators: 1: anchor text, 2: number of times it is used. */
+            $labels[] = sprintf( __('"%1$s" (%2$d veces)', 'baloa-structure-auditor-seo'), (string) ( $a['text'] ?? '' ), (int) ( $a['count'] ?? 0 ) );
+        }
+        $terms = ! empty( $labels ) ? implode( ', ', $labels ) : (string) ( $context['terms'] ?? '' );
         return [
             'title'   => __('Sobre-optimización de Anchor Text', 'baloa-structure-auditor-seo'),
             'problem' => $severity === 'pass'
                 ? __('Buena diversidad semántica en textos ancla.', 'baloa-structure-auditor-seo')
-                : sprintf( __('Se detectó sobre-optimización abusiva en anchors (ej. %s).', 'baloa-structure-auditor-seo'), $terms ),
-            'why'     => __('Repetir el mismo Anchor Text exacto más de 10 veces parece artificial y puede disparar filtros anti-spam de Google (Penguin).', 'baloa-structure-auditor-seo'),
+                /* translators: %s: repeated anchor texts with their counts. */
+                : sprintf( __('El mismo texto ancla se repite más de 10 veces: %s.', 'baloa-structure-auditor-seo'), $terms ),
+            'why'     => __('Repetir el mismo Anchor Text exacto más de 10 veces parece artificial y puede disparar filtros anti-spam de Google (Penguin). Los textos genéricos como "Leer más" no cuentan.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Usa sinónimos, LSI keywords y variaciones naturales al enlazar internamente.', 'baloa-structure-auditor-seo') ],
         ];
     }
@@ -809,20 +1008,56 @@ class CheckCatalog {
             'problem' => $severity === 'pass'
                 ? __('Las imágenes tienen declaradas sus dimensiones para prevenir el CLS.', 'baloa-structure-auditor-seo')
                 : sprintf( __('Hay %d imágenes sin atributos explícitos de "width" y "height".', 'baloa-structure-auditor-seo'), $missing ),
-            'why'     => __('No reservar espacio para la imagen causa "salto de diseño" (Cumulative Layout Shift) cuando termina de cargar, arruinando Core Web Vitals.', 'baloa-structure-auditor-seo'),
+            'why'     => __('No reservar espacio para la imagen causa "salto de diseño" (Cumulative Layout Shift) cuando termina de cargar, y empeora la métrica CLS de Core Web Vitals.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Añade width="..." height="..." a todas las etiquetas <img> en tu HTML o editor.', 'baloa-structure-auditor-seo') ],
         ];
     }
 
     private static function present_image_semantic_alt( string $severity, array $context ): array {
-        $stuffed = $context['stuffed'] ?? 0;
+        $why = __('Un ALT muy largo o repetitivo no describe la imagen y no ayuda a buscadores ni a lectores de pantalla, que lo leen entero sin poder saltarlo.', 'baloa-structure-auditor-seo');
+
+        if ( $severity === 'pass' ) {
+            return [
+                'title'   => __('Semántica del Atributo ALT', 'baloa-structure-auditor-seo'),
+                'problem' => __('Contexto de atributos ALT limpio.', 'baloa-structure-auditor-seo'),
+                'why'     => $why,
+                'how'     => [],
+            ];
+        }
+
+        $describe = static function ( $images, int $total ): string {
+            $labels = [];
+            foreach ( is_array( $images ) ? $images : [] as $img ) {
+                /* translators: 1: image file name, 2: first words of the ALT, 3: word count. */
+                $labels[] = sprintf( __('%1$s ("%2$s", %3$d palabras)', 'baloa-structure-auditor-seo'), (string) ( $img['src'] ?? '' ), (string) ( $img['alt'] ?? '' ), (int) ( $img['words'] ?? 0 ) );
+            }
+            $rest = $total - count( $labels );
+            /* translators: %d: number of images not listed. */
+            return implode( '; ', $labels ) . ( $rest > 0 ? sprintf( __(' y %d más', 'baloa-structure-auditor-seo'), $rest ) : '' );
+        };
+
+        $stuffed   = (int) ( $context['stuffed'] ?? 0 );
+        $long      = (int) ( $context['long'] ?? 0 );
+        $max_words = (int) ( $context['max_words'] ?? 25 );
+        $parts     = [];
+        $how       = [];
+
+        if ( $stuffed > 0 ) {
+            /* translators: 1: number of images, 2: list of images. */
+            $parts[] = sprintf( __('Relleno de palabras clave en el ALT (una misma palabra repetida) en %1$d imagen(es): %2$s.', 'baloa-structure-auditor-seo'), $stuffed, $describe( $context['stuffed_images'] ?? [], $stuffed ) );
+            $how[]   = __('Quita las repeticiones y describe lo que muestra la imagen con una frase natural.', 'baloa-structure-auditor-seo');
+        }
+        if ( $long > 0 ) {
+            /* translators: 1: word limit, 2: number of images, 3: list of images. */
+            $parts[] = sprintf( __('ALT demasiado largo (más de %1$d palabras) en %2$d imagen(es): %3$s.', 'baloa-structure-auditor-seo'), $max_words, $long, $describe( $context['long_images'] ?? [], $long ) );
+            $how[]   = __('Acorta el ALT a una descripción breve de la imagen. Si el texto largo viene de un pie de foto (por ejemplo, un feed de Instagram), revisa la opción del plugin que lo copia en el ALT.', 'baloa-structure-auditor-seo');
+        }
+
         return [
             'title'   => __('Semántica del Atributo ALT', 'baloa-structure-auditor-seo'),
-            'problem' => $severity === 'pass'
-                ? __('Contexto de atributos ALT limpio.', 'baloa-structure-auditor-seo')
-                : sprintf( __('Se detectaron %d imágenes con posible "Keyword Stuffing" excesivo en el ALT.', 'baloa-structure-auditor-seo'), $stuffed ),
-            'why'     => __('Los motores de IA penalizan los atributos ALT muy largos y repetitivos que solo buscan posicionar palabras clave en lugar de describir la imagen.', 'baloa-structure-auditor-seo'),
-            'how'     => [ __('Escribe descripciones naturales y concisas (menos de 12 palabras) que sirvan de verdad a usuarios con lectores de pantalla.', 'baloa-structure-auditor-seo') ],
+            'problem' => implode( ' ', $parts ),
+            'why'     => $why,
+            'how'     => $how,
         ];
     }
 
@@ -831,16 +1066,16 @@ class CheckCatalog {
         $brackets = $context['brackets'] ?? false;
         
         if ( $severity === 'pass' ) {
-            $msg = __('El Title incluye elementos persuasivos de alto CTR (Power Words o corchetes).', 'baloa-structure-auditor-seo');
+            $msg = __('El title incluye palabras llamativas o un dato concreto.', 'baloa-structure-auditor-seo');
         } else {
-            $msg = __('El Title carece de "Power Words" (palabras emocionales) o corchetes.', 'baloa-structure-auditor-seo');
+            $msg = __('El title no incluye un beneficio concreto ni un dato que llame la atención.', 'baloa-structure-auditor-seo');
         }
         
         return [
-            'title'   => __('Análisis Predictivo de CTR (Title)', 'baloa-structure-auditor-seo'),
+            'title'   => __('Palabras llamativas en el title', 'baloa-structure-auditor-seo'),
             'problem' => $msg,
-            'why'     => __('Incluir palabras que generen curiosidad, urgencia o autoridad, así como usar paréntesis o corchetes [ ], incrementa estadísticamente el Click-Through Rate (CTR) en las SERPs.', 'baloa-structure-auditor-seo'),
-            'how'     => [ __('Prueba a añadir palabras como "Guía", "Definitivo", "Fácil" o encierra el año actual en corchetes [2024].', 'baloa-structure-auditor-seo') ],
+            'why'     => __('Un title con un beneficio o un dato concreto se distingue mejor entre los resultados de búsqueda y puede recibir más clics.', 'baloa-structure-auditor-seo'),
+            'how'     => [ __('Incluye en el title un beneficio concreto o un dato real de la página (precio, plazo, zona). Si citas un año, que sea el de la última actualización.', 'baloa-structure-auditor-seo') ],
         ];
     }
 
@@ -852,27 +1087,39 @@ class CheckCatalog {
                 ? __('La Meta Description incluye un claro CTA.', 'baloa-structure-auditor-seo')
                 : __('No se detectaron verbos de acción (CTAs) en la Meta Description.', 'baloa-structure-auditor-seo'),
             'why'     => __('Una descripción pasiva no invita al usuario a hacer clic. Añadir un verbo imperativo mejora la tasa de conversión desde los resultados de búsqueda.', 'baloa-structure-auditor-seo'),
-            'how'     => [ __('Termina tu descripción con algo como "Descubre cómo...", "Aprende a..." o "Consigue tu plantilla aquí".', 'baloa-structure-auditor-seo') ],
+            'how'     => [ __('Termina tu descripción con la acción que esperas del lector, por ejemplo "Pide cita", "Consulta precios" o "Lee los pasos".', 'baloa-structure-auditor-seo') ],
         ];
     }
 
     private static function present_meta_intent_sync( string $severity, array $context ): array {
-        $sim = $context['similarity'] ?? 0;
+        $sim = (int) round( (float) ( $context['similarity'] ?? 0 ) );
         $identical = $context['identical'] ?? false;
-        
+        $title = trim( (string) ( $context['title'] ?? '' ) );
+        $h1    = trim( (string) ( $context['h1'] ?? '' ) );
+        /* translators: 1: page title, 2: page H1 */
+        $pair  = sprintf( __( 'Title: «%1$s» / H1: «%2$s».', 'baloa-structure-auditor-seo' ), $title, '' !== $h1 ? $h1 : __( '(sin H1)', 'baloa-structure-auditor-seo' ) );
+
         if ( $identical ) {
-            $msg = __('El H1 y el Title son exactamente idénticos (Desperdicio de Oportunidad).', 'baloa-structure-auditor-seo');
+            $msg = __( 'El H1 y el Title son idénticos.', 'baloa-structure-auditor-seo' ) . ' ' . $pair;
+            $how = __( 'Mantén la misma idea en los dos, pero varía uno: por ejemplo, deja en el Title la marca y lo que ofreces, y en el H1 lo mismo con otras palabras o con el beneficio principal.', 'baloa-structure-auditor-seo' );
         } elseif ( $severity === 'pass' ) {
-            $msg = sprintf( __('Sincronización de intención correcta (Similitud: %d%%).', 'baloa-structure-auditor-seo'), $sim );
+            /* translators: %d: similarity percentage */
+            $msg = sprintf( __( 'El Title y el H1 están alineados (similitud: %d%%).', 'baloa-structure-auditor-seo' ), $sim ) . ' ' . $pair;
+            $how = __( 'Mantén esa alineación si cambias alguno de los dos.', 'baloa-structure-auditor-seo' );
+        } elseif ( '' === $h1 ) {
+            $msg = __( 'La página no tiene H1 con el que comparar el Title.', 'baloa-structure-auditor-seo' ) . ' ' . $pair;
+            $how = __( 'Añade un H1 visible que repita, con otras palabras, lo que promete el Title.', 'baloa-structure-auditor-seo' );
         } else {
-            $msg = sprintf( __('El H1 y el Title tienen muy baja sincronización semántica (Similitud: %d%%).', 'baloa-structure-auditor-seo'), $sim );
+            /* translators: %d: similarity percentage */
+            $msg = sprintf( __( 'El Title y el H1 dicen cosas distintas (similitud: %d%%).', 'baloa-structure-auditor-seo' ), $sim ) . ' ' . $pair;
+            $how = __( 'Alinea los dos: que el H1 repita, con otras palabras, el tema principal que promete el Title (lo que ofreces y, si aplica, dónde), para que quien llega desde Google confirme que está en el sitio correcto.', 'baloa-structure-auditor-seo' );
         }
-        
+
         return [
             'title'   => __('Sincronización de Intención (Title vs H1)', 'baloa-structure-auditor-seo'),
             'problem' => $msg,
             'why'     => __('El Title atrae el clic (CTR), mientras que el H1 confirma que el usuario llegó al lugar correcto (Bounce Rate). No deben ser 100% idénticos para abarcar más variaciones long-tail, pero deben estar fuertemente alineados.', 'baloa-structure-auditor-seo'),
-            'how'     => [ __('Usa tu palabra clave principal en ambos, pero varía los modificadores (ej. Title: "Cómo Hacer Pizza Casera Fácil"; H1: "Receta Auténtica de Pizza Casera Paso a Paso").', 'baloa-structure-auditor-seo') ],
+            'how'     => [ $how ],
         ];
     }
 
@@ -882,7 +1129,10 @@ class CheckCatalog {
             'title'   => __('Estructuración para Extracción por IA (Chunking)', 'baloa-structure-auditor-seo'),
             'problem' => $severity === 'pass'
                 ? sprintf( __('Excelente estructuración (%d elementos extraíbles).', 'baloa-structure-auditor-seo'), $chunks )
-                : sprintf( __('Falta estructura visual de extracción (Solo %d elementos detectados).', 'baloa-structure-auditor-seo'), $chunks ),
+                : ( 0 === (int) $chunks
+                    ? __( 'Falta estructura visual de extracción: no hay listas, tablas ni texto destacado.', 'baloa-structure-auditor-seo' )
+                    /* translators: %d: número de elementos */
+                    : sprintf( _n( 'Falta estructura visual de extracción: solo se detectó %d elemento.', 'Falta estructura visual de extracción: solo se detectaron %d elementos.', (int) $chunks, 'baloa-structure-auditor-seo' ), $chunks ) ),
             'why'     => __('Los Modelos de Lenguaje (LLMs) y los Fragmentos Destacados de Google prefieren extraer respuestas de listas con viñetas, tablas estructuradas o textos resaltados en negrita.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Convierte los párrafos largos y enumeraciones separadas por comas en listas (<ul> o <ol>), e inserta tablas de datos reales donde aplique.', 'baloa-structure-auditor-seo') ],
         ];
@@ -902,18 +1152,26 @@ class CheckCatalog {
         return [
             'title'   => __('Índice de Nebulosidad (Gunning Fog)', 'baloa-structure-auditor-seo'),
             'problem' => $msg,
-            'why'     => __('Esta métrica calcula el nivel educativo requerido para entender tu texto. Un número muy alto indica demasiadas palabras complejas (3+ sílabas) y frases largas que espantarán al lector común y dificultarán el procesamiento por IA.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Esta métrica calcula el nivel educativo requerido para entender tu texto. Un número muy alto indica demasiadas palabras complejas (3+ sílabas) y frases largas que cansan al lector y dificultan el procesamiento por IA.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Simplifica tu vocabulario evitando jerga innecesaria. Cambia palabras de más de 3 sílabas por sinónimos más comunes.', 'baloa-structure-auditor-seo') ],
         ];
     }
 
     private static function present_aeo_chunkability_score( string $severity, array $context ): array {
         $ratio = $context['ratio'] ?? 0;
+        $items = array_filter( (array) ( $context['items'] ?? [] ), 'is_string' );
+        $list  = [] !== $items
+            /* translators: %s: list of headings */
+            ? ' ' . sprintf( __( 'Por ejemplo: %s.', 'baloa-structure-auditor-seo' ), implode( ', ', array_map( static fn( $h ) => '«' . $h . '»', $items ) ) )
+            : '';
+        $problem = $severity === 'pass'
+            ? sprintf( __('Excelente chunkability para IA (%d%% de subencabezados con respuesta directa autónoma).', 'baloa-structure-auditor-seo'), $ratio )
+            : sprintf( __('Estructura de respuesta difusa (%d%% de ratio). Los primeros párrafos no dan respuestas directas.', 'baloa-structure-auditor-seo'), $ratio ) . $list;
         return [
             'title'   => __('Estructura RAG & Pirámide Invertida', 'baloa-structure-auditor-seo'),
-            'problem' => $severity === 'pass'
-                ? sprintf( __('Excelente chunkability para IA (%d%% de subencabezados con respuesta directa autónoma).', 'baloa-structure-auditor-seo'), $ratio )
-                : sprintf( __('Estructura de respuesta difusa (%d%% de ratio). Los primeros párrafos no dan respuestas directas.', 'baloa-structure-auditor-seo'), $ratio ),
+            'problem' => 'info' === $severity
+                ? $problem . ' ' . __( 'Oportunidad: aplícalo en tus páginas de servicio o del blog.', 'baloa-structure-auditor-seo' )
+                : $problem,
             'why'     => __('Los motores como Google AI Overviews y Perplexity buscan fragmentos de 40-80 palabras colocados inmediatamente bajo encabezados temáticos que respondan de forma contundente.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Escribe la respuesta principal en las dos primeras frases tras cada H2/H3 y luego profundiza.', 'baloa-structure-auditor-seo') ],
         ];
@@ -996,7 +1254,7 @@ class CheckCatalog {
             'problem' => $severity === 'pass'
                 ? sprintf( __('Negociación Markdown activa (Tokens: %s).', 'baloa-structure-auditor-seo'), $tokens ?: 'calculados' )
                 : __('El sitio no soporta negociación de contenido Markdown para agentes de IA.', 'baloa-structure-auditor-seo'),
-            'why'     => __('Los agentes autónomos solicitan Markdown mediante "Accept: text/markdown". Servirles Markdown en lugar de HTML reduce el consumo de contexto en un 90% y acelera la citabilidad.', 'baloa-structure-auditor-seo'),
+            'why'     => __('Los agentes autónomos solicitan Markdown mediante "Accept: text/markdown". Servirles Markdown en lugar de HTML reduce el texto que tienen que procesar y les facilita leer tu contenido.', 'baloa-structure-auditor-seo'),
             'how'     => [ __('Activa la Negociación Markdown en los ajustes del plugin para responder con contenido semántico optimizado al vuelo.', 'baloa-structure-auditor-seo') ],
         ];
     }

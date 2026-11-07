@@ -61,7 +61,7 @@ class DiagnosisBuilder {
 			],
 			'ubicacion'   => self::ubicacion( $module, $check, $details, $extracto ),
 			'guia_manual' => $steps,
-			'autofix'     => self::autofix( $url, $base_id, $module, $extracto, $details ),
+			'autofix'     => self::autofix( $url, $base_id, $module, $extracto, $details ) + [ 'check_id' => $id ],
 		];
 	}
 

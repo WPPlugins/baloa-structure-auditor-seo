@@ -154,7 +154,7 @@ class SettingsPresenter {
 			'pagespeed_api_key',
 			'text',
 			'AIzaSy...',
-			__( 'Opcional. Sin clave, PageSpeed API tiene límites de rate. Obtén una clave en Google Cloud Console.', 'baloa-structure-auditor-seo' )
+			__( 'Opcional pero recomendada. Sin clave, Core Web Vitals usa la cuota gratuita compartida de Google, que suele agotarse. La clave es gratis: en Google Cloud Console crea un proyecto, activa «PageSpeed Insights API» y genera una clave en APIs y servicios > Credenciales.', 'baloa-structure-auditor-seo' )
 		);
 	}
 
@@ -163,7 +163,7 @@ class SettingsPresenter {
 			'openai_api_key',
 			'password',
 			'sk-proj-...',
-			__( 'Necesario si deseas usar OpenAI GPT-4o para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
+			__( 'Necesario si deseas usar OpenAI para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
 		);
 	}
 
@@ -172,7 +172,7 @@ class SettingsPresenter {
 			'gemini_api_key',
 			'password',
 			'AIzaSy...',
-			__( 'Necesario si deseas usar Google Gemini 1.5 Pro para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
+			__( 'Necesario si deseas usar Google Gemini para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
 		);
 	}
 
@@ -181,7 +181,7 @@ class SettingsPresenter {
 			'claude_api_key',
 			'password',
 			'sk-ant-...',
-			__( 'Necesario si deseas usar Anthropic Claude 3.5 Sonnet para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
+			__( 'Necesario si deseas usar Anthropic Claude para el diagnóstico semántico.', 'baloa-structure-auditor-seo' )
 		);
 	}
 
@@ -190,9 +190,9 @@ class SettingsPresenter {
 			'ai_provider',
 			[
 				'default' => __( '🤖 BSA Expert Engine (Local)', 'baloa-structure-auditor-seo' ),
-				'openai'  => __( '🔮 OpenAI GPT-4o', 'baloa-structure-auditor-seo' ),
-				'gemini'  => __( '♊ Google Gemini 1.5 Pro', 'baloa-structure-auditor-seo' ),
-				'claude'  => __( '🦉 Anthropic Claude 3.5 Sonnet', 'baloa-structure-auditor-seo' ),
+				'openai'  => __( '🔮 OpenAI', 'baloa-structure-auditor-seo' ),
+				'gemini'  => __( '♊ Google Gemini', 'baloa-structure-auditor-seo' ),
+				'claude'  => __( '🦉 Anthropic Claude', 'baloa-structure-auditor-seo' ),
 			],
 			__( 'Elige el motor de IA predeterminado para el análisis del grupo de expertos.', 'baloa-structure-auditor-seo' )
 		);

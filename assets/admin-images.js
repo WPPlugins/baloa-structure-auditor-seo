@@ -167,7 +167,14 @@
         return typeof this.details.generic_count === 'number' ? this.details.generic_count : 0;
       },
 
+      // Con el fix de lazy aplicado, el punto está solucionado: esta pestaña no lo vuelve a señalar.
+      get lazyFixApplied() {
+        const check = this.checks.find(c => c.id === 'images_missing_lazy_loading');
+        return !!check && (check.is_resolved === true || check.severity === 'pass');
+      },
+
       get noLazyCount() {
+        if (this.lazyFixApplied) return 0;
         return typeof this.details.nolazy_count === 'number' ? this.details.nolazy_count : 0;
       },
 
@@ -225,7 +232,10 @@
           return `Se encontraron ${crits} problema(s) prioritario(s) en la configuración y renderizado de las imágenes de esta página.`;
         }
         if (noLazy > 0 || this.nonWebpCount > 0) {
-          return `Tus imágenes son accesibles, pero existen oportunidades de optimización en carga diferida (lazy loading) y formatos modernos.`;
+          const pendientes = [];
+          if (noLazy > 0) pendientes.push('carga diferida (lazy loading)');
+          if (this.nonWebpCount > 0) pendientes.push('formatos modernos');
+          return `Tus imágenes son accesibles, pero existen oportunidades de optimización en ${pendientes.join(' y ')}.`;
         }
         return 'Todas las imágenes analizadas cuentan con textos alternativos descriptivos, formatos optimizados y carga eficiente.';
       },
@@ -361,7 +371,7 @@
           } else if (c.id === 'images_generic_filename') {
             samples.forEach(s => genericSamples.add(s));
           } else if (c.id === 'images_missing_lazy_loading') {
-            samples.forEach(s => noLazySamples.add(s));
+            if (!this.lazyFixApplied) samples.forEach(s => noLazySamples.add(s));
           } else if (c.id === 'images_webp_format') {
             samples.forEach(s => nonWebpSamples.add(s));
           }

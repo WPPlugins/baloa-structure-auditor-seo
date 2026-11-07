@@ -88,5 +88,29 @@ $wpdb->query(
      OR option_name LIKE '_transient_timeout_baloa_%'"
 );
 
+// ── Search Console module (PRO): options and own tables ─────────────────────────
+// Transients use the "baloa_gsc_" prefix and are removed by the query above.
+foreach ( [
+    'baloa_gsc_credentials',
+    'baloa_gsc_account',
+    'baloa_gsc_property',
+    'baloa_gsc_cache_gen',
+    'baloa_gsc_inspections',
+    'baloa_gsc_inspect_queue',
+    'baloa_gsc_inspect_quota',
+    'baloa_gsc_404_log_enabled',
+    'baloa_gsc_schema_version',
+    'baloa_gsc_redirect_map',
+    'baloa_gsc_indexnow',
+    'baloa_gsc_indexnow_last',
+    'baloa_gsc_indexnow_queue',
+] as $baloa_structure_auditor_seo_gsc_option ) {
+    delete_option( $baloa_structure_auditor_seo_gsc_option );
+}
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}baloa_seo_404_log, {$wpdb->prefix}baloa_seo_redirects" );
+
 // ── Clear scheduled cron events ──────────────────────────────────────────────────
 wp_clear_scheduled_hook( 'baloa_structure_auditor_seo_run_scheduled' );
+wp_clear_scheduled_hook( 'baloa_gsc_daily_cleanup' );
+wp_clear_scheduled_hook( 'baloa_gsc_indexnow_flush' );

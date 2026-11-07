@@ -298,11 +298,55 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     return d;
   };
 
-  admin.renderDashboardResults = function (d) {
-    d = admin.adaptApiResponse(d);
-    admin.restoreKpiCardsHtml();
-    admin.state.lastDashboardResult = d;
+  /**
+   * Cuenta los checks de un resultado. Única fuente de verdad para todos los
+   * contadores del resumen (carga inicial, recarga y resultados diferidos).
+   */
+  admin.computeDashboardStats = function (d) {
+    let total = 0, critical = 0, warning = 0, good = 0, skipped = 0;
+    const problems = [];
+    const correctos = [];
 
+    (admin.MODULE_KEYS || []).forEach(modKey => {
+      const mod = d ? d[modKey] : null;
+      if ( ! mod ) return;
+      if ( mod.skipped || mod.error ) {
+        skipped++;
+        return;
+      }
+      if ( ! Array.isArray(mod.checks) ) return;
+      mod.checks.forEach(c => {
+        total++;
+        if ( c.severity === 'pass' || c.passed ) {
+          good++;
+          correctos.push(Object.assign({}, c, { module: modKey }));
+        } else {
+          if ( c.severity === 'critical' || c.severity === 'error' ) critical++;
+          else if ( c.severity === 'warning' ) warning++;
+          problems.push(Object.assign({}, c, { module: modKey }));
+        }
+      });
+    });
+
+    problems.sort((a, b) => {
+      const tierWeight = { high: 3, medium: 2, low: 1 };
+      const pA = tierWeight[a.priority_tier] || (a.severity === 'critical' || a.severity === 'error' ? 3 : (a.severity === 'warning' ? 2 : 1));
+      const pB = tierWeight[b.priority_tier] || (b.severity === 'critical' || b.severity === 'error' ? 3 : (b.severity === 'warning' ? 2 : 1));
+      if (pB !== pA) return pB - pA;
+      const autoA = a.supports_autofix ? 1 : 0;
+      const autoB = b.supports_autofix ? 1 : 0;
+      if (autoB !== autoA) return autoB - autoA;
+      return (b.score_impact_pts || 0) - (a.score_impact_pts || 0);
+    });
+
+    return { total, critical, warning, good, skipped, problems, correctos };
+  };
+
+  /**
+   * Pinta el resumen (nota global, KPIs, contadores, prioridades y badges) a partir
+   * de un resultado. La usan la carga inicial y la llegada de módulos diferidos.
+   */
+  admin.paintDashboardSummary = function (d) {
     // 1. UPDATE HERO SCORE & GAUGE
     const gScore = d.global_score ?? 0;
     const scoreValEl = document.getElementById('baloa-global-score');
@@ -360,33 +404,9 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
     admin.updateAiCard(d);
 
-    // 2. TALLY ALL STATS
-    let total = 0, critical = 0, warning = 0, good = 0;
-    const modules = {};
-    admin.MODULE_KEYS.forEach(k => { if ( d[k] ) modules[k] = d[k]; });
-
-    const problems = [];
-    const correctos = [];
-
-    let skipped = 0;
-    Object.entries(modules).forEach(([modKey, mod]) => {
-      if ( mod?.skipped || mod?.error ) {
-        skipped++;
-        return;
-      }
-      if ( ! mod?.checks ) return;
-      mod.checks.forEach(c => {
-        total++;
-        if ( c.severity === 'pass' || c.passed ) {
-          good++;
-          correctos.push(Object.assign({}, c, { module: modKey }));
-        } else {
-          if ( c.severity === 'critical' || c.severity === 'error' ) critical++;
-          else if ( c.severity === 'warning' ) warning++;
-          problems.push(Object.assign({}, c, { module: modKey }));
-        }
-      });
-    });
+    // 2. TALLY ALL STATS (función única de conteo)
+    const stats = admin.computeDashboardStats(d);
+    const { total, critical, warning, skipped, problems, correctos } = stats;
 
     const countCritEl = document.getElementById('baloa-count-crit');
     if (countCritEl) countCritEl.textContent = critical;
@@ -414,19 +434,16 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     }
 
     // 3. COMPILE LISTS AND RENDER
-    problems.sort((a, b) => {
-      const tierWeight = { high: 3, medium: 2, low: 1 };
-      const pA = tierWeight[a.priority_tier] || (a.severity === 'critical' || a.severity === 'error' ? 3 : (a.severity === 'warning' ? 2 : 1));
-      const pB = tierWeight[b.priority_tier] || (b.severity === 'critical' || b.severity === 'error' ? 3 : (b.severity === 'warning' ? 2 : 1));
-      if (pB !== pA) return pB - pA;
-      const autoA = a.supports_autofix ? 1 : 0;
-      const autoB = b.supports_autofix ? 1 : 0;
-      if (autoB !== autoA) return autoB - autoA;
-      return (b.score_impact_pts || 0) - (a.score_impact_pts || 0);
-    });
-
     admin.state.globalProblems = problems;
     admin.state.globalCorrectos = correctos;
+    admin.state.dashboardStats = {
+      total: total,
+      critical: critical,
+      warning: warning,
+      good: stats.good,
+      skipped: skipped,
+      problems: problems.length
+    };
 
     // Render Top Priorities section in Resumen
     admin.renderTopPriorities(problems, d);
@@ -436,6 +453,19 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     problems.forEach(p => totalMin += admin.getHeuristics(p, p.module, p.severity).tiempo_min);
     const timeEstEl = document.getElementById('baloa-time-est');
     if (timeEstEl) timeEstEl.innerHTML = totalMin + ' <span>min</span>';
+
+    admin.updateSidebarBadges(d);
+    return stats;
+  };
+
+  admin.renderDashboardResults = function (d) {
+    d = admin.adaptApiResponse(d);
+    admin.restoreKpiCardsHtml();
+    admin.state.lastDashboardResult = d;
+
+    const summary = admin.paintDashboardSummary(d);
+    const problems = summary.problems;
+    const correctos = summary.correctos;
 
     if (admin.state.activeModule !== 'problemas') {
       admin.state.activeModule = 'resumen';
@@ -497,8 +527,6 @@ if (typeof window.BALOA_Admin !== 'undefined') {
         admin.renderQuickWinsAndCorrectos(problems, correctos);
       }
     }
-
-    admin.updateSidebarBadges(d);
   };
 
   /**

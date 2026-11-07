@@ -222,6 +222,8 @@ class ScoringEngine {
             'cwv_mobile'  => $result->cwvMobile,
             'cwv_desktop' => $result->cwvDesktop,
             'links'       => $result->links,
+            'images'      => $result->images,
+            'gsc'         => $result->gsc,
         ];
 
         return self::calculate_global_score_from_modules( $modules );

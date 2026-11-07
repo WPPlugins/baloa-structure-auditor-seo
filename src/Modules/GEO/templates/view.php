@@ -41,14 +41,14 @@ if ( ! defined( 'ABSPATH' ) ) {
                 </g>
                 <g transform="translate(740, 205)">
                     <rect x="0" y="0" width="135" height="60" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5" filter="drop-shadow(0 4px 12px rgba(0,0,0,0.04))"/>
-                    <text x="12" y="20" fill="#0B1220" font-size="11" font-weight="800">Gemini 1.5</text>
+                    <text x="12" y="20" fill="#0B1220" font-size="11" font-weight="800">Gemini</text>
                     <text x="12" y="38" fill="#2563EB" font-size="14" font-weight="900">91.0%</text>
                     <rect x="80" y="24" width="45" height="15" rx="3" fill="#ECFDF5"/>
                     <text x="102" y="35" fill="#22C55E" font-size="7.5" font-weight="800" text-anchor="middle">CITADO ✓</text>
                 </g>
                 <g transform="translate(895, 205)">
                     <rect x="0" y="0" width="135" height="60" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5" filter="drop-shadow(0 4px 12px rgba(0,0,0,0.04))"/>
-                    <text x="12" y="20" fill="#0B1220" font-size="11" font-weight="800">Claude 3.5</text>
+                    <text x="12" y="20" fill="#0B1220" font-size="11" font-weight="800">Claude</text>
                     <text x="12" y="38" fill="#2563EB" font-size="14" font-weight="900">88.5%</text>
                     <rect x="80" y="24" width="45" height="15" rx="3" fill="#ECFDF5"/>
                     <text x="102" y="35" fill="#22C55E" font-size="7.5" font-weight="800" text-anchor="middle">CITADO ✓</text>

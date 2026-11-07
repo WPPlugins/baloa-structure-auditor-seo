@@ -71,9 +71,9 @@ class Settings {
 			return;
 		}
 		$ai_fields = [
-			'baloa_structure_auditor_seo_openai_api_key'  => [ __( 'OpenAI API Key (GPT-4o)', 'baloa-structure-auditor-seo' ), 'render_field_openai_key' ],
-			'baloa_structure_auditor_seo_gemini_api_key'  => [ __( 'Google Gemini API Key (1.5 Pro)', 'baloa-structure-auditor-seo' ), 'render_field_gemini_key' ],
-			'baloa_structure_auditor_seo_claude_api_key'  => [ __( 'Anthropic Claude API Key (3.5 Sonnet)', 'baloa-structure-auditor-seo' ), 'render_field_claude_key' ],
+			'baloa_structure_auditor_seo_openai_api_key'  => [ __( 'OpenAI API Key', 'baloa-structure-auditor-seo' ), 'render_field_openai_key' ],
+			'baloa_structure_auditor_seo_gemini_api_key'  => [ __( 'Google Gemini API Key', 'baloa-structure-auditor-seo' ), 'render_field_gemini_key' ],
+			'baloa_structure_auditor_seo_claude_api_key'  => [ __( 'Anthropic Claude API Key', 'baloa-structure-auditor-seo' ), 'render_field_claude_key' ],
 			'baloa_structure_auditor_seo_ai_provider'     => [ __( 'Motor de IA Predeterminado', 'baloa-structure-auditor-seo' ), 'render_field_ai_provider' ],
 		];
 		foreach ( $ai_fields as $id => [ $label, $method ] ) {
@@ -226,6 +226,7 @@ class Settings {
 				'cwv'         => 1.5,
 				'links'       => 1.0,
 				'geo'         => 1.5, // SEO Local
+				'gsc'         => 1.5, // Indexación confirmada por Google (solo con Search Console conectado e inspección en caché)
 			],
 		];
 	}

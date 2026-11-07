@@ -373,7 +373,7 @@
           metricSub: d.flesch_label || 'Flesch',
           problemCount: fleschProblems.length,
           problemCountText: fleschProblems.length === 0 ? 'Sin problemas' : `${fleschProblems.length} ${fleschProblems.length === 1 ? 'problema' : 'problemas'}`,
-          desc: 'Índice de facilidad de lectura Flesch-Szigriszt adaptado al idioma español.',
+          desc: 'Índice de facilidad de lectura Fernández-Huerta (fórmula de Flesch adaptada al español).',
           iconSvg: this.renderIcon('book-open', 20),
           explanation: fleschOk 
             ? 'El texto presenta una complejidad sintáctica adecuada. La longitud media de las palabras y oraciones permite una asimilación rápida.'
@@ -625,7 +625,7 @@
         const items = [];
 
         if (this.activeArea === 'flesch_comprehension') {
-          items.push({ label: 'Fórmula aplicada:', value: 'Flesch-Szigriszt (Fernández-Huerta para español)' });
+          items.push({ label: 'Fórmula aplicada:', value: 'Fernández-Huerta (Flesch adaptado al español)' });
           items.push({ label: 'Constantes:', value: '206.84 - (60.1 * ASW) - (1.02 * ASL)' });
           items.push({ label: 'Palabras analizadas:', value: `${d.word_count || 0}` });
           items.push({ label: 'Oraciones analizadas:', value: `${d.sentence_count || 0}` });

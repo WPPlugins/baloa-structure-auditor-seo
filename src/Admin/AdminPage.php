@@ -274,6 +274,22 @@ class AdminPage {
         }
 
         $results = \BaloaStructureAuditorSEO\Core\ReadinessChecker::run();
+        // Comprobaciones del entorno (no son checks de análisis): nombre visible en español.
+        $readiness_labels = [
+            'php_version'        => __( 'Versión de PHP', 'baloa-structure-auditor-seo' ),
+            'wp_version'         => __( 'Versión de WordPress', 'baloa-structure-auditor-seo' ),
+            'memory_limit'       => __( 'Límite de memoria', 'baloa-structure-auditor-seo' ),
+            'max_execution_time' => __( 'Tiempo máximo de ejecución', 'baloa-structure-auditor-seo' ),
+            'text_domain'        => __( 'Dominio de traducción', 'baloa-structure-auditor-seo' ),
+            'translation_files'  => __( 'Archivos de traducción', 'baloa-structure-auditor-seo' ),
+            'uninstall_exists'   => __( 'Archivo de desinstalación', 'baloa-structure-auditor-seo' ),
+            'readme_exists'      => __( 'Archivo readme', 'baloa-structure-auditor-seo' ),
+            'ssl_verify'         => __( 'Verificación SSL', 'baloa-structure-auditor-seo' ),
+            'no_debug_outputs'   => __( 'Sin salidas de depuración', 'baloa-structure-auditor-seo' ),
+            'ajax_nonce'         => __( 'Nonce en AJAX', 'baloa-structure-auditor-seo' ),
+            'template_escaping'  => __( 'Escapado en plantillas', 'baloa-structure-auditor-seo' ),
+            'cron_registered'    => __( 'Tarea programada (cron)', 'baloa-structure-auditor-seo' ),
+        ];
         ?>
         <div class="wrap">
             <h1>Baloa Structure Auditor for SEO - Readiness Checker</h1>
@@ -292,7 +308,7 @@ class AdminPage {
                     <tbody>
                         <?php foreach ( $results as $check => $result ) : ?>
                         <tr>
-                            <td><?php echo esc_html( ucwords( str_replace( '_', ' ', $check ) ) ); ?></td>
+                            <td><?php echo esc_html( $readiness_labels[ $check ] ?? \BaloaStructureAuditorSEO\Core\CheckCatalog::display_name( (string) $check ) ); ?></td>
                             <td>
                                 <?php
                                 $icon = 'pass' === $result['status'] ? '✅' : ( 'warn' === $result['status'] ? '⚠️' : '❌' );

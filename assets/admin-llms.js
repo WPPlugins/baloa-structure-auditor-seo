@@ -364,6 +364,8 @@
           else if (c.id === 'llms_has_links') title = 'El archivo llms.txt no contiene enlaces a recursos';
           else if (c.id === 'llms_length') title = 'El archivo llms.txt es demasiado breve';
           else if (c.id === 'robots_txt_present') title = 'Archivo /robots.txt ausente';
+          else if (c.id === 'sitemap_present') title = 'Sitemap XML no encontrado';
+          else if (c.id === 'robots_sitemap_directive') title = 'robots.txt no indica dónde está el sitemap';
           else if (c.id === 'ai_crawlers_wildcard_blocked') title = 'Crawlers de IA bloqueados por regla wildcard (*)';
           else if (c.id === 'geo_citation_readiness') title = 'Potencial de citabilidad generativa moderado';
 

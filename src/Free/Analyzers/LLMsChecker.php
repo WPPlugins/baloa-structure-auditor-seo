@@ -24,16 +24,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 class LLMsChecker extends BaseAnalyzer {
 
 	const AI_CRAWLERS = [
-		'GPTBot'          => 'OpenAI / ChatGPT',
-		'ClaudeBot'       => 'Anthropic / Claude',
-		'Google-Extended' => 'Google Gemini / AI Overviews',
-		'PerplexityBot'   => 'Perplexity AI',
-		'Applebot'        => 'Apple / Siri',
-		'FacebookBot'     => 'Meta AI',
-		'Bytespider'      => 'ByteDance / TikTok AI',
-		'CCBot'           => 'Common Crawl (datasets IA)',
-		'anthropic-ai'    => 'Anthropic crawler',
-		'cohere-ai'       => 'Cohere AI',
+		'GPTBot'             => 'OpenAI / ChatGPT',
+		'ClaudeBot'          => 'Anthropic / Claude',
+		'Google-Extended'    => 'Google Gemini / AI Overviews',
+		'PerplexityBot'      => 'Perplexity AI',
+		'Applebot-Extended'  => 'Apple Intelligence',
+		'Applebot'           => 'Apple / Siri',
+		'Amazonbot'          => 'Amazon / Alexa AI',
+		'FacebookBot'        => 'Meta AI',
+		'Bytespider'         => 'ByteDance / TikTok AI',
+		'CCBot'              => 'Common Crawl (datasets IA)',
+		'anthropic-ai'       => 'Anthropic crawler',
+		'cohere-ai'          => 'Cohere AI',
 	];
 
 	public function analyze( \BaloaStructureAuditorSEO\Core\DTO\AnalysisContext $context ): \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult {
@@ -50,7 +52,8 @@ class LLMsChecker extends BaseAnalyzer {
 		$details = [];
 
 		self::check_llms_files( $base_url, $checks, $details );
-		self::check_robots_txt( $base_url, $checks, $details );
+		$robots_body = self::check_robots_txt( $base_url, $checks, $details );
+		self::check_sitemap( $base_url, $robots_body, $checks, $details );
 		self::check_agent_link_headers( $base_url, $checks, $details );
 		self::check_markdown_negotiation( $page_url, $checks, $details );
 		self::check_citation_readiness( $html, $checks, $details );
@@ -92,37 +95,150 @@ class LLMsChecker extends BaseAnalyzer {
 		$checks[] = [ 'id' => 'llms_full_txt_present', 'severity' => 'pass', 'category' => 'geo', 'message' => '/llms-full.txt encontrado' ];
 	}
 
-	private static function check_robots_txt( string $base_url, array &$checks, array &$details ): void {
+	/**
+	 * @return string Contenido de robots.txt ('' si no existe).
+	 */
+	private static function check_robots_txt( string $base_url, array &$checks, array &$details ): string {
 		$robots = self::fetch_file( $base_url . '/robots.txt' );
 		$details['robots_found']        = $robots['found'];
 		$details['has_physical_robots'] = defined( 'ABSPATH' ) && file_exists( ABSPATH . 'robots.txt' );
 
 		if ( ! $robots['found'] ) {
 			$checks[] = [ 'id' => 'robots_txt_present', 'severity' => 'error', 'category' => 'seo', 'message' => '/robots.txt ausente', 'recommendation' => 'Crea un /robots.txt. Es fundamental para controlar que crawlers (incluyendo los de IA) pueden acceder a tu sitio.', 'supports_autofix' => false ];
-			return;
+			return '';
 		}
 
 		$checks[] = [ 'id' => 'robots_txt_present', 'severity' => 'pass', 'category' => 'seo', 'message' => '/robots.txt encontrado' ];
 		$results  = self::check_ai_crawlers( $robots['body'] );
 		$details['crawler_status'] = $results;
 
-		self::process_crawler_rules( $results, $checks );
+		self::process_crawler_rules( $results, $checks, self::baloa_managed_agents( $robots['body'] ) );
 		self::check_content_signals_in_robots( $robots['body'], $checks, $details );
+		return $robots['body'];
 	}
 
-	private static function process_crawler_rules( array $results, array &$checks ): void {
+	/**
+	 * Sitemap XML: que exista y que robots.txt lo anuncie.
+	 */
+	private static function check_sitemap( string $base_url, string $robots_body, array &$checks, array &$details ): void {
+		preg_match_all( '/^\s*sitemap\s*:\s*(\S+)/im', $robots_body, $m );
+		$declared = array_values( array_unique( array_map( 'trim', $m[1] ) ) );
+		$sitemap  = self::find_sitemap( $base_url, $declared );
+
+		$details['sitemap_url']         = $sitemap;
+		$details['robots_has_sitemap'] = ! empty( $declared );
+
+		if ( '' === $sitemap ) {
+			$checks[] = [
+				'id'             => 'sitemap_present',
+				'severity'       => 'warning',
+				'category'       => 'seo',
+				'message'        => 'Sitemap XML no encontrado',
+				'recommendation' => 'No se encontró sitemap.xml, sitemap_index.xml ni wp-sitemap.xml. WordPress genera uno propio salvo que esté desactivado (o el sitio esté marcado para que no lo indexen los buscadores); actívalo o el de tu plugin SEO.',
+			];
+			return;
+		}
+
+		$checks[] = [ 'id' => 'sitemap_present', 'severity' => 'pass', 'category' => 'seo', 'message' => 'Sitemap XML encontrado', 'context' => [ 'url' => $sitemap ] ];
+		if ( '' !== trim( $robots_body ) ) {
+			self::evaluate_robots_sitemap_directive( $sitemap, ! empty( $declared ), $checks );
+		}
+	}
+
+	private static function evaluate_robots_sitemap_directive( string $sitemap, bool $declared, array &$checks ): void {
+		if ( $declared ) {
+			$checks[] = [ 'id' => 'robots_sitemap_directive', 'severity' => 'pass', 'category' => 'seo', 'message' => 'robots.txt indica dónde está el sitemap' ];
+			return;
+		}
+		$checks[] = [
+			'id'             => 'robots_sitemap_directive',
+			'severity'       => 'warning',
+			'category'       => 'seo',
+			'message'        => 'robots.txt no indica dónde está el sitemap',
+			'recommendation' => "Añade a robots.txt la línea «Sitemap: {$sitemap}» para que buscadores y agentes de IA encuentren todas tus páginas.",
+			'context'        => [ 'url' => $sitemap ],
+		];
+	}
+
+	/**
+	 * Primera URL que responde con un sitemap XML real: las declaradas en robots.txt y luego las rutas habituales.
+	 *
+	 * @param string[] $declared URLs de las líneas Sitemap: de robots.txt.
+	 */
+	private static function find_sitemap( string $base_url, array $declared ): string {
+		$candidates = array_merge( array_slice( $declared, 0, 3 ), [ $base_url . '/sitemap_index.xml', $base_url . '/sitemap.xml', $base_url . '/wp-sitemap.xml' ] );
+		foreach ( array_unique( $candidates ) as $candidate ) {
+			$file = self::fetch_file( $candidate );
+			if ( $file['found'] && ( str_contains( $file['body'], '<urlset' ) || str_contains( $file['body'], '<sitemapindex' ) ) ) {
+				return $candidate;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * User-agents que escribió el propio Baloa (sección «AI Crawlers Control» de robots.txt): su bloqueo
+	 * es una decisión del dueño tomada desde el plugin, no un fallo.
+	 *
+	 * @return string[] Nombres en minúsculas.
+	 */
+	private static function baloa_managed_agents( string $robots ): array {
+		$pos = strpos( $robots, 'Baloa Structure Auditor - AI Crawlers Control' );
+		if ( false === $pos ) {
+			return [];
+		}
+		$section = (string) substr( $robots, $pos );
+		$next    = strpos( $section, "\n#", 1 );
+		$section = false === $next ? $section : substr( $section, 0, $next );
+		preg_match_all( '/^user-agent\s*:\s*(.+)$/im', $section, $m );
+		return array_map( static fn( $a ) => mb_strtolower( trim( $a ) ), $m[1] );
+	}
+
+	private static function process_crawler_rules( array $results, array &$checks, array $managed = [] ): void {
 		foreach ( $results['allowed'] as $bot ) {
 			$checks[] = [ 'id' => 'crawler_allowed_' . self::slug( $bot ), 'severity' => 'pass', 'category' => 'geo', 'message' => "AI crawler permitido: {$bot}" ];
 		}
 		foreach ( $results['explicit_blocked'] as $bot ) {
+			$ua = mb_strtolower( trim( (string) strtok( $bot, '(' ) ) );
+			if ( in_array( $ua, $managed, true ) ) {
+				$checks[] = [
+					'id'               => 'crawler_blocked_' . self::slug( $bot ),
+					'severity'         => 'info',
+					'category'         => 'geo',
+					/* translators: %s: rastreador de IA */
+					'message'          => sprintf( __( '%s está bloqueado a propósito desde el control de rastreadores de Baloa.', 'baloa-structure-auditor-seo' ), $bot ),
+					'recommendation'   => __( 'Es una decisión tuya, no un fallo. Si quieres que esa IA pueda leer tu web y citarte, permítelo en Visibilidad IA > Rastreadores.', 'baloa-structure-auditor-seo' ),
+					'context'          => [ 'bot' => $bot, 'managed_by_baloa' => true ],
+					'supports_autofix' => false,
+				];
+				continue;
+			}
 			$checks[] = [ 'id' => 'crawler_blocked_' . self::slug( $bot ), 'severity' => 'warning', 'category' => 'geo', 'message' => "AI crawler bloqueado explícitamente: {$bot}", 'recommendation' => "El crawler {$bot} tiene una regla Disallow explícita en robots.txt. Si no es intencional, elimina o ajusta la regla para ese User-agent.", 'context' => [ 'bot' => $bot ], 'supports_autofix' => false ];
 		}
 		if ( ! empty( $results['wildcard_blocked'] ) ) {
 			$checks[] = self::build_consolidated_crawler_warning( $results['wildcard_blocked'] );
 		}
-		foreach ( $results['unlisted'] as $bot ) {
-			$checks[] = [ 'id' => 'crawler_unlisted_' . self::slug( $bot ), 'severity' => 'warning', 'category' => 'geo', 'message' => "AI crawler sin regla explícita: {$bot}", 'recommendation' => "Agrega una regla explícita para {$bot} en robots.txt. Sin regla, el comportamiento depende del wildcard (*). Es recomendable ser explícito para tener control total.", 'context' => [ 'bot' => $bot ], 'supports_autofix' => false ];
+		if ( ! empty( $results['unlisted'] ) ) {
+			$checks[] = self::build_unlisted_crawlers_info( $results['unlisted'] );
 		}
+	}
+
+	/**
+	 * Un solo aviso para los rastreadores sin regla propia. Sin bloqueo general (*) pueden entrar,
+	 * así que es información (no resta nota): una regla propia solo sirve para decidir uno por uno.
+	 */
+	private static function build_unlisted_crawlers_info( array $bots ): array {
+		$count = count( $bots );
+		return [
+			'id'               => 'ai_crawlers_unlisted',
+			'severity'         => 'info',
+			'category'         => 'geo',
+			/* translators: 1: número de rastreadores, 2: lista de rastreadores */
+			'message'          => sprintf( _n( '%1$d rastreador de IA no tiene regla propia en robots.txt, así que sigue la regla general (*), que le deja entrar: %2$s.', '%1$d rastreadores de IA no tienen regla propia en robots.txt, así que siguen la regla general (*), que les deja entrar: %2$s.', $count, 'baloa-structure-auditor-seo' ), $count, implode( ', ', $bots ) ),
+			'recommendation'   => __( 'No hace falta cambiar nada. Añade una regla para alguno solo si quieres bloquearlo o permitirlo de forma distinta al resto.', 'baloa-structure-auditor-seo' ),
+			'context'          => [ 'unlisted_bots' => $bots, 'unlisted_count' => $count ],
+			'supports_autofix' => false,
+		];
 	}
 
 	private static function validate_llms_structure( string $content ): array {
@@ -168,13 +284,59 @@ class LLMsChecker extends BaseAnalyzer {
 
 	private static function check_ai_crawlers( string $robots_content ): array {
 		$allowed = []; $explicit_blocked = []; $wildcard_blocked = []; $unlisted = [];
-		$content_lower  = mb_strtolower( $robots_content );
-		$wildcard_block = (bool) preg_match( '/user-agent:\s*\*.*?disallow:\s*\//si', $content_lower );
+
+		// Parse robots.txt line by line into structured directives per user-agent block (RFC 9309 compliant)
+		$lines = preg_split( "/\r\n|\n|\r/", $robots_content );
+		$current_agents = [];
+		$agent_rules = [];
+
+		foreach ( (array) $lines as $line ) {
+			$clean = trim( preg_replace( '/#.*$/', '', (string) $line ) );
+			if ( '' === $clean ) {
+				continue;
+			}
+			if ( preg_match( '/^user-agent\s*:\s*(.+)$/i', $clean, $m ) ) {
+				$agent = mb_strtolower( trim( $m[1] ) );
+				$current_agents = [ $agent ];
+				if ( ! isset( $agent_rules[ $agent ] ) ) {
+					$agent_rules[ $agent ] = [ 'disallow' => [], 'allow' => [] ];
+				}
+			} elseif ( preg_match( '/^disallow\s*:\s*(.*)$/i', $clean, $m ) ) {
+				$path = trim( $m[1] );
+				foreach ( $current_agents as $agent ) {
+					$agent_rules[ $agent ]['disallow'][] = $path;
+				}
+			} elseif ( preg_match( '/^allow\s*:\s*(.*)$/i', $clean, $m ) ) {
+				$path = trim( $m[1] );
+				foreach ( $current_agents as $agent ) {
+					$agent_rules[ $agent ]['allow'][] = $path;
+				}
+			}
+		}
+
+		// A wildcard block exists ONLY if '*' disallows root ('/' or '/*') without allowing it
+		$wildcard_block = false;
+		if ( isset( $agent_rules['*'] ) ) {
+			$disallows   = $agent_rules['*']['disallow'];
+			$allows      = $agent_rules['*']['allow'];
+			$blocks_root = in_array( '/', $disallows, true ) || in_array( '/*', $disallows, true );
+			$allows_root = in_array( '/', $allows, true ) || in_array( '/*', $allows, true );
+			if ( $blocks_root && ! $allows_root ) {
+				$wildcard_block = true;
+			}
+		}
 
 		foreach ( self::AI_CRAWLERS as $bot => $label ) {
-			$display = "{$bot} ({$label})";
-			if ( preg_match( '/user-agent:\s*' . preg_quote( mb_strtolower( $bot ), '/' ) . '.*?(?=user-agent:|$)/si', $content_lower, $match ) ) {
-				if ( preg_match( '/disallow:\s*\//i', $match[0] ) ) {
+			$display   = "{$bot} ({$label})";
+			$bot_lower = mb_strtolower( $bot );
+
+			if ( isset( $agent_rules[ $bot_lower ] ) ) {
+				$disallows   = $agent_rules[ $bot_lower ]['disallow'];
+				$allows      = $agent_rules[ $bot_lower ]['allow'];
+				$blocks_root = in_array( '/', $disallows, true ) || in_array( '/*', $disallows, true );
+				$allows_root = in_array( '/', $allows, true ) || in_array( '/*', $allows, true );
+
+				if ( $blocks_root && ! $allows_root ) {
 					$explicit_blocked[] = $display;
 				} else {
 					$allowed[] = $display;
@@ -214,7 +376,7 @@ class LLMsChecker extends BaseAnalyzer {
 	}
 
 	private static function fetch_file( string $url ): array {
-		$response = wp_remote_get( $url, Http::args( [
+		$response = wp_safe_remote_get( $url, Http::args( [
 			'timeout' => 8,
 			'headers' => [ 'User-Agent' => 'Baloa-Structure-Auditor-SEO/1.0' ],
 		] ) );
@@ -280,7 +442,7 @@ class LLMsChecker extends BaseAnalyzer {
 				'severity'       => 'warning',
 				'category'       => 'geo',
 				'message'        => "Potencial de citabilidad IA moderado ({$score}%)",
-				'recommendation' => 'Para que ChatGPT, Perplexity y Gemini citen tu contenido, incluye definiciones directas (ej: "X es..."), listas con viñetas y datos numéricos o porcentajes concretos.',
+				'recommendation' => 'Incluye definiciones directas (ej: "X es...") y listas con viñetas. Añade los datos verificables que tengas (precios, plazos, resultados medidos), con su fuente.',
 			];
 		}
 	}
@@ -312,7 +474,7 @@ class LLMsChecker extends BaseAnalyzer {
 			return;
 		}
 
-		$link_header = wp_remote_retrieve_header( $response, 'link' );
+		$link_header = self::header( $response, 'link' );
 		$has_links   = ! empty( $link_header ) && ( str_contains( $link_header, 'rel="service-doc"' ) || str_contains( $link_header, 'rel="sitemap"' ) );
 		$details['link_headers_found'] = $has_links;
 
@@ -331,12 +493,27 @@ class LLMsChecker extends BaseAnalyzer {
 		];
 	}
 
+	/**
+	 * Cabecera HTTP como texto: si la respuesta trae la cabecera repetida (varias "Link:"),
+	 * WordPress la devuelve como array y se une con ", ".
+	 */
+	private static function header( mixed $response, string $name ): string {
+		return self::header_to_string( wp_remote_retrieve_header( $response, $name ) );
+	}
+
+	private static function header_to_string( mixed $value ): string {
+		if ( is_array( $value ) ) {
+			return implode( ', ', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) );
+		}
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
 	private static function check_markdown_negotiation( string $url, array &$checks, array &$details ): void {
 		if ( empty( $url ) || ! filter_var( $url, FILTER_VALIDATE_URL ) ) {
 			return;
 		}
 
-		$response = wp_remote_get( $url, Http::args( [
+		$response = wp_safe_remote_get( $url, Http::args( [
 			'timeout' => 5,
 			'headers' => [ 'Accept' => 'text/markdown', 'User-Agent' => 'Baloa-Structure-Auditor-SEO/1.0' ],
 		] ) );
@@ -345,8 +522,8 @@ class LLMsChecker extends BaseAnalyzer {
 			return;
 		}
 
-		$content_type = (string) wp_remote_retrieve_header( $response, 'content-type' );
-		$tokens       = (string) wp_remote_retrieve_header( $response, 'x-markdown-tokens' );
+		$content_type = self::header( $response, 'content-type' );
+		$tokens       = self::header( $response, 'x-markdown-tokens' );
 		$is_markdown  = str_contains( strtolower( $content_type ), 'text/markdown' );
 
 		$details['markdown_negotiation_active'] = $is_markdown;
@@ -362,7 +539,7 @@ class LLMsChecker extends BaseAnalyzer {
 			'severity'       => 'warning',
 			'category'       => 'geo',
 			'message'        => 'Sin soporte de Negociación Markdown para agentes de IA',
-			'recommendation' => 'Habilita la Negociación de Contenido Markdown en el plugin para que agentes como Cursor, Perplexity o Claude reciban el contenido limpio sin HTML, ahorrando 90% de tokens.',
+			'recommendation' => 'Habilita la Negociación de Contenido Markdown en el plugin para que agentes como Cursor, Perplexity o Claude reciban el contenido limpio, sin HTML.',
 			'supports_autofix' => false,
 		];
 	}
@@ -393,7 +570,8 @@ class LLMsChecker extends BaseAnalyzer {
 	}
 
 	private static function slug( string $text ): string {
-		return strtolower( preg_replace( '/[^a-z0-9]+/i', '_', $text ) );
+		// Sin guion bajo al final: «GPTBot (OpenAI / ChatGPT)» → gptbot_openai_chatgpt.
+		return trim( strtolower( (string) preg_replace( '/[^a-z0-9]+/i', '_', $text ) ), '_' );
 	}
 
 	public function id(): string {

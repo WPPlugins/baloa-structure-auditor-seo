@@ -45,6 +45,31 @@ class DOMUtils {
     }
 
     /**
+     * Extract normalized clean plain text from a DOM node.
+     *
+     * @param \DOMNode $node The node to extract text from.
+     * @return string Clean plain text with normalized spaces.
+     */
+    public static function get_clean_text( \DOMNode $node ): string {
+        $text = $node->textContent ?? '';
+        return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+    }
+
+    /**
+     * Texto que ve el usuario en el body: sin script, style, noscript ni template, y con un espacio
+     * entre nodos (textContent pega bloques vecinos: «TecniCoelhoEscríbenos», «beneficiariosLeer más»).
+     */
+    public static function visible_text( \DOMDocument $dom ): string {
+        $root  = $dom->getElementsByTagName( 'body' )->item( 0 ) ?? $dom;
+        $nodes = ( new \DOMXPath( $dom ) )->query( './/text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::noscript) and not(ancestor::template)]', $root );
+        $parts = [];
+        foreach ( $nodes ?: [] as $node ) {
+            $parts[] = $node->nodeValue;
+        }
+        return trim( (string) preg_replace( '/\s+/u', ' ', implode( ' ', $parts ) ) );
+    }
+
+    /**
      * Count occurrences of a specific tag in a DOMDocument.
      *
      * @param \DOMDocument $dom The DOM document.

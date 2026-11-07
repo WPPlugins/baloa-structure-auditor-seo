@@ -207,12 +207,15 @@ class HistoryService {
 		}
 
 		$resolved_items = [];
-		$current_issue_ids = array_column( $current_issues, 'id' );
+		$current_issue_ids = array_map( [ self::class, 'canonical_check_id' ], array_column( $current_issues, 'id' ) );
+		$current_pass_ids  = array_map( [ self::class, 'canonical_check_id' ], (array) $current_passed );
 
-		// 1. Identify items present in baseline that are no longer failing in current scan
+		// 1. Items del análisis inicial que ahora aprueban. Si una revisión ya no se hace o dejó de
+		// restar (pasó a info), no está "resuelta": no se cuenta (el informe explica el cambio aparte).
 		foreach ( $initial_issues as $init_issue ) {
 			$id = $init_issue['id'] ?? '';
-			if ( ! in_array( $id, $current_issue_ids, true ) ) {
+			$canonical = self::canonical_check_id( $id );
+			if ( ! in_array( $canonical, $current_issue_ids, true ) && ( in_array( $canonical, $current_pass_ids, true ) || isset( $resolved_ledger[ $id ] ) ) ) {
 				$method = 'manual';
 				$ts = $current['timestamp'] ?? time();
 				if ( isset( $resolved_ledger[ $id ] ) ) {
@@ -231,6 +234,10 @@ class HistoryService {
 
 		// 2. Add any items in resolution ledger not already included
 		foreach ( $resolved_ledger as $id => $meta ) {
+			// Un Auto-Fix aplicado que la página publicada todavía no refleja sigue pendiente.
+			if ( in_array( self::canonical_check_id( (string) $id ), $current_issue_ids, true ) ) {
+				continue;
+			}
 			$already_added = false;
 			foreach ( $resolved_items as $ri ) {
 				if ( $ri['id'] === $id ) {
@@ -274,6 +281,13 @@ class HistoryService {
 			'pending_items'  => $pending_items,
 			'snapshots_count'=> count( $history ),
 		];
+	}
+
+	/**
+	 * ID comparable entre versiones: los de rastreadores terminaban en "_" hasta la 5.1.3.
+	 */
+	public static function canonical_check_id( string $id ): string {
+		return str_starts_with( $id, 'crawler_' ) ? rtrim( $id, '_' ) : $id;
 	}
 
 	/**

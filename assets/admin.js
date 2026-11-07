@@ -381,57 +381,16 @@ admin.navigateToProblems = function(problemId) {
 // ── Modular Re-scanning & Pipeline ──
 admin.updateDashboardStatsOnly = function(d) {
   if (!d) return;
-  const gScore = d.global_score ?? 0;
-  const scoreValEl = document.getElementById('baloa-global-score');
-  if (scoreValEl) scoreValEl.textContent = gScore;
-  const gTier = admin.scoreTier(gScore);
-  const gStatusEl = document.getElementById('baloa-global-status');
-  if (gStatusEl) {
-    gStatusEl.textContent = gTier.label;
-    gStatusEl.className = 'baloa-hero-badge ' + gTier.tier;
+  // Misma ruta de pintado y conteo que la carga inicial (admin-dashboard.js):
+  // así los contadores salen iguales antes y después de recargar.
+  if (typeof admin.adaptApiResponse === 'function') admin.adaptApiResponse(d);
+  if (typeof admin.paintDashboardSummary === 'function') {
+    const summary = admin.paintDashboardSummary(d);
+    const isWp = !!(d.wordpress_data && d.wordpress_data.is_wordpress);
+    if (!isWp && typeof admin.renderQuickWinsAndCorrectos === 'function') {
+      admin.renderQuickWinsAndCorrectos(summary.problems, summary.correctos);
+    }
   }
-  const circle = document.getElementById('baloa-global-donut');
-  if (circle) {
-    const circ = 426;
-    const offset = circ - (Math.max(0, Math.min(100, gScore)) / 100) * circ;
-    circle.style.strokeDashoffset = offset;
-    circle.style.stroke = gTier.color;
-  }
-  if (typeof admin.drawMobileHeroWave === 'function') {
-    admin.drawMobileHeroWave(gScore);
-  }
-
-  let critical = 0, warning = 0, good = 0;
-  const problems = [];
-  const correctos = [];
-  (admin.MODULE_KEYS || []).forEach(k => {
-    const mod = d[k];
-    if (!mod || mod.skipped || mod.error || !mod.checks) return;
-    mod.checks.forEach(c => {
-      if (c.severity === 'pass' || c.passed) {
-        good++;
-        correctos.push(Object.assign({}, c, { module: k }));
-      } else if (c.severity === 'critical' || c.severity === 'error') {
-        critical++;
-        problems.push(Object.assign({}, c, { module: k }));
-      } else if (c.severity === 'warning') {
-        warning++;
-        problems.push(Object.assign({}, c, { module: k }));
-      }
-    });
-  });
-
-  if (admin.state) {
-    admin.state.globalProblems = problems;
-    admin.state.globalCorrectos = correctos;
-  }
-  const cCrit = document.getElementById('baloa-count-crit');
-  if (cCrit) cCrit.textContent = critical;
-  const cWarn = document.getElementById('baloa-count-warn');
-  if (cWarn) cWarn.textContent = warning;
-  const cPass = document.getElementById('baloa-count-pass');
-  if (cPass) cPass.textContent = good;
-
   if (typeof admin.applyProblemsFilters === 'function') {
     admin.applyProblemsFilters();
   }
@@ -737,20 +696,24 @@ admin.processDeferredModules = function(url, deferredModules, fullReport) {
     .then(r => r.json())
     .then(res => {
       if (res.success && res.data && fullReport) {
-        fullReport[mod.key] = res.data.result;
-        if (typeof res.data.global_score === 'number') {
-          fullReport.global_score = res.data.global_score;
+        const hasScore = typeof res.data.global_score === 'number';
+        // Escribir primero a través del estado reactivo de Alpine: fullReport es el
+        // objeto crudo detrás de ese proxy y, si se escribía antes en fullReport, el
+        // proxy veía "sin cambios" y no repintaba la tarjeta ni la vista del módulo.
+        if (admin.state.lastDashboardResult) {
+          admin.state.lastDashboardResult[mod.key] = res.data.result;
+          if (hasScore) admin.state.lastDashboardResult.global_score = res.data.global_score;
         }
+        fullReport[mod.key] = res.data.result;
+        if (hasScore) fullReport.global_score = res.data.global_score;
         try {
           localStorage.setItem('baloa_structure_auditor_seo_last_result', JSON.stringify(fullReport));
         } catch (e) {}
         if (admin.state.lastDashboardResult) {
-          admin.state.lastDashboardResult[mod.key] = res.data.result;
-          admin.state.lastDashboardResult.global_score = fullReport.global_score;
+          admin.updateDashboardStatsOnly(admin.state.lastDashboardResult);
           if (admin.state.activeModule === mod.key && typeof admin.renderModuleView === 'function') {
             admin.renderModuleView(mod.key);
           }
-          admin.updateDashboardStatsOnly(admin.state.lastDashboardResult);
         }
       }
     })
@@ -833,6 +796,7 @@ document.addEventListener('alpine:init', () => {
     lastDashboardResult: null,
     globalProblems: [],
     globalCorrectos: [],
+    dashboardStats: null,
     activeModule: 'resumen',
     activeSeverity: 'all',
     activeSearch: '',
@@ -857,14 +821,18 @@ document.addEventListener('alpine:init', () => {
       get globalProblems() {
         return this.admin?.state?.globalProblems || [];
       },
+      // Todos los contadores salen de admin.computeDashboardStats (vía state.dashboardStats).
+      get stats() {
+        return this.admin?.state?.dashboardStats || null;
+      },
       get criticalCount() {
-        return this.globalProblems.filter(p => p.severity === 'critical' || p.severity === 'error').length;
+        return this.stats ? this.stats.critical : 0;
       },
       get warningCount() {
-        return this.globalProblems.filter(p => p.severity === 'warning').length;
+        return this.stats ? this.stats.warning : 0;
       },
       get auditedCount() {
-        return (this.criticalCount + this.warningCount) || 384;
+        return this.stats ? this.stats.total : 0;
       },
       get totalAuditedCount() {
         return this.auditedCount;

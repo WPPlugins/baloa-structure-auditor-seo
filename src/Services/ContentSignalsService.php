@@ -45,7 +45,7 @@ class ContentSignalsService {
 			return $output;
 		}
 
-		$snippet = "\n# Content Signals (AI Governance - contentsignals.org)\n" . $directive . "\n";
+		$snippet = "\n# Content Signals (AI Governance - contentsignals.org)\nUser-agent: *\n" . $directive . "\n";
 		return $output . $snippet;
 	}
 

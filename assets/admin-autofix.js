@@ -603,8 +603,8 @@ if (typeof window.BALOA_Admin !== 'undefined') {
       beforeVal = 'Metadatos de Open Graph / Twitter Card ausentes o incompletos.';
       afterVal = 'Tarjetas sociales completas con título, descripción e imagen optimizada.';
     } else if (id === 'llms_txt_present') {
-      beforeVal = 'Archivo /llms.txt no disponible para rastreadores de Inteligencia Artificial.';
-      afterVal = 'Directivas Markdown estructuradas para ChatGPT, Gemini y Claude.';
+      beforeVal = 'Archivo /llms.txt no disponible o con un texto fijo que no se actualiza.';
+      afterVal = '/llms.txt generado en cada visita con tus páginas publicadas, siempre al día.';
     } else if (id === 'images_missing_alt' || id === 'images_empty_alt') {
       beforeVal = 'Imágenes con atributo alt vacío o ausente.';
       afterVal = 'Atributos alt rellenados dinámicamente usando el título del artículo.';
@@ -626,6 +626,12 @@ if (typeof window.BALOA_Admin !== 'undefined') {
     } else if (id === 'robots_txt_present') {
       beforeVal = 'Archivo robots.txt virtual ausente o inaccesible.';
       afterVal = 'Directivas estándar generadas con declaración de Sitemap y reglas de rastreo optimizadas.';
+    } else if (id === 'sitemap_present') {
+      beforeVal = 'Sin sitemap XML accesible para buscadores ni agentes de IA.';
+      afterVal = 'Sitemap nativo de WordPress activo en /wp-sitemap.xml, actualizado solo con tus páginas.';
+    } else if (id === 'robots_sitemap_directive') {
+      beforeVal = 'robots.txt no indica dónde está el sitemap.';
+      afterVal = 'Línea «Sitemap:» añadida a robots.txt con la dirección real de tu sitemap.';
     } else if (id === 'ai_crawlers_wildcard_blocked' || id.includes('crawler_blocked')) {
       beforeVal = 'Directivas robots.txt bloquean a rastreadores de IA mediante reglas restrictivas.';
       afterVal = 'Reglas permisivas explícitas añadidas para GPTBot, ClaudeBot, PerplexityBot y Applebot.';
@@ -759,7 +765,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
 
         // Brief delay to convey genuine verification before success screen
         setTimeout(() => {
-          admin.handleSuccessfulAutoFix(checkId);
+          admin.handleSuccessfulAutoFix(checkId, res.data ? res.data.report_update : null);
           admin.renderSuccessScreen(checkId, res.data ? res.data.message : 'Problema solucionado');
         }, 500);
       } else {
@@ -1103,7 +1109,7 @@ if (typeof window.BALOA_Admin !== 'undefined') {
             const st = currentRow.querySelector('.baloa-fix-batch-status');
             if (st) { st.className = 'baloa-fix-batch-status done'; st.textContent = '✓ Solucionado'; }
           }
-          admin.handleSuccessfulAutoFix(fix.id);
+          admin.handleSuccessfulAutoFix(fix.id, res.data ? res.data.report_update : null);
         } else if (currentRow) {
           const st = currentRow.querySelector('.baloa-fix-batch-status');
           if (st) { st.className = 'baloa-fix-batch-status pending'; st.textContent = '⚠ Requiere revisión'; }
@@ -1220,7 +1226,18 @@ if (typeof window.BALOA_Admin !== 'undefined') {
   };
 
   // ── REUSABLE STATE SYNCHRONIZATION AFTER FIX ──
-  admin.handleSuccessfulAutoFix = function (id) {
+  admin.handleSuccessfulAutoFix = function (id, reportUpdate) {
+    // Nota y módulos que devuelve el servidor tras guardar el fix: se pintan sin volver a analizar.
+    const current = admin.state.lastDashboardResult;
+    if (reportUpdate && current && typeof current === 'object') {
+      Object.keys(reportUpdate.modules || {}).forEach(k => {
+        current[k] = Object.assign(current[k] || {}, reportUpdate.modules[k]);
+      });
+      if (typeof reportUpdate.global_score === 'number') {
+        current.global_score = reportUpdate.global_score;
+      }
+    }
+
     const currentUrl = admin.resolutionState.url;
     if (currentUrl) {
       const isWpItem = (admin.state.wpPosts || []).concat(admin.state.wpPages || []).some(p => p.url === currentUrl);
@@ -1262,52 +1279,79 @@ if (typeof window.BALOA_Admin !== 'undefined') {
         }, 350);
       }, 500);
 
-      const fixedCheck = (admin.state.globalProblems || []).find(p => p.id === id);
-      admin.state.globalProblems = (admin.state.globalProblems || []).filter(p => p.id !== id);
-      if (fixedCheck) {
-        fixedCheck.passed = true;
-        fixedCheck.severity = 'pass';
-        if (!admin.state.globalCorrectos) admin.state.globalCorrectos = [];
-        admin.state.globalCorrectos.unshift(fixedCheck);
-      }
-
-      // Update KPI counters
-      if (isCrit) {
-        const critCount = document.getElementById('baloa-count-crit');
-        if (critCount) {
-          let val = parseInt(critCount.textContent) || 0;
-          critCount.textContent = Math.max(0, val - 1);
+      // Marca el check como resuelto en el resultado y repinta con la misma función de conteo
+      // que la carga inicial (admin.updateDashboardStatsOnly → computeDashboardStats): así los
+      // contadores no se descuadran al repintar ni al recargar.
+      const res = admin.state.lastDashboardResult;
+      if (res && typeof res === 'object' && typeof admin.updateDashboardStatsOnly === 'function') {
+        Object.keys(res).forEach(k => {
+          const mod = res[k];
+          if (mod && Array.isArray(mod.checks)) {
+            mod.checks.forEach(c => {
+              if (c && c.id === id) {
+                c.severity = 'pass';
+                c.passed = true;
+              }
+            });
+          }
+        });
+        admin.updateDashboardStatsOnly(res);
+        if (typeof admin.renderTopPriorities === 'function') {
+          admin.renderTopPriorities(admin.state.globalProblems, res);
+        }
+        if (typeof admin.updateFilterChipCounts === 'function') {
+          admin.updateFilterChipCounts();
         }
       } else {
-        const warnCount = document.getElementById('baloa-count-warn');
-        if (warnCount) {
-          let val = parseInt(warnCount.textContent) || 0;
-          warnCount.textContent = Math.max(0, val - 1);
+        const fixedCheck = (admin.state.globalProblems || []).find(p => p.id === id);
+        admin.state.globalProblems = (admin.state.globalProblems || []).filter(p => p.id !== id);
+        if (fixedCheck) {
+          fixedCheck.passed = true;
+          fixedCheck.severity = 'pass';
+          if (!admin.state.globalCorrectos) admin.state.globalCorrectos = [];
+          admin.state.globalCorrectos.unshift(fixedCheck);
+        }
+
+        // Update KPI counters
+        if (isCrit) {
+          const critCount = document.getElementById('baloa-count-crit');
+          if (critCount) {
+            let val = parseInt(critCount.textContent) || 0;
+            critCount.textContent = Math.max(0, val - 1);
+          }
+        } else {
+          const warnCount = document.getElementById('baloa-count-warn');
+          if (warnCount) {
+            let val = parseInt(warnCount.textContent) || 0;
+            warnCount.textContent = Math.max(0, val - 1);
+          }
+        }
+        const passCount = document.getElementById('baloa-count-pass');
+        if (passCount) {
+          let passVal = parseInt(passCount.textContent) || 0;
+          passCount.textContent = passVal + 1;
+        }
+
+        const minsToSubtract = isCrit ? 10 : 5;
+        const timeVal = document.getElementById('baloa-time-est');
+        if (timeVal) {
+          let currentMins = parseInt(timeVal.textContent) || 0;
+          let newMins = Math.max(0, currentMins - minsToSubtract);
+          timeVal.innerHTML = newMins + ' <span>min</span>';
+        }
+
+        if (typeof admin.renderQuickWinsAndCorrectos === 'function') {
+          admin.renderQuickWinsAndCorrectos(admin.state.globalProblems, admin.state.globalCorrectos);
+        }
+        if (typeof admin.renderTopPriorities === 'function') {
+          admin.renderTopPriorities(admin.state.globalProblems, admin.state.lastDashboardResult);
+        }
+        if (typeof admin.updateFilterChipCounts === 'function') {
+          admin.updateFilterChipCounts();
         }
       }
-      const passCount = document.getElementById('baloa-count-pass');
-      if (passCount) {
-        let passVal = parseInt(passCount.textContent) || 0;
-        passCount.textContent = passVal + 1;
-      }
-
-      const minsToSubtract = isCrit ? 10 : 5;
-      const timeVal = document.getElementById('baloa-time-est');
-      if (timeVal) {
-        let currentMins = parseInt(timeVal.textContent) || 0;
-        let newMins = Math.max(0, currentMins - minsToSubtract);
-        timeVal.innerHTML = newMins + ' <span>min</span>';
-      }
-
-      if (typeof admin.renderQuickWinsAndCorrectos === 'function') {
-        admin.renderQuickWinsAndCorrectos(admin.state.globalProblems, admin.state.globalCorrectos);
-      }
-      if (typeof admin.renderTopPriorities === 'function') {
-        admin.renderTopPriorities(admin.state.globalProblems, admin.state.lastDashboardResult);
-      }
-      if (typeof admin.updateFilterChipCounts === 'function') {
-        admin.updateFilterChipCounts();
-      }
+    } else if (reportUpdate && current && typeof admin.updateDashboardStatsOnly === 'function') {
+      admin.updateDashboardStatsOnly(current);
     }
   };
 

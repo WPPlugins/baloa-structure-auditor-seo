@@ -39,7 +39,7 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         $text = self::extract_body_text( $dom );
 
         if ( empty( trim( $text ) ) ) {
-            return [ 'error' => 'No se encontró contenido de texto para analizar.' ];
+            return \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult::error( 'No se encontro contenido de texto para analizar.' );
         }
 
         $sentences  = self::split_sentences( $text );
@@ -71,7 +71,7 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
 
     private static function run_all_checks( int $flesch, array $sentences, array $long_sentences, array $passive, array $long_paragraphs, array $transitions ): array {
         return array_merge(
-            self::check_flesch( $flesch ),
+            self::check_flesch( $flesch, $long_sentences ),
             self::check_long_sentences( $sentences, $long_sentences ),
             self::check_passive_voice( $sentences, $passive ),
             self::check_long_paragraphs( $long_paragraphs ),
@@ -79,16 +79,29 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         );
     }
 
-    private static function check_flesch( int $flesch ): array {
+    private static function check_flesch( int $flesch, array $long_sentences = [] ): array {
         $flesch_label = self::flesch_label( $flesch );
+        $ctx          = [ 'score' => $flesch, 'formula' => 'Fernández-Huerta', 'samples' => array_slice( $long_sentences, 0, 3 ) ];
+        $example      = self::longest_sentence_note( $long_sentences );
 
         if ( $flesch >= 60 ) {
-            return [ [ 'id' => 'readability_flesch', 'severity' => 'pass', 'category' => 'seo', 'message' => "Legibilidad Flesch: {$flesch}/100 — {$flesch_label}", 'context' => [ 'score' => $flesch ] ] ];
+            return [ [ 'id' => 'readability_flesch', 'severity' => 'pass', 'category' => 'seo', 'message' => "Legibilidad (Fernández-Huerta): {$flesch}/100 — {$flesch_label}", 'context' => $ctx ] ];
         }
         if ( $flesch >= 40 ) {
-            return [ [ 'id' => 'readability_flesch', 'severity' => 'warning', 'category' => 'seo', 'message' => "Flesch {$flesch}/100 — texto moderadamente difícil ({$flesch_label})", 'recommendation' => 'Simplifica el texto: usa oraciones más cortas, evita jerga innecesaria y prefiere vocabulario común. Un texto más legible mejora el tiempo de permanencia y es más fácil de procesar por LLMs.', 'context' => [ 'score' => $flesch ] ] ];
+            return [ [ 'id' => 'readability_flesch', 'severity' => 'warning', 'category' => 'seo', 'message' => "Legibilidad (Fernández-Huerta) {$flesch}/100 — texto moderadamente difícil ({$flesch_label}){$example}", 'recommendation' => 'Simplifica el texto: usa oraciones más cortas, evita jerga innecesaria y prefiere vocabulario común. Un texto más legible mejora el tiempo de permanencia y es más fácil de procesar por LLMs.', 'context' => $ctx ] ];
         }
-        return [ [ 'id' => 'readability_flesch', 'severity' => 'error', 'category' => 'seo', 'message' => "Flesch {$flesch}/100 — texto muy difícil de leer ({$flesch_label})", 'recommendation' => 'El contenido es demasiado complejo. Divide oraciones largas, usa listas para información densa, y reduce el uso de palabras técnicas sin explicación. Los LLMs priorizan contenido claro y bien estructurado para sus respuestas.', 'context' => [ 'score' => $flesch ] ] ];
+        return [ [ 'id' => 'readability_flesch', 'severity' => 'error', 'category' => 'seo', 'message' => "Legibilidad (Fernández-Huerta) {$flesch}/100 — texto muy difícil de leer ({$flesch_label}){$example}", 'recommendation' => 'El contenido es demasiado complejo. Divide oraciones largas, usa listas para información densa, y reduce el uso de palabras técnicas sin explicación. Los LLMs priorizan contenido claro y bien estructurado para sus respuestas.', 'context' => $ctx ] ];
+    }
+
+    /** ". Frase más larga: «…»" para que el usuario vea qué se midió. */
+    private static function longest_sentence_note( array $long_sentences ): string {
+        if ( [] === $long_sentences ) {
+            return '';
+        }
+        usort( $long_sentences, static fn( $a, $b ) => self::word_count( $b ) <=> self::word_count( $a ) );
+        $s     = (string) $long_sentences[0];
+        $short = mb_strlen( $s ) > 140 ? mb_substr( $s, 0, 140 ) . '…' : $s;
+        return sprintf( '. Frase más larga (%d palabras): «%s»', self::word_count( $s ), $short );
     }
 
     private static function check_long_sentences( array $sentences, array $long_sentences ): array {
@@ -127,17 +140,46 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         return [ [ 'id' => 'readability_transitions', 'severity' => 'warning', 'category' => 'seo', 'message' => "Palabras de transición: {$trans_pct}% de oraciones — por debajo del 30% recomendado", 'recommendation' => 'Agrega conectores: "sin embargo", "además", "por lo tanto", "en consecuencia", "por ejemplo". Mejoran la cohesión del texto y facilitan la lectura secuencial por parte de los LLMs.', 'context' => [ 'percent' => $trans_pct ] ] ];
     }
 
+    /** Elementos de bloque: su final cierra una frase aunque no lleve punto (menús, botones, reseñas). */
+    private const BLOCK_TAGS = [ 'p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'div', 'br', 'section', 'article', 'blockquote', 'dt', 'dd', 'figcaption', 'button', 'label', 'option', 'tr', 'ul', 'ol', 'table', 'form', 'main' ];
+
+    /**
+     * Texto de contenido con un salto de línea al final de cada bloque.
+     * Excluye script, style, navegación, cabecera, pie, aside y lo oculto con aria-hidden.
+     */
     private static function extract_body_text( \DOMDocument $dom ): string {
-        $remove_tags = [ 'script', 'style', 'nav', 'header', 'footer', 'aside' ];
+        $remove_tags = [ 'script', 'style', 'noscript', 'template', 'nav', 'header', 'footer', 'aside' ];
         foreach ( $remove_tags as $tag ) {
             $nodes     = $dom->getElementsByTagName( $tag );
             $to_remove = [];
             foreach ( $nodes as $node ) $to_remove[] = $node;
             foreach ( $to_remove as $node ) $node->parentNode?->removeChild( $node );
         }
+        $xpath  = new \DOMXPath( $dom );
+        $hidden = [];
+        foreach ( $xpath->query( '//*[@aria-hidden="true"]' ) ?: [] as $node ) $hidden[] = $node;
+        foreach ( $hidden as $node ) $node->parentNode?->removeChild( $node );
+
+        foreach ( self::BLOCK_TAGS as $tag ) {
+            $blocks = [];
+            foreach ( $dom->getElementsByTagName( $tag ) as $node ) $blocks[] = $node;
+            foreach ( $blocks as $node ) {
+                if ( 'br' === $tag ) {
+                    $node->parentNode?->insertBefore( $dom->createTextNode( "\n" ), $node );
+                } else {
+                    $node->appendChild( $dom->createTextNode( "\n" ) );
+                }
+            }
+        }
         $body = $dom->getElementsByTagName( 'body' )->item(0);
         $text = $body ? $body->textContent : $dom->textContent;
-        return preg_replace( '/\s+/', ' ', trim( $text ) );
+        $text = (string) preg_replace( '/[^\S\n]+/u', ' ', $text );
+        return trim( (string) preg_replace( '/\s*\n\s*/u', "\n", $text ) );
+    }
+
+    /** Número de palabras con soporte de tildes y eñes (str_word_count parte "más" en dos). */
+    private static function word_count( string $text ): int {
+        return (int) preg_match_all( '/[\p{L}\p{N}]+/u', $text );
     }
 
     private static function extract_paragraphs( \DOMDocument $dom ): array {
@@ -151,8 +193,8 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
     }
 
     private static function split_sentences( string $text ): array {
-        $sentences = preg_split( '/(?<=[.!?])\s+/', $text, -1, PREG_SPLIT_NO_EMPTY );
-        return array_values( array_filter( $sentences, fn( $s ) => str_word_count( $s ) > 2 ) );
+        $sentences = preg_split( '/(?<=[.!?…])\s+|\n+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
+        return array_values( array_filter( $sentences, fn( $s ) => self::word_count( $s ) > 2 ) );
     }
 
     private static function split_words( string $text ): array {
@@ -160,10 +202,27 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
         return $matches[0];
     }
 
-    private static function count_syllables( string $word ): int {
-        $word   = mb_strtolower( $word );
-        $vowels = preg_match_all( '/[aeiouáéíóú]/u', $word );
-        return max( 1, (int) $vowels );
+    /**
+     * Sílabas en español aproximadas por núcleos vocálicos: los diptongos (vocal débil + otra)
+     * cuentan como una sílaba; dos vocales fuertes seguidas o una débil con tilde (í, ú) forman hiato.
+     */
+    public static function count_syllables( string $word ): int {
+        $word = mb_strtolower( $word );
+        if ( ! preg_match_all( '/[aeiouáéíóúü]+/u', $word, $groups ) ) {
+            return 1;
+        }
+        $strong = [ 'a', 'e', 'o', 'á', 'é', 'ó', 'í', 'ú' ];
+        $count  = 0;
+        foreach ( $groups[0] as $group ) {
+            $chars = mb_str_split( $group );
+            $count++;
+            for ( $i = 1, $n = count( $chars ); $i < $n; $i++ ) {
+                if ( in_array( $chars[ $i - 1 ], $strong, true ) && in_array( $chars[ $i ], $strong, true ) ) {
+                    $count++;
+                }
+            }
+        }
+        return max( 1, $count );
     }
 
     private static function flesch_score( string $text, array $sentences, array $words ): int {
@@ -197,7 +256,7 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
     }
 
     private static function long_sentences( array $sentences ): array {
-        return array_values( array_filter( $sentences, fn( $s ) => str_word_count( $s ) > 20 ) );
+        return array_values( array_filter( $sentences, fn( $s ) => self::word_count( $s ) > 20 ) );
     }
 
     private static function passive_voice( array $sentences ): array {
@@ -206,7 +265,7 @@ class ReadabilityAnalyzer extends BaseAnalyzer {
     }
 
     private static function long_paragraphs( array $paragraphs ): array {
-        return array_values( array_filter( $paragraphs, fn( $p ) => str_word_count( $p ) > 150 ) );
+        return array_values( array_filter( $paragraphs, fn( $p ) => self::word_count( $p ) > 150 ) );
     }
 
     private static function transition_word_ratio( array $sentences ): array {

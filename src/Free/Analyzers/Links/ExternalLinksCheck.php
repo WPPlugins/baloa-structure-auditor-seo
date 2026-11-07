@@ -47,11 +47,12 @@ class ExternalLinksCheck {
 			];
 		}
 		$items = array_slice( $samples, 0, 15 );
+		$hrefs = array_slice( array_unique( array_column( $items, 'href' ) ), 0, 3 );
 		return [
 			'id'             => 'links_no_anchor_text',
-			'severity'       => 'error',
+			'severity'       => 'warning',
 			'category'       => 'seo',
-			'message'        => "{$count} enlace(s) sin texto ancla",
+			'message'        => "{$count} enlace(s) sin texto ancla ni nombre accesible (aria-label, alt o title): " . implode( ', ', $hrefs ),
 			'recommendation' => 'Agrega texto descriptivo a todos los enlaces. El anchor text es una señal de relevancia para Google y fundamental para accesibilidad. Evita textos vacíos o genéricos.',
 			'context'        => [ 'count' => $count, 'samples' => $items, 'items' => $items ],
 		];

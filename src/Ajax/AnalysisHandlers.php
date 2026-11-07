@@ -524,7 +524,10 @@ class AnalysisHandlers {
             return true;
         }
         $api_url  = rtrim( $url, '/' ) . '/wp-json/wp/v2/posts';
-        $response = wp_remote_head( $api_url, [ 'timeout' => 1.5 ] );
+        if ( ! FetcherService::is_safe_remote_url( $api_url ) || ! FetcherService::is_dns_safe( $api_url ) ) {
+            return false;
+        }
+        $response = wp_remote_head( $api_url, \BaloaStructureAuditorSEO\Core\Http::args( [ 'timeout' => 1.5 ] ) );
         return ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response ) === 200;
     }
 
@@ -548,7 +551,10 @@ class AnalysisHandlers {
 
     private static function fetch_remote_post_type( string $url, string $type ): array {
         $rest_url = rtrim( $url, '/' ) . '/wp-json/wp/v2/' . $type . '?per_page=3&_fields=id,title,link';
-        $response = wp_remote_get( $rest_url, [ 'timeout' => 2.0 ] );
+        if ( ! FetcherService::is_safe_remote_url( $rest_url ) || ! FetcherService::is_dns_safe( $rest_url ) ) {
+            return [];
+        }
+        $response = wp_remote_get( $rest_url, \BaloaStructureAuditorSEO\Core\Http::args( [ 'timeout' => 2.0 ] ) );
 
         if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
             return [];

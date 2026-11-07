@@ -47,6 +47,14 @@ class MarkdownNegotiationService {
 
 		$post = get_queried_object();
 		if ( ! ( $post instanceof \WP_Post ) ) {
+			if ( is_front_page() || is_home() ) {
+				self::render_front_page_markdown();
+			}
+			return;
+		}
+
+		// Never expose unpublished or password-protected content.
+		if ( 'publish' !== $post->post_status || post_password_required( $post ) ) {
 			return;
 		}
 
@@ -131,12 +139,14 @@ class MarkdownNegotiationService {
 		$url    = (string) get_permalink( $post );
 		$date   = get_the_date( 'c', $post );
 
+		$escape_yaml = static fn( string $v ): string => str_replace( [ "\\", '"' ], [ "\\\\", '\"' ], $v );
+
 		$lines = [
 			'---',
-			sprintf( 'title: "%s"', esc_attr( $post->post_title ) ),
+			sprintf( 'title: "%s"', $escape_yaml( $post->post_title ) ),
 			sprintf( 'url: "%s"', esc_url( $url ) ),
-			sprintf( 'author: "%s"', esc_attr( (string) $author ) ),
-			sprintf( 'published_at: "%s"', esc_attr( (string) $date ) ),
+			sprintf( 'author: "%s"', $escape_yaml( (string) $author ) ),
+			sprintf( 'published_at: "%s"', $escape_yaml( (string) $date ) ),
 			sprintf( 'estimated_tokens: %d', $tokens ),
 			'generator: "Baloa Structure Auditor - Agent Readiness Platform"',
 			'---',
@@ -146,13 +156,59 @@ class MarkdownNegotiationService {
 	}
 
 	/**
+	 * Serves a clean markdown representation for the site front page.
+	 */
+	private static function render_front_page_markdown(): void {
+		$site_name   = get_bloginfo( 'name' );
+		$site_desc   = get_bloginfo( 'description' );
+		$home_url    = home_url( '/' );
+		$escape_yaml = static fn( string $v ): string => str_replace( [ "\\", '"' ], [ "\\\\", '\"' ], $v );
+
+		$lines = [
+			'---',
+			sprintf( 'title: "%s"', $escape_yaml( (string) $site_name ) ),
+			sprintf( 'url: "%s"', esc_url( $home_url ) ),
+			sprintf( 'description: "%s"', $escape_yaml( (string) $site_desc ) ),
+			'generator: "Baloa Structure Auditor - Agent Readiness Platform"',
+			'---',
+			'',
+			'# ' . $site_name,
+			'',
+			'> ' . $site_desc,
+			'',
+			'## ' . __( 'Contenido Destacado', 'baloa-structure-auditor-seo' ),
+			'',
+		];
+
+		$recent_posts = get_posts( [
+			'numberposts' => 10,
+			'post_status' => 'publish',
+		] );
+
+		foreach ( (array) $recent_posts as $p ) {
+			$lines[] = sprintf( '- [%s](%s)', get_the_title( $p ), get_permalink( $p ) );
+		}
+
+		$response = implode( "\n", $lines ) . "\n";
+		$tokens   = MarkdownConverter::estimate_tokens( $response );
+
+		self::send_headers( $tokens );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $response;
+		exit;
+	}
+
+	/**
 	 * Checks if Markdown negotiation is enabled.
 	 */
 	public static function is_enabled(): bool {
-		$val = get_option( self::OPTION_ENABLED, true );
+		$val = get_option( 'baloa_enable_markdown_negotiation', null );
+		if ( null === $val ) {
+			$val = get_option( self::OPTION_ENABLED, false );
+		}
 		if ( is_bool( $val ) ) {
 			return $val;
 		}
-		return ! in_array( strtolower( (string) $val ), [ 'no', '0', 'false', 'off' ], true );
+		return ! in_array( strtolower( (string) $val ), [ 'no', '0', 'false', 'off', '' ], true );
 	}
 }

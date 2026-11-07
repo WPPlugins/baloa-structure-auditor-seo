@@ -57,26 +57,6 @@ jQuery(function ($) {
       }
     });
 
-    $(document).on('click', '.btn-ai-simulate-fix', function(e) {
-      e.preventDefault();
-      const $btn = $(this);
-      
-      $btn.prop('disabled', true).text('⏳ Procesando...');
-      
-      setTimeout(function() {
-        $btn.text('✓ ¡Aplicado con éxito!').css({
-          'background': '#10b981',
-          'box-shadow': 'none'
-        });
-        
-        const analyzedUrl = ($('#baloa-url-input').val() || BALOA.post_url || '').replace(/\/$/, '');
-        if (analyzedUrl) {
-          const cacheKey = 'baloa_structure_auditor_seo_ai_cache_' + encodeURIComponent(analyzedUrl);
-          localStorage.removeItem(cacheKey);
-        }
-      }, 1200);
-    });
-
     $(document).on('change', '#baloa-ai-provider-select', function() {
       const selectedProvider = $(this).val();
       
@@ -360,9 +340,10 @@ jQuery(function ($) {
                 <button type="button" class="btn-copy-prompt" data-prompt="${admin.escAttr(item.ai_prompt)}" style="background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border); padding:6px 14px; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s;">
                   💬 Copiar Prompt
                 </button>
-                <button type="button" class="btn-ai-simulate-fix" data-id="${item.id}" style="background:linear-gradient(135deg, var(--accent-purple), #9b72e8); color:#fff; border:none; padding:6px 14px; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer; box-shadow:0 2px 4px rgba(155, 114, 232, 0.25); transition:transform 0.2s;">
-                  ✨ Aplicar Sugerencia
-                </button>
+                ${item.autofix && item.autofix.aplica && item.autofix.check_id ? `
+                <button type="button" class="btn-autofix" data-id="${admin.escAttr(item.autofix.check_id)}" data-module="${admin.escAttr(item.module || 'general')}" data-url="${admin.escAttr(($('#baloa-url-input').val() || BALOA.post_url || ''))}" style="background:linear-gradient(135deg, var(--accent-purple), #9b72e8); color:#fff; border:none; padding:6px 14px; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer;">
+                  ✨ Aplicar AutoFix
+                </button>` : ''}
               </div>
             </div>
           </div>

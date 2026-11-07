@@ -21,10 +21,10 @@ class InternalLinksCheck {
 	public static function build_count_check( int $count ): array {
 		$check = [ 'id' => 'links_internal_count', 'category' => 'seo' ];
 		if ( $count === 0 ) {
-			return array_merge( $check, [ 'severity' => 'error', 'message' => 'Sin enlaces internos', 'recommendation' => 'Agrega enlaces internos a otras paginas relevantes de tu sitio. Son esenciales para distribuir PageRank, ayudar a los crawlers a descubrir contenido y mejorar la navegacion del usuario.' ] );
+			return array_merge( $check, [ 'severity' => 'error', 'message' => 'Sin enlaces internos', 'recommendation' => 'Agrega enlaces internos a otras páginas relevantes de tu sitio. Ayudan a distribuir autoridad, a que los buscadores descubran contenido y a que el usuario navegue.' ] );
 		}
 		if ( $count < 3 ) {
-			return array_merge( $check, [ 'severity' => 'warning', 'message' => "Solo {$count} enlace(s) interno(s) — recomendado minimo 3", 'recommendation' => 'Agrega mas enlaces internos. Un minimo de 3-5 por pagina ayuda a distribuir autoridad y mejora la indexacion por parte de los crawlers.', 'context' => [ 'count' => $count ] ] );
+			return array_merge( $check, [ 'severity' => 'warning', 'message' => ( 1 === $count ? 'Solo 1 enlace interno' : "Solo {$count} enlaces internos" ) . ' (se recomiendan al menos 3)', 'recommendation' => 'Agrega más enlaces internos. Entre 3 y 5 por página ayudan a distribuir autoridad y a que los buscadores descubran tu contenido.', 'context' => [ 'count' => $count ] ] );
 		}
 		return array_merge( $check, [ 'severity' => 'pass', 'message' => "{$count} enlaces internos detectados", 'context' => [ 'count' => $count ] ] );
 	}

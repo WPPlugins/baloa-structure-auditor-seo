@@ -49,12 +49,65 @@ class CoreWebVitals {
 			return AnalyzerResult::error( 'PageSpeed connection failed: ' . $response->get_error_message() );
 		}
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( wp_remote_retrieve_response_code( $response ) !== 200 || ! $data ) {
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( $code !== 200 || ! $data ) {
+			if ( self::is_quota_error( $code, is_array( $data ) ? $data : [] ) ) {
+				return AnalyzerResult::error( self::quota_message( $api_key !== '' ) );
+			}
 			return AnalyzerResult::error( 'PageSpeed error: ' . ( $data['error']['message'] ?? 'Invalid response' ) );
 		}
 
+		$data = self::slim_for_cache( $data );
 		set_transient( $trans_key, $data, DAY_IN_SECONDS );
 		return self::parse_results( $data, $strategy );
+	}
+
+	/**
+	 * Solo lo que lee parse_results(). La respuesta completa (capturas, trazas…) pasa de 1 MB y en
+	 * servidores con max_allowed_packet bajo no se guardaba: cada análisis volvía a llamar a Google.
+	 */
+	protected static function slim_for_cache( array $data ): array {
+		$audits = [];
+		foreach ( (array) ( $data['lighthouseResult']['audits'] ?? [] ) as $id => $audit ) {
+			if ( ! is_array( $audit ) ) {
+				continue;
+			}
+			$slim = array_intersect_key( $audit, array_flip( [ 'score', 'numericValue', 'displayValue', 'title', 'description' ] ) );
+			if ( isset( $audit['details']['type'] ) ) {
+				$slim['details'] = array_intersect_key( $audit['details'], array_flip( [ 'type', 'overallSavingsMs' ] ) );
+			}
+			$audits[ $id ] = $slim;
+		}
+		$categories = [];
+		foreach ( (array) ( $data['lighthouseResult']['categories'] ?? [] ) as $key => $cat ) {
+			$categories[ $key ] = [ 'score' => is_array( $cat ) ? ( $cat['score'] ?? null ) : null ];
+		}
+		return [
+			'lighthouseResult'  => [ 'audits' => $audits, 'categories' => $categories ],
+			'loadingExperience' => [ 'metrics' => (array) ( $data['loadingExperience']['metrics'] ?? [] ) ],
+		];
+	}
+
+	/**
+	 * Detecta si Google rechazó la petición por cuota agotada (429 / RESOURCE_EXHAUSTED / "Quota exceeded").
+	 */
+	private static function is_quota_error( int $code, array $data ): bool {
+		if ( $code === 429 ) {
+			return true;
+		}
+		$status  = strtoupper( (string) ( $data['error']['status'] ?? '' ) );
+		$message = strtolower( (string) ( $data['error']['message'] ?? '' ) );
+		return $status === 'RESOURCE_EXHAUSTED' || str_contains( $message, 'quota exceeded' ) || str_contains( $message, 'ratelimitexceeded' );
+	}
+
+	/**
+	 * Mensaje en español para el error de cuota, sin datos internos de Google (project_number, etc.).
+	 */
+	private static function quota_message( bool $has_key ): string {
+		if ( $has_key ) {
+			return __( 'Google PageSpeed rechazó la petición por cuota agotada en tu clave de API. Espera unos minutos o revisa los límites de tu proyecto en Google Cloud Console.', 'baloa-structure-auditor-seo' );
+		}
+		return __( 'Se agotó la cuota gratuita compartida de Google PageSpeed, por eso no hay datos de Core Web Vitals. Añade tu propia clave de API (gratuita) en Ajustes del plugin para evitarlo.', 'baloa-structure-auditor-seo' );
 	}
 
 	public static function analyze_both( string $page_url, string $api_key = '' ): array {

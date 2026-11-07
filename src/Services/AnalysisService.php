@@ -175,7 +175,7 @@ class AnalysisService {
     }
 
 	private static function build_module_results( array $raw_results, string $url ): array {
-		$module_keys = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'links', 'images', 'aeo', 'llms', 'eeat', 'cwv', 'cwv_mobile', 'cwv_desktop', 'geo' ];
+		$module_keys = [ 'html', 'keyword', 'schema', 'readability', 'metatags', 'links', 'images', 'aeo', 'llms', 'eeat', 'cwv', 'cwv_mobile', 'cwv_desktop', 'geo', 'gsc' ];
 		$results = [];
 
         foreach ( $module_keys as $mod_key ) {
@@ -214,6 +214,7 @@ class AnalysisService {
 			images:      $m['images'],
 			strategy:    'direct',
 			analyzedAt:  time(),
+			gsc:         $m['gsc'] ?? null,
 		);
 	}
 
@@ -266,25 +267,69 @@ class AnalysisService {
         $checks = $module_result->checks;
         $modified = false;
 
+        // Un check con Auto-Fix aplicado ya no cuenta como problema: el usuario lo ve solucionado.
         foreach ( $checks as &$check ) {
             $check_id = $check['id'] ?? '';
             if ( ! empty( $check_id ) && apply_filters( 'baloa_is_check_resolved', false, $url, $check_id ) ) {
-                    if ( isset( $check['severity'] ) && $check['severity'] !== 'pass' ) {
-                        $check['severity'] = 'pass';
-                        if ( isset( $check['message'] ) ) {
-                            $check['message'] .= ' (Solucionado vía Auto-Fix)';
-                        }
-                        $modified = true;
+                if ( isset( $check['severity'] ) && $check['severity'] !== 'pass' ) {
+                    $check['severity']    = 'pass';
+                    $check['is_resolved'] = true;
+                    if ( isset( $check['message'] ) ) {
+                        $check['message'] .= ' (Solucionado vía Auto-Fix)';
                     }
+                    $modified = true;
                 }
             }
-            unset( $check );
+        }
+        unset( $check );
 
         if ( $modified ) {
             return \BaloaStructureAuditorSEO\Core\ScoringEngine::build_result( $checks, $module_result->details );
         }
 
         return $module_result;
+    }
+
+    /**
+     * Aplica los Auto-Fix registrados a un resultado ya guardado, sin volver a analizar la página.
+     *
+     * Las notas nunca bajan al aplicar un fix, aunque la guardada venga de otro cálculo (módulos promediados
+     * con otros analizadores, análisis por módulos): cada módulo se queda con la mayor entre la guardada y la
+     * fórmula con el fix, que es lo que daría el reanálisis, y la global suma lo que cambian los módulos.
+     *
+     * @param array  $report Resultado guardado.
+     * @param string $url    URL analizada.
+     * @return array{report: array, changed: array<string, array>}
+     */
+    public static function apply_fixes_to_report( array $report, string $url ): array {
+        $keys    = [ 'html', 'keyword', 'eeat', 'schema', 'readability', 'metatags', 'llms', 'aeo', 'geo', 'cwv', 'cwv_mobile', 'cwv_desktop', 'links', 'images', 'gsc' ];
+        $dtos    = [];
+        $changed = [];
+
+        foreach ( $keys as $key ) {
+            if ( ! empty( $report[ $key ] ) && is_array( $report[ $key ] ) ) {
+                $dtos[ $key ] = \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult::fromArray( $report[ $key ] );
+            }
+        }
+
+        $before = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_global_score_from_modules( $dtos );
+
+        foreach ( $dtos as $key => $dto ) {
+            $updated = self::apply_resolved_checks( $dto, $url );
+            if ( $updated !== $dto ) {
+                $report[ $key ]  = array_merge( $report[ $key ], $updated->toArray(), [ 'score' => max( $dto->score, $updated->score ) ] );
+                $dtos[ $key ]    = \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult::fromArray( $report[ $key ] );
+                $changed[ $key ] = $report[ $key ];
+            }
+        }
+
+        if ( $changed ) {
+            $after                  = \BaloaStructureAuditorSEO\Core\ScoringEngine::calculate_global_score_from_modules( $dtos );
+            $stored                 = isset( $report['global_score'] ) ? (int) $report['global_score'] : $before;
+            $report['global_score'] = min( 100, $stored + max( 0, $after - $before ) );
+        }
+
+        return [ 'report' => $report, 'changed' => $changed ];
     }
 
     private static function merge_pro_analyzers( array &$raw_results ): void {
@@ -300,7 +345,7 @@ class AnalysisService {
         $src = self::array_to_module_result( $raw_results[ $source_key ] );
         $dst = self::array_to_module_result( $raw_results[ $dest_key ] ?? [] );
         $raw_results[ $dest_key ] = new \BaloaStructureAuditorSEO\Core\DTO\AnalyzerResult(
-            score: $score_fn( $dst->score, $src->score ),
+            score: ! empty( $src->details['neutral'] ) ? $dst->score : $score_fn( $dst->score, $src->score ),
             checks: array_merge( $dst->checks, $src->checks ),
             issues: array_merge( $dst->issues, $src->issues ),
             warnings: array_merge( $dst->warnings, $src->warnings ),

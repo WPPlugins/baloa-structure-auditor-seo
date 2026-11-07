@@ -34,6 +34,8 @@ class AnalysisResult {
 	public ?AnalyzerResult $images;
 	public string $strategy;
 	public int $analyzedAt;
+	/** Indexación confirmada por Google Search Console (Pro). Null si no hay datos. */
+	public ?AnalyzerResult $gsc;
 
 	public function __construct(
 		string $url,
@@ -53,7 +55,8 @@ class AnalysisResult {
 		?AnalyzerResult $links,
 		?AnalyzerResult $images,
 		string $strategy,
-		int $analyzedAt
+		int $analyzedAt,
+		?AnalyzerResult $gsc = null
 	) {
 		$this->url         = $url;
 		$this->globalScore = $globalScore;
@@ -73,6 +76,7 @@ class AnalysisResult {
 		$this->images      = $images;
 		$this->strategy    = $strategy;
 		$this->analyzedAt = $analyzedAt;
+		$this->gsc        = $gsc;
 	}
 
     /**
@@ -131,6 +135,9 @@ class AnalysisResult {
         if ( $this->images !== null ) {
             $result['images'] = $this->images->toArray();
         }
+        if ( $this->gsc !== null ) {
+            $result['gsc'] = $this->gsc->toArray();
+        }
 
         return $result;
     }
@@ -161,6 +168,7 @@ class AnalysisResult {
             images:      isset( $data['images'] ) ? AnalyzerResult::fromArray( $data['images'] ) : null,
             strategy:    $data['strategy'] ?? 'direct',
             analyzedAt:  $data['analyzed_at'] ?? time(),
+            gsc:         isset( $data['gsc'] ) ? AnalyzerResult::fromArray( $data['gsc'] ) : null,
         );
     }
 }

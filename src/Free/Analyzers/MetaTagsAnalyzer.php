@@ -70,7 +70,12 @@ class MetaTagsAnalyzer extends BaseAnalyzer {
             return [ [ 'id' => 'meta_title', 'severity' => 'error', 'category' => 'seo', 'context' => [ 'length' => 0, 'value' => '' ] ] ];
         }
         if ( $title_len < 30 || $title_len > 60 ) {
-            return [ [ 'id' => 'meta_title', 'severity' => 'warning', 'category' => 'seo', 'context' => [ 'length' => $title_len, 'value' => $title ] ] ];
+            $message = $title_len > 60
+                /* translators: 1: longitud del title, 2: title */
+                ? sprintf( __( 'El title tiene %1$d caracteres («%2$s»): a partir de unos 60, Google suele cortarlo con puntos suspensivos.', 'baloa-structure-auditor-seo' ), $title_len, $title )
+                /* translators: 1: longitud del title, 2: title */
+                : sprintf( __( 'El title tiene solo %1$d caracteres («%2$s»): deja sin usar espacio para decir qué ofreces.', 'baloa-structure-auditor-seo' ), $title_len, $title );
+            return [ [ 'id' => 'meta_title', 'severity' => 'warning', 'category' => 'seo', 'message' => $message, 'context' => [ 'length' => $title_len, 'value' => $title ] ] ];
         }
         return [ [ 'id' => 'meta_title', 'severity' => 'pass', 'category' => 'seo', 'context' => [ 'length' => $title_len, 'value' => $title ] ] ];
     }
@@ -161,7 +166,8 @@ class MetaTagsAnalyzer extends BaseAnalyzer {
         $tw_missing = [];
 
         foreach ( $tw_fields as $name ) {
-            $val = self::meta( $xpath, 'name', $name );
+            // X usa og:title, og:description y og:image cuando falta la etiqueta twitter: equivalente.
+            $val = self::meta( $xpath, 'name', $name ) ?: self::meta( $xpath, 'property', str_replace( 'twitter:', 'og:', $name ) );
             if ( $val ) {
                 $checks[] = [ 'id' => 'twitter_' . str_replace( 'twitter:', '', $name ), 'severity' => 'pass', 'category' => 'seo', 'message' => "{$name}: " . mb_substr( $val, 0, 80 ), 'context' => [ 'value' => $val ] ];
             } else {
@@ -170,7 +176,14 @@ class MetaTagsAnalyzer extends BaseAnalyzer {
         }
 
         if ( ! empty( $tw_missing ) ) {
-            $checks[] = [ 'id' => 'twitter_incomplete', 'severity' => 'warning', 'category' => 'seo', 'context' => [ 'missing' => $tw_missing ] ];
+            $checks[] = [
+                'id'       => 'twitter_incomplete',
+                'severity' => 'warning',
+                'category' => 'seo',
+                /* translators: %s: etiquetas que faltan */
+                'message'  => sprintf( __( 'A la vista previa en X (Twitter) le falta: %s.', 'baloa-structure-auditor-seo' ), implode( ', ', array_map( static fn( $t ) => $t . ' (ni ' . str_replace( 'twitter:', 'og:', $t ) . ')', $tw_missing ) ) ),
+                'context'  => [ 'missing' => $tw_missing ],
+            ];
         }
 
         return $checks;

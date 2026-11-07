@@ -139,18 +139,18 @@ class DefaultAIProvider implements AIProviderInterface {
 
         $recs = [
             [
-                'id' => 'uiux_color_contrast',
-                'role' => 'ui_ux',
-                'role_label' => __( 'Consultor UI-UX', 'baloa-structure-auditor-seo' ),
+                'id' => 'structure_single_h1',
+                'role' => 'wp_architect',
+                'role_label' => __( 'Arquitecto WordPress', 'baloa-structure-auditor-seo' ),
                 'severity' => 'critical',
-                'title' => __( 'Contraste de Color Inadecuado en Elementos Interactivos', 'baloa-structure-auditor-seo' ),
-                'friction' => __( 'Los placeholders gris claro y las etiquetas deshabilitadas no cumplen con la relación mínima de contraste sobre fondos claros, impidiendo que usuarios con discapacidad visual naveguen correctamente.', 'baloa-structure-auditor-seo' ),
-                'justification' => __( 'WCAG 2.2 (Criterio de Éxito 1.4.3). Nielsen Norman Group (NN/g) desaconseja el uso de placeholders en lugar de etiquetas porque causan sobrecarga cognitiva.', 'baloa-structure-auditor-seo' ),
-                'solution_title' => __( 'Reemplazo por Etiquetas Flotantes Autocontrastables', 'baloa-structure-auditor-seo' ),
-                'solution_desc' => __( 'Sustituir los campos con placeholders débiles por un sistema de etiquetas flotantes (Floating Labels) que utilicen colores con al menos 4.5:1 de contraste.', 'baloa-structure-auditor-seo' ),
-                'code_lang' => 'css',
-                'code_content' => ":root {\n  --color-label: #475569;\n  --color-input-bg: #ffffff;\n}\n.floating-label-group {\n  position: relative;\n  margin-bottom: 20px;\n}",
-                'impact' => __( 'Garantiza la legibilidad universal del formulario, reduciendo la tasa de rebote del usuario.', 'baloa-structure-auditor-seo' )
+                'title' => __( 'Estructuración de Encabezado Principal H1 Único', 'baloa-structure-auditor-seo' ),
+                'friction' => __( 'La página presenta múltiples encabezados H1 o carece de uno en el contenido principal, lo que diluye la jerarquía temática ante Google y modelos de lenguaje (LLMs).', 'baloa-structure-auditor-seo' ),
+                'justification' => __( 'Google Search Central y W3C HTML5 Specification. Un único H1 por documento concentra la autoridad del tema y facilita el fragmentado semántico en sistemas RAG.', 'baloa-structure-auditor-seo' ),
+                'solution_title' => __( 'Normalización de Encabezados H1 a H2 en Gutenberg', 'baloa-structure-auditor-seo' ),
+                'solution_desc' => __( 'Asegurar que el título superior sea el único H1 y convertir los encabezados internos de sección en niveles H2 o H3.', 'baloa-structure-auditor-seo' ),
+                'code_lang' => 'php',
+                'code_content' => "<!-- En Gutenberg: cambia los encabezados internos a H2 -->\n<!-- En tu tema: usa the_title() como único H1 -->\n<header class=\"entry-header\">\n    <?php the_title( '<h1 class=\"entry-title\">', '</h1>' ); ?>\n</header>",
+                'impact' => __( 'Consolida la señal temática de la página, facilitando la comprensión de entidades por parte de rastreadores e IAs.', 'baloa-structure-auditor-seo' )
             ],
             [
                 'id' => 'seogeoaeo_json_ld',
